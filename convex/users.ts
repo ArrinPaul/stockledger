@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
 import { toPublicUser } from "./lib/auth";
+import { createPersonalOrganization, revokeUserSessions } from "./authInternal";
 
 const roleValidator = v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR"));
 
@@ -63,7 +64,21 @@ export const deleteUser = orgMutation({
     const target = await ctx.db.get(args.userId);
     if (!target || target.organizationId !== ctx.orgId) throw new ConvexError("User not found");
     if (target._id === ctx.user._id) throw new ConvexError("You cannot delete your own account here.");
-    await ctx.db.delete(args.userId);
+    // Remove from this organization, not from the product: the person keeps their login, loses access
+    // here, and gets a workspace of their own. Their sessions end so no old token keeps working.
+    const permissions = await ctx.db
+      .query("warehousePermissions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", ctx.orgId))
+      .collect();
+    for (const p of permissions) if (p.userId === args.userId) await ctx.db.delete(p._id);
+    const personalOrgId = await createPersonalOrganization(ctx, target.name || target.email);
+    await ctx.db.patch(args.userId, {
+      organizationId: personalOrgId,
+      role: "ADMIN",
+      customRoleId: undefined,
+      updatedAt: Date.now(),
+    });
+    await revokeUserSessions(ctx, args.userId);
     await logAudit(ctx, {
       action: "DELETE_USER", entityType: "user", entityId: args.userId,
       performedBy: ctx.user._id, organizationId: ctx.orgId,

@@ -242,6 +242,7 @@ export const cancelTransfer = orgMutation({
   args: { id: v.id("transfers") },
   handler: async (ctx, args) => {
     const transfer = await ctx.getOrgDoc("transfers", args.id, "Transfer");
+    ctx.requireWarehouse(transfer.fromWarehouseId, "write"); // cancelling puts the stock back there
     if (transfer.status !== "IN_TRANSIT") {
       throw new ConvexError(`Transfer is already ${transfer.status.toLowerCase()}`);
     }
@@ -317,8 +318,12 @@ export const listTransfers = orgQuery({
       .order("desc")
       .collect();
 
+    // A restricted user sees only transfers that touch a warehouse they may read.
+    const visible = transfers.filter(
+      (t) => ctx.canAccessWarehouse(t.fromWarehouseId, "read") || ctx.canAccessWarehouse(t.toWarehouseId, "read")
+    );
     return await Promise.all(
-      transfers.map(async (t) => {
+      visible.map(async (t) => {
         const [itemDoc, fromWh, toWh, creator] = await Promise.all([
           getItem(ctx, t.itemId),
           getWarehouse(ctx, t.fromWarehouseId),

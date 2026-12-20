@@ -9,6 +9,7 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
+import { exportToCsv } from "../utils/exportUtils";
 
 const ACTION_COLORS: Record<string, string> = {
   CREATE_WAREHOUSE: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
@@ -69,16 +70,7 @@ export default function AuditLogPage() {
       l.entityType,
       l.performedByName ?? l.performedBy
     ]);
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `audit_log_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `audit_log_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("auditLog.auditLogExportedToCsv"), "success");
   }
 

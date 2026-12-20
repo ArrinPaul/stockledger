@@ -58,7 +58,7 @@ async function world() {
     organizationId: a.orgId, name: "Org A Key", scopes: ["items:read"],
   });
   const webhookRes = await a.as.ADMIN.mutation(api.integrations.createWebhook, {
-    organizationId: a.orgId, url: "https://example.com/hook", events: ["stock.moved"],
+    organizationId: a.orgId, url: "https://example.com/hook", events: ["ALLOCATION_CREATED"],
   });
   const customRoleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
     organizationId: a.orgId, name: "Org A Role", permissions: ["item:read"],
@@ -192,7 +192,7 @@ const cases: Case[] = [
   ["integrations.createApiKey", (b, c) => b.mutation(api.integrations.createApiKey, { organizationId: c.a.orgId, name: "Hack", scopes: ["*"] })],
   ["integrations.revokeApiKey", (b, c) => b.mutation(api.integrations.revokeApiKey, { id: c.apiKeyId })],
   ["integrations.listWebhooks", (b, c) => b.query(api.integrations.listWebhooks, { organizationId: c.a.orgId })],
-  ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["stock.moved"] })],
+  ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["ALLOCATION_CREATED"] })],
   ["integrations.toggleWebhook", (b, c) => b.mutation(api.integrations.toggleWebhook, { id: c.webhookId, enabled: false })],
   ["integrations.deleteWebhook", (b, c) => b.mutation(api.integrations.deleteWebhook, { id: c.webhookId })],
   // custom roles & warehouse permissions
@@ -214,8 +214,9 @@ const cases: Case[] = [
   ["governance.softDeleteItem", (b, c) => b.mutation(api.governance.softDeleteItem, { id: c.extraItemId })],
   ["governance.restoreItem", (b, c) => b.mutation(api.governance.restoreItem, { id: c.extraItemId })],
   ["governance.exportOrganizationData", (b, c) => b.query(api.governance.exportOrganizationData, { organizationId: c.a.orgId })],
+  ["governance.exportOrganizationPage", (b, c) => b.query(api.governance.exportOrganizationPage, { organizationId: c.a.orgId, table: "items" })],
   ["governance.purgeOrgExpiredRecords", (b, c) => b.mutation(api.governance.purgeOrgExpiredRecords, { organizationId: c.a.orgId, retentionDays: 30 })],
-  ["governance.gdprDeleteOrganization", (b, c) => b.mutation(api.governance.gdprDeleteOrganization, { organizationId: c.a.orgId, confirmName: "Org A" })],
+  ["orgDeletion.gdprDeleteOrganization", (b, c) => b.action(api.orgDeletion.gdprDeleteOrganization, { organizationId: c.a.orgId, confirmName: "Org A", password: "whatever-123" })],
   // audit logs
   ["auditLogs.listAuditLogs", (b, c) => b.query(api.auditLogs.listAuditLogs, { organizationId: c.a.orgId })],
   ["auditLogs.getRecentActivity", (b, c) => b.query(api.auditLogs.getRecentActivity, { organizationId: c.a.orgId })],

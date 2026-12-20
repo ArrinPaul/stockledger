@@ -127,46 +127,6 @@ export class Cache<T> {
 }
 
 /**
- * Lazy load component with suspense
- * @param importFunc - Dynamic import function
- * @returns Lazy-loaded component
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function lazyLoad<T extends React.ComponentType<any>>(
-  importFunc: () => Promise<{ default: T }>
-): React.LazyExoticComponent<T> {
-  return React.lazy(importFunc);
-}
-
-/**
- * Batch multiple similar operations
- * @param operations - Array of operations to batch
- * @param batchSize - Number of operations per batch
- * @param delay - Delay between batches in milliseconds
- * @returns Promise that resolves when all operations complete
- */
-export async function batchOperations<T>(
-  operations: (() => Promise<T>)[],
-  batchSize: number = 5,
-  delay: number = 100
-): Promise<T[]> {
-  const results: T[] = [];
-
-  for (let i = 0; i < operations.length; i += batchSize) {
-    const batch = operations.slice(i, i + batchSize);
-    const batchResults = await Promise.all(batch.map((op) => op()));
-    results.push(...batchResults);
-
-    // Add delay between batches
-    if (i + batchSize < operations.length) {
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-
-  return results;
-}
-
-/**
  * Memoize expensive function calls
  * @param fn - Function to memoize
  * @returns Memoized function
@@ -190,5 +150,3 @@ export function memoize<T extends (...args: any[]) => any>(
   memoized.cache = cache;
   return memoized;
 }
-
-import React from "react";
