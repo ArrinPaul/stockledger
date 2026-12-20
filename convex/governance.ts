@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES, toPublicUser } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { ORG_TABLES } from "./lib/orgData";
 
 export const softDeleteItem = orgMutation({
   args: { id: v.id("items") },
@@ -47,94 +48,58 @@ export const restoreItem = orgMutation({
   },
 });
 
-/** GDPR-style full organization data export (Admin only). */
+/**
+ * Tables that hold secrets or only derived data: API key hashes, webhook signing secrets, invite token
+ * hashes and the AI cache. Everything else in ORG_TABLES is exported.
+ */
+const NOT_EXPORTED = new Set<string>(["apiKeys", "webhooks", "orgInvites", "aiCache"]);
+export const EXPORT_TABLES = ORG_TABLES.filter((t) => !NOT_EXPORTED.has(t));
+
+/**
+ * GDPR-style export, step 1 (Admin only): the organization, its people (never credential fields) and the
+ * list of tables to fetch. A whole export can be far larger than one query may read, so the data itself
+ * comes from exportOrganizationPage, one page at a time.
+ */
 export const exportOrganizationData = orgQuery({
   args: { organizationId: v.id("organizations") },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
-    const org = await ctx.db.get(args.organizationId);
-    const byOrg = <
-      T extends
-        | "users"
-        | "warehouses"
-        | "storageBins"
-        | "items"
-        | "resources"
-        | "allocations"
-        | "stockMovements"
-        | "transfers"
-        | "purchaseOrders"
-        | "salesOrders"
-        | "cycleCounts"
-        | "workOrders"
-        | "lots"
-        | "suppliers"
-        | "alerts"
-        | "auditLogs"
-    >(
-      table: T
-    ) =>
+    const [organization, users] = await Promise.all([
+      ctx.db.get(args.organizationId),
       ctx.db
-        .query(table)
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId as never))
-        .collect();
-
-    const [
-      users,
-      warehouses,
-      storageBins,
-      items,
-      resources,
-      allocations,
-      stockMovements,
-      transfers,
-      purchaseOrders,
-      salesOrders,
-      cycleCounts,
-      workOrders,
-      lots,
-      suppliers,
-      alerts,
-      auditLogs,
-    ] = await Promise.all([
-      byOrg("users"),
-      byOrg("warehouses"),
-      byOrg("storageBins"),
-      byOrg("items"),
-      byOrg("resources"),
-      byOrg("allocations"),
-      byOrg("stockMovements"),
-      byOrg("transfers"),
-      byOrg("purchaseOrders"),
-      byOrg("salesOrders"),
-      byOrg("cycleCounts"),
-      byOrg("workOrders"),
-      byOrg("lots"),
-      byOrg("suppliers"),
-      byOrg("alerts"),
-      byOrg("auditLogs"),
+        .query("users")
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+        .collect(),
     ]);
-
     return {
       exportedAt: Date.now(),
-      organization: org,
+      organization,
       users: users.map(toPublicUser), // never export credential fields
-      warehouses,
-      storageBins,
-      items,
-      resources,
-      allocations,
-      stockMovements,
-      transfers,
-      purchaseOrders,
-      salesOrders,
-      cycleCounts,
-      workOrders,
-      lots,
-      suppliers,
-      alerts,
-      auditLogs,
+      tables: [...EXPORT_TABLES],
     };
+  },
+});
+
+/** GDPR-style export, step 2 (Admin only): one page of one table. Call again with `nextCursor` until it is null. */
+export const exportOrganizationPage = orgQuery({
+  args: {
+    organizationId: v.id("organizations"),
+    table: v.string(),
+    cursor: v.optional(v.string()),
+    numItems: v.optional(v.number()),
+  },
+  roles: ["ADMIN"],
+  handler: async (ctx, args) => {
+    if (!(EXPORT_TABLES as readonly string[]).includes(args.table)) {
+      throw new ConvexError(`Unknown export table. Choose one of: ${EXPORT_TABLES.join(", ")}`);
+    }
+    const numItems = Math.min(Math.max(Math.floor(args.numItems ?? 500), 1), 1000);
+    const page = await ctx.db
+      .query(args.table as never)
+      .withIndex("by_organization" as never, ((q: { eq: (field: string, value: unknown) => unknown }) =>
+        q.eq("organizationId", args.organizationId)) as never)
+      .paginate({ numItems, cursor: args.cursor ?? null });
+    return { rows: page.page as unknown[], nextCursor: page.isDone ? null : page.continueCursor };
   },
 });
 
@@ -150,9 +115,12 @@ export const purgeOrgExpiredRecords = orgMutation({
       throw new ConvexError("Retention days must be at least 1");
     }
     const cutoff = Date.now() - args.retentionDays * 86400_000;
+    // Oldest first, one batch per call, so a large backlog cannot exceed one transaction. The result
+    // says whether more is left; call again until `more` is false.
+    const BATCH = 1000;
     const [alerts, deliveries] = await Promise.all([
-      ctx.db.query("alerts").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("notificationDeliveries").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      ctx.db.query("alerts").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("asc").take(BATCH),
+      ctx.db.query("notificationDeliveries").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("asc").take(BATCH),
     ]);
 
     let deleted = 0;
@@ -168,6 +136,9 @@ export const purgeOrgExpiredRecords = orgMutation({
         deleted++;
       }
     }
-    return { deleted };
+    const more =
+      (alerts.length === BATCH && alerts[alerts.length - 1].createdAt < cutoff) ||
+      (deliveries.length === BATCH && deliveries[deliveries.length - 1].createdAt < cutoff);
+    return { deleted, more };
   },
 });

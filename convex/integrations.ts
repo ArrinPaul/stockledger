@@ -3,6 +3,7 @@ import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { ALL_EVENTS, isWebhookEvent, wantsEvent } from "./lib/webhookEvents";
 
 async function sha256Hex(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -19,6 +20,10 @@ function randomHex(byteCount: number): string {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+export const API_SCOPES = ["items:read", "stock:read", "movements:read", "*"];
+const DEFAULT_KEY_DAYS = 365;
+const MAX_KEY_DAYS = 730;
 
 export const listApiKeys = orgQuery({
   args: { organizationId: v.id("organizations") },
@@ -37,12 +42,21 @@ export const createApiKey = orgMutation({
     organizationId: v.id("organizations"),
     name: v.string(),
     scopes: v.array(v.string()),
+    expiresInDays: v.optional(v.number()),
   },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const name = args.name.trim();
     if (!name || name.length > 80) {
       throw new ConvexError("API key name must be 1–80 characters");
+    }
+    const unknown = args.scopes.filter((s) => !API_SCOPES.includes(s));
+    if (unknown.length > 0 || args.scopes.length === 0) {
+      throw new ConvexError(`Scopes must be from: ${API_SCOPES.join(", ")}`);
+    }
+    const days = args.expiresInDays ?? DEFAULT_KEY_DAYS;
+    if (!Number.isFinite(days) || days < 1 || days > MAX_KEY_DAYS) {
+      throw new ConvexError(`Key lifetime must be between 1 and ${MAX_KEY_DAYS} days`);
     }
     const rawKey = `sl_${randomHex(24)}`;
     const keyPrefix = rawKey.slice(0, 11);
@@ -53,6 +67,7 @@ export const createApiKey = orgMutation({
       keyPrefix,
       keyHash,
       scopes: args.scopes,
+      expiresAt: Date.now() + days * 86400_000,
       createdBy: ctx.user._id,
       createdAt: Date.now(),
     });
@@ -95,17 +110,20 @@ export const verifyApiKey = internalQuery({
       .withIndex("by_key_hash", (q) => q.eq("keyHash", keyHash))
       .first();
     if (!doc || doc.revokedAt !== undefined) return null;
+    if (doc.expiresAt !== undefined && doc.expiresAt < Date.now()) return null;
     return { organizationId: doc.organizationId, scopes: doc.scopes };
   },
 });
 
 export const listItemsForApi = internalQuery({
-  args: { organizationId: v.id("organizations") },
+  args: { organizationId: v.id("organizations"), cursor: v.optional(v.string()), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const numItems = Math.min(Math.max(Math.floor(args.limit ?? 100), 1), 200);
+    const page = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .paginate({ numItems, cursor: args.cursor ?? null });
+    return { items: page.page, nextCursor: page.isDone ? null : page.continueCursor };
   },
 });
 
@@ -181,15 +199,21 @@ export const createWebhook = orgMutation({
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const url = validateWebhookUrl(args.url);
-    if (args.events.length === 0) {
+    // Free text used to be accepted, and no event name was ever sent, so a typo looked the same as success.
+    const events = [...new Set(args.events.map((e) => e.trim().toUpperCase()).filter(Boolean))];
+    if (events.length === 0) {
       throw new ConvexError("Select at least one webhook event");
+    }
+    const unknown = events.filter((e) => e !== ALL_EVENTS && !isWebhookEvent(e));
+    if (unknown.length > 0) {
+      throw new ConvexError(`Unknown webhook event: ${unknown.join(", ")}. Use ${ALL_EVENTS} for everything, or names such as ALLOCATION_CREATED, SHIP_SALES_ORDER, CREATE_ITEM.`);
     }
     const secret = `whsec_${randomHex(24)}`;
     const now = Date.now();
     const id = await ctx.db.insert("webhooks", {
       organizationId: args.organizationId,
       url,
-      events: args.events,
+      events,
       secret,
       enabled: true,
       createdBy: ctx.user._id,
@@ -202,7 +226,7 @@ export const createWebhook = orgMutation({
       entityId: id,
       performedBy: ctx.user._id,
       organizationId: args.organizationId,
-      details: { url, events: args.events },
+      details: { url, events },
     });
     return { id, secret };
   },
@@ -251,7 +275,7 @@ export const getActiveWebhooksForEvent = internalQuery({
       .query("webhooks")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    return hooks.filter((h) => h.enabled && h.events.includes(args.event));
+    return hooks.filter((h) => h.enabled && wantsEvent(h.events, args.event));
   },
 });
 
@@ -297,7 +321,11 @@ export const dispatchWebhookEvent = internalAction({
         // the address check never saw.
         redirect: "manual",
         signal: AbortSignal.timeout(8000),
-      }).catch(() => undefined);
+      })
+        .then((res) => {
+          if (res.status >= 300) console.error(`[webhook] ${hook.url} answered ${res.status} for ${args.event}`);
+        })
+        .catch((err) => console.error(`[webhook] delivery to ${hook.url} failed for ${args.event}:`, err instanceof Error ? err.message : err));
     }
   },
 });

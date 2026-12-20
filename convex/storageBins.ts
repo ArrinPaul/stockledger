@@ -20,6 +20,13 @@ export const createBin = orgMutation({
     if (args.capacity !== undefined && (!Number.isFinite(args.capacity) || args.capacity <= 0)) {
       throw new ConvexError("Bin capacity must be greater than 0");
     }
+    const sameCode = await ctx.db
+      .query("storageBins")
+      .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
+      .collect();
+    if (sameCode.some((b) => b.code.toLowerCase() === code.toLowerCase())) {
+      throw new ConvexError(`Bin ${code} already exists in this warehouse`);
+    }
     const now = Date.now();
     const id = await ctx.db.insert("storageBins", {
       warehouseId: args.warehouseId,

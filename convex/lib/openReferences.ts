@@ -59,6 +59,18 @@ export async function warehouseInUse(ctx: QueryCtx, organizationId: Id<"organiza
   return null;
 }
 
+/** Why a supplier cannot be deleted right now, or null. */
+export async function supplierInUse(ctx: QueryCtx, organizationId: Id<"organizations">, supplierId: Id<"suppliers">) {
+  for (const status of OPEN_PURCHASE) {
+    const orders = await ctx.db
+      .query("purchaseOrders")
+      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", status))
+      .collect();
+    if (orders.some((p) => p.supplierId === supplierId)) return "it is on an open purchase order";
+  }
+  return null;
+}
+
 /** Why a resource cannot be deleted right now, or null. */
 export async function resourceInUse(ctx: QueryCtx, organizationId: Id<"organizations">, resourceId: Id<"resources">) {
   for (const status of OPEN_PURCHASE) {
