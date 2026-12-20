@@ -1,13 +1,13 @@
 name: CI
 
-# Runs on every pull request and on every push to master.
+# Runs on every pull request (whatever branch it targets, so stacked pull requests are checked too)
+# and on every push to master.
 # Branch protection should require ONE check: "CI gate" (see CONTRIBUTING.md).
 
 on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main]
 
 # A newer push to the same branch cancels the older run.
 concurrency:
