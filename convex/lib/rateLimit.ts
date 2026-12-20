@@ -45,8 +45,11 @@ export async function enforceRateLimit(ctx: MutationCtx, userId: Id<"users">, op
   await enforceKeyedRateLimit(ctx, rateLimitKey(operation, userId), config);
 }
 
-/** Rate limit on an arbitrary key (for example a caller's IP on a public endpoint). */
-export async function enforceKeyedRateLimit(ctx: MutationCtx, key: string, config: RateLimitConfig): Promise<void> {
+/**
+ * Counts one attempt on `key` in a fixed window. Returns how long to wait (in seconds) when the limit is
+ * already used up, or null when the attempt is allowed. The one place that reads and writes rateLimits rows.
+ */
+export async function consumeKeyedRateLimit(ctx: MutationCtx, key: string, config: RateLimitConfig): Promise<number | null> {
   const now = Date.now();
 
   const existing = await ctx.db
@@ -56,15 +59,21 @@ export async function enforceKeyedRateLimit(ctx: MutationCtx, key: string, confi
 
   if (!existing) {
     await ctx.db.insert("rateLimits", { key, attempts: 1, windowStart: now, windowEnd: now + config.windowMs });
-    return;
+    return null;
   }
   if (now > existing.windowEnd) {
     await ctx.db.patch(existing._id, { attempts: 1, windowStart: now, windowEnd: now + config.windowMs });
-    return;
+    return null;
   }
   if (existing.attempts >= config.maxAttempts) {
-    const seconds = Math.max(1, Math.ceil((existing.windowEnd - now) / 1000));
-    throw new ConvexError(`Too many requests. Please wait ${seconds}s and try again.`);
+    return Math.max(1, Math.ceil((existing.windowEnd - now) / 1000));
   }
   await ctx.db.patch(existing._id, { attempts: existing.attempts + 1 });
+  return null;
+}
+
+/** Rate limit on an arbitrary key (for example a caller's IP on a public endpoint). Throws when exceeded. */
+export async function enforceKeyedRateLimit(ctx: MutationCtx, key: string, config: RateLimitConfig): Promise<void> {
+  const wait = await consumeKeyedRateLimit(ctx, key, config);
+  if (wait !== null) throw new ConvexError(`Too many requests. Please wait ${wait}s and try again.`);
 }

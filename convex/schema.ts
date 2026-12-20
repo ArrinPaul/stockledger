@@ -400,7 +400,8 @@ export default defineSchema({
     windowStart: v.number(),
     windowEnd: v.number(),
   })
-    .index("by_key", ["key"]),
+    .index("by_key", ["key"])
+    .index("by_window_end", ["windowEnd"]),
 
   // Stock movement ledger (source of truth for inventory deltas)
   stockMovements: defineTable({

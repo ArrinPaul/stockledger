@@ -5,7 +5,8 @@
  */
 export function escapeCsvCell(value: unknown): string {
   let s = value === undefined || value === null ? "" : String(value);
-  const isNumber = typeof value === "number" && Number.isFinite(value);
+  // A number, or text that is only a number (pages pass counts as strings), cannot be a formula.
+  const isNumber = typeof value === "number" ? Number.isFinite(value) : /^[+-]?\d+(\.\d+)?$/.test(s);
   if (!isNumber && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }

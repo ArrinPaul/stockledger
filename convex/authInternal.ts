@@ -6,6 +6,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { consumeKeyedRateLimit } from "./lib/rateLimit";
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_FAILED_LOGINS = 5;
@@ -56,23 +57,8 @@ export const getUserById = internalQuery({
 export const consumeRateLimit = internalMutation({
   args: { key: v.string(), maxAttempts: v.number(), windowMs: v.number() },
   handler: async (ctx, args) => {
-    const key = `auth:${args.key}`;
-    const now = Date.now();
-    const existing = await ctx.db
-      .query("rateLimits")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .first();
-    if (!existing) {
-      await ctx.db.insert("rateLimits", { key, attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
-      return true;
-    }
-    if (now > existing.windowEnd) {
-      await ctx.db.patch(existing._id, { attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
-      return true;
-    }
-    if (existing.attempts >= args.maxAttempts) return false;
-    await ctx.db.patch(existing._id, { attempts: existing.attempts + 1 });
-    return true;
+    const wait = await consumeKeyedRateLimit(ctx, `auth:${args.key}`, { maxAttempts: args.maxAttempts, windowMs: args.windowMs });
+    return wait === null;
   },
 });
 

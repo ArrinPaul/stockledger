@@ -69,7 +69,7 @@
   --on-accent: #FFFDF6;
   --accent-hover: #3A3528;
   --accent-subtle: #FBE9B8;
-  --accent-text: #A5321D;
+  --accent-text: #7A4E00; /* amber-brown: must not match --status-danger-text, or links read as errors */
 
   --brand-50: #FBF3DC;
   --brand-100: #F6E7B8;

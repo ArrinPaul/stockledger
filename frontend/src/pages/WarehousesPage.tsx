@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { exportToExcel } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
@@ -316,16 +316,7 @@ export default function WarehousesPage() {
       new Date(w.createdAt).toLocaleDateString(),
       ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
     ]);
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `warehouses_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("warehouses.warehousesExportedToCsv"), "success");
   }
 
@@ -401,7 +392,7 @@ export default function WarehousesPage() {
         const utilPct = totalCap > 0 ? Math.round((totalUsed / totalCap) * 100) : 0;
         const nearFull = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) >= 0.85).length;
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
             <KPI label={t("warehouses.activeFacilities")} value={warehouses.length} meta={`${nearFull} above 85% load`} icon={<WarehouseIcon size={17} />} />
             <KPI label={t("warehouses.combinedCapacity")} value={`${totalCap.toLocaleString()} units`} meta={`${(totalCap - totalUsed).toLocaleString()} units free`} icon={<Package size={17} />} />
             <KPI label={t("warehouses.networkUtilization")} value={`${utilPct}%`} meta={`${totalUsed.toLocaleString()} units stored`} icon={<Gauge size={17} />} />

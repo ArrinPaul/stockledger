@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { warehouseInUse } from "./lib/openReferences";
@@ -254,10 +255,15 @@ export const reconcileOrgCapacity = orgMutation({
 });
 
 /** Scheduled internal job to reconcile warehouse usedCapacity across all organizations. */
+// Ten warehouses per run, then the job schedules itself for the next ten. One run over every warehouse of every
+// organization would stop working once the table is large (a mutation may read about 16,000 documents).
+const RECONCILE_BATCH = 10;
+
 export const reconcileWarehouseCapacity = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const warehouses = await ctx.db.query("warehouses").collect();
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<{ checked: number; corrected: number }> => {
+    const page = await ctx.db.query("warehouses").paginate({ numItems: RECONCILE_BATCH, cursor: args.cursor ?? null });
+    const warehouses = page.page;
     const now = Date.now();
     let corrected = 0;
     const touchedOrgs = new Set<Id<"organizations">>();
@@ -270,6 +276,9 @@ export const reconcileWarehouseCapacity = internalMutation({
     }
     for (const orgId of touchedOrgs) {
       await invalidateAiCache(ctx, orgId);
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.warehouses.reconcileWarehouseCapacity, { cursor: page.continueCursor });
     }
     return { checked: warehouses.length, corrected };
   },
