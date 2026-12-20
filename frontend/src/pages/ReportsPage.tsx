@@ -18,6 +18,7 @@ import {
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
 } from "recharts";
 import { useToast } from "../components/Toast";
+import { escapeCsvCell } from "../utils/exportUtils";
 
 type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
 type GroupBy = "item" | "warehouse" | "date";
@@ -32,13 +33,11 @@ const COLORS = [
 ];
 
 function toCSV(headers: string[], rows: string[][]) {
-    const escape = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = [headers.map(escape).join(","), ...rows.map((r) => r.map(escape).join(","))];
-    return lines.join("\n");
+    return [headers, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
 }
 
 function downloadCSV(filename: string, csv: string) {
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -315,7 +314,7 @@ export default function ReportsPage() {
             {tab === "dashboard" && dashboardSummary && (
                 <>
                     {/* Summary Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
                         <KPI label={`Total ${domain.terms.warehouses.toLowerCase()}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
                         <KPI label={`Total ${domain.terms.items.toLowerCase()}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations.toLowerCase()}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />

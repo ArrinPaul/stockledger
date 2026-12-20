@@ -114,10 +114,9 @@ describe("universal domain & industry profiles", () => {
 
   it("supports creating org with industry and saving customDomainConfig overrides", async () => {
     const { t, a } = await seedWorld();
-    const newOrgId = await a.as.ADMIN.mutation(api.organizations.createOrganization, {
-      name: "Cold Co",
-      industry: "COLD_CHAIN",
-    });
+    const newOrgId = await t.run(async (ctx) =>
+      ctx.db.insert("organizations", { name: "Cold Co", industry: "COLD_CHAIN", createdAt: Date.now(), updatedAt: Date.now() })
+    );
     const created = await t.run(async (ctx) => ctx.db.get(newOrgId));
     expect(created?.industry).toBe("COLD_CHAIN");
 

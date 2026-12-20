@@ -1,10 +1,11 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
+import { consumeAllocations } from "./lib/allocationStock";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 async function getReservedQuantity(
@@ -24,20 +25,62 @@ async function getReservedQuantity(
       .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "PICKED"))
       .collect(),
   ]);
-  const activeOrderIds = new Set(
-    [...reservedOrders, ...pickedOrders]
-      .filter((o) => o._id !== excludeOrderId)
-      .map((o) => o._id)
-  );
-  if (activeOrderIds.size === 0) return 0;
+  // Read the lines of the open orders only. Reading every line the organization ever had would get
+  // slower with each order shipped.
+  const activeOrderIds = [...reservedOrders, ...pickedOrders]
+    .filter((o) => o._id !== excludeOrderId)
+    .map((o) => o._id);
+  let total = 0;
+  for (const salesOrderId of activeOrderIds) {
+    const lines = await ctx.db
+      .query("salesOrderLines")
+      .withIndex("by_order", (q) => q.eq("salesOrderId", salesOrderId))
+      .collect();
+    for (const l of lines) {
+      if (l.itemId === itemId && l.warehouseId === warehouseId) total += l.quantity;
+    }
+  }
+  return total;
+}
 
-  const lines = await ctx.db
-    .query("salesOrderLines")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+/**
+ * Allocations of an item in a warehouse that may be sold today: not past their expiry, and not
+ * in a lot that is on QA hold, recalled or expired. When `lotId` is given only that lot counts,
+ * and a lot that cannot be shipped is an error, not a silent skip.
+ */
+async function shippableAllocations(
+  ctx: QueryCtx,
+  warehouseId: Id<"warehouses">,
+  itemId: Id<"items">,
+  lotId: Id<"lots"> | undefined,
+  now: number
+): Promise<Doc<"allocations">[]> {
+  if (lotId) {
+    const lot = await ctx.db.get(lotId);
+    if (!lot) throw new ConvexError("Lot not found");
+    if (lot.status !== "ACTIVE") {
+      throw new ConvexError(`Lot ${lot.lotNumber} cannot be shipped: status is ${lot.status}`);
+    }
+  }
+  const all = await ctx.db
+    .query("allocations")
+    .withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouseId))
     .collect();
-  return lines
-    .filter((l) => activeOrderIds.has(l.salesOrderId) && l.itemId === itemId && l.warehouseId === warehouseId)
-    .reduce((sum, l) => sum + l.quantity, 0);
+  const lots = new Map<Id<"lots">, Doc<"lots"> | null>();
+  const result: Doc<"allocations">[] = [];
+  for (const a of all) {
+    if (a.itemId !== itemId) continue;
+    if (lotId && a.lotId !== lotId) continue;
+    if (a.expiresAt !== undefined && a.expiresAt < now) continue;
+    if (a.lotId) {
+      if (!lots.has(a.lotId)) lots.set(a.lotId, await ctx.db.get(a.lotId));
+      const lot = lots.get(a.lotId);
+      if (!lot || lot.status !== "ACTIVE") continue;
+      if (lot.expiresAt !== undefined && lot.expiresAt < now) continue;
+    }
+    result.push(a);
+  }
+  return result;
 }
 
 export const listSalesOrders = orgQuery({
@@ -100,6 +143,11 @@ export const createSalesOrder = orgMutation({
     if (!orderNumber || !customerName) {
       throw new ConvexError("Order number and customer name are required");
     }
+    const sameNumber = await ctx.db
+      .query("salesOrders")
+      .withIndex("by_org_number", (q) => q.eq("organizationId", args.organizationId).eq("orderNumber", orderNumber))
+      .first();
+    if (sameNumber) throw new ConvexError(`Sales order number ${orderNumber} already exists`);
     if (args.lines.length === 0) {
       throw new ConvexError("Sales order must have at least one line");
     }
@@ -184,14 +232,14 @@ export const reserveSalesOrder = orgMutation({
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
       .collect();
 
+    const now = Date.now();
+    // Lines of this same order that were already counted, so two lines cannot both claim the same stock.
+    const claimed: typeof lines = [];
     for (const line of lines) {
-      const allocs = await ctx.db
-        .query("allocations")
-        .withIndex("by_warehouse", (q) => q.eq("warehouseId", line.warehouseId))
-        .collect();
-      const allocated = allocs
-        .filter((a) => a.itemId === line.itemId && (!line.lotId || a.lotId === line.lotId))
-        .reduce((sum, a) => sum + a.allocatedQuantity, 0);
+      const allocated = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now)).reduce(
+        (sum, a) => sum + a.allocatedQuantity,
+        0
+      );
       const alreadyReserved = await getReservedQuantity(
         ctx,
         order.organizationId,
@@ -199,7 +247,16 @@ export const reserveSalesOrder = orgMutation({
         line.warehouseId,
         order._id
       );
-      const available = allocated - alreadyReserved;
+      const sameOrder = claimed
+        .filter(
+          (c) =>
+            c.itemId === line.itemId &&
+            c.warehouseId === line.warehouseId &&
+            (!c.lotId || !line.lotId || c.lotId === line.lotId)
+        )
+        .reduce((sum, c) => sum + c.quantity, 0);
+      const available = allocated - alreadyReserved - sameOrder;
+      claimed.push(line);
       if (available < line.quantity) {
         const item = await ctx.db.get(line.itemId);
         throw new ConvexError(
@@ -302,32 +359,18 @@ export const shipSalesOrder = orgMutation({
     const touchedWarehouses = new Set<Id<"warehouses">>();
 
     for (const line of lines) {
-      const allocs = (
-        await ctx.db
-          .query("allocations")
-          .withIndex("by_warehouse", (q) => q.eq("warehouseId", line.warehouseId))
-          .collect()
-      )
-        .filter((a) => a.itemId === line.itemId && (!line.lotId || a.lotId === line.lotId))
+      const allocs = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now))
         // FEFO first (expiring soonest), then FIFO
         .sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) || a.createdAt - b.createdAt);
 
       const available = allocs.reduce((s, a) => s + a.allocatedQuantity, 0);
       if (available < line.quantity) {
-        throw new ConvexError(`Insufficient allocated stock to ship line item`);
+        throw new ConvexError(
+          `Insufficient shippable stock for a line (expired, recalled and on-hold lots are excluded). Available: ${available}, Requested: ${line.quantity}`
+        );
       }
 
-      let remaining = line.quantity;
-      for (const alloc of allocs) {
-        if (remaining <= 0) break;
-        if (alloc.allocatedQuantity <= remaining) {
-          remaining -= alloc.allocatedQuantity;
-          await ctx.db.delete(alloc._id);
-        } else {
-          await ctx.db.patch(alloc._id, { allocatedQuantity: alloc.allocatedQuantity - remaining });
-          remaining = 0;
-        }
-      }
+      await consumeAllocations(ctx, allocs, line.quantity);
 
       const wh = await ctx.db.get(line.warehouseId);
       if (wh) {

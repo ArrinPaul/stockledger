@@ -20,6 +20,13 @@ export const createBin = orgMutation({
     if (args.capacity !== undefined && (!Number.isFinite(args.capacity) || args.capacity <= 0)) {
       throw new ConvexError("Bin capacity must be greater than 0");
     }
+    const sameCode = await ctx.db
+      .query("storageBins")
+      .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
+      .collect();
+    if (sameCode.some((b) => b.code.toLowerCase() === code.toLowerCase())) {
+      throw new ConvexError(`Bin ${code} already exists in this warehouse`);
+    }
     const now = Date.now();
     const id = await ctx.db.insert("storageBins", {
       warehouseId: args.warehouseId,
@@ -68,6 +75,8 @@ export const deleteBin = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("storageBins", args.id, "Storage bin");
+    const holding = await ctx.db.query("allocations").withIndex("by_bin", (q) => q.eq("binId", args.id)).first();
+    if (holding) throw new ConvexError(`Cannot delete bin ${doc.code}: it still holds stock. Move or deallocate it first.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_BIN",

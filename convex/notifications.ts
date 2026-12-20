@@ -65,7 +65,7 @@ export const sendAlertEmail = internalAction({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL ?? "alerts@stockledger.local",
+          from: process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>",
           to: [args.recipient],
           subject: args.subject,
           text: args.body,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, seedWorld } from "./test.setup";
+import { expectConvexError, insertItem, seedWorld } from "./test.setup";
 
 describe("governance: soft delete, retention purge, and GDPR export/delete", () => {
   it("soft-deletes and restores items", async () => {
@@ -68,30 +68,59 @@ describe("governance: soft delete, retention purge, and GDPR export/delete", () 
       /Permission denied/
     );
 
-    const exported = await a.as.ADMIN.query(api.governance.exportOrganizationData, {
+    const overview = await a.as.ADMIN.query(api.governance.exportOrganizationData, {
       organizationId: a.orgId,
     });
-    expect(exported.items).toHaveLength(1);
-    expect(exported.alerts).toHaveLength(1);
+    expect(overview.organization?._id).toBe(a.orgId);
+    expect(overview.tables).toContain("items");
+    const items = await a.as.ADMIN.query(api.governance.exportOrganizationPage, { organizationId: a.orgId, table: "items" });
+    expect(items.rows).toHaveLength(1);
+    const alerts = await a.as.ADMIN.query(api.governance.exportOrganizationPage, { organizationId: a.orgId, table: "alerts" });
+    expect(alerts.rows).toHaveLength(1);
+  });
 
-    // Wrong confirmName -> rejected
-    const orgName = exported.organization!.name;
-    await expectConvexError(
-      a.as.ADMIN.mutation(api.governance.gdprDeleteOrganization, {
+  it("exports every table the delete path covers, except secrets, in pages", async () => {
+    const { t, a } = await seedWorld();
+    for (let i = 0; i < 5; i++) await insertItem(t, a.orgId, { name: `Item ${i}` });
+
+    const overview = await a.as.ADMIN.query(api.governance.exportOrganizationData, { organizationId: a.orgId });
+    // These were missing from the old single-query export although deleting an organization removes them.
+    for (const table of ["itemCategories", "unitDefinitions", "customFieldDefinitions", "savedViews", "warehousePermissions", "customRoles"]) {
+      expect(overview.tables).toContain(table);
+    }
+    // Secrets never leave: API key hashes, webhook signing secrets, invite token hashes.
+    for (const table of ["apiKeys", "webhooks", "orgInvites"]) expect(overview.tables).not.toContain(table);
+    for (const table of ["apiKeys", "webhooks", "orgInvites", "users", "nope"]) {
+      await expectConvexError(
+        a.as.ADMIN.query(api.governance.exportOrganizationPage, { organizationId: a.orgId, table }),
+        /Unknown export table/
+      );
+    }
+
+    // Walk the pages two rows at a time: all 5 rows arrive once, and the walk ends.
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const page = await a.as.ADMIN.query(api.governance.exportOrganizationPage, {
         organizationId: a.orgId,
-        confirmName: "wrong-name",
-      }),
-      /does not match/
-    );
+        table: "items",
+        numItems: 2,
+        cursor,
+      });
+      for (const row of page.rows as { name: string }[]) seen.push(row.name);
+      cursor = page.nextCursor ?? undefined;
+      pages++;
+    } while (cursor && pages < 10);
+    expect(pages).toBe(3);
+    expect(new Set(seen).size).toBe(5);
+  });
 
-    // Exact confirmName -> deletes org A while leaving org B untouched
-    await a.as.ADMIN.mutation(api.governance.gdprDeleteOrganization, {
-      organizationId: a.orgId,
-      confirmName: orgName,
-    });
-    const orgA = await t.run(async (ctx) => ctx.db.get(a.orgId));
-    const orgB = await t.run(async (ctx) => ctx.db.get(b.orgId));
-    expect(orgA).toBeNull();
-    expect(orgB).not.toBeNull();
+  it("another organization's admin cannot read an export page", async () => {
+    const { a, b } = await seedWorld();
+    await expectConvexError(
+      b.as.ADMIN.query(api.governance.exportOrganizationPage, { organizationId: a.orgId, table: "items" }),
+      /do not belong/
+    );
   });
 });

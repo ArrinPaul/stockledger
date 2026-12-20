@@ -1,5 +1,0 @@
-{"round":1,"reviewer":"self-review (no subagent spawned)","pages":[
-{"page":"home","score":6,"flaws":[{"label":"stamp collides with sheet","detail":"Red stamp covers the On hand row border."},{"label":"empty space under hero sheet","detail":"Right column is half empty."},{"label":"margin line stops early","detail":"Red line ends about 600px down."}]},
-{"page":"features","score":6,"flaws":[{"label":"uniform rhythm","detail":"Six identical rows, same side every time."},{"label":"cramped number column","detail":"Wide empty column left of every row."},{"label":"low-contrast bullets","detail":"Muted grey list text."}]},
-{"page":"about","score":6,"flaws":[{"label":"text only","detail":"No visual after the big quote."},{"label":"long single column","detail":"Principles list is narrow and left heavy."}]},
-{"page":"contact","score":7,"flaws":[{"label":"empty right column","detail":"Nothing under the steps."}]}]}

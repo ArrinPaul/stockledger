@@ -18,6 +18,8 @@ async function withUserNames(ctx: QueryCtx, logs: Doc<"auditLogs">[]) {
   );
 }
 
+const MAX_SCAN = 5000;
+
 // List audit logs (newest first)
 export const listAuditLogs = orgQuery({
   args: {
@@ -26,18 +28,26 @@ export const listAuditLogs = orgQuery({
     performedBy: v.optional(v.id("users")),
     startDate: v.optional(v.number()),
     endDate: v.optional(v.number()),
+    limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    let logs = await ctx.db
+    // Newest first, stopping once enough matches are found or MAX_SCAN rows were looked at, so the
+    // cost does not grow with the age of the organization.
+    const limit = Math.min(Math.max(Math.floor(args.limit ?? 500), 1), 1000);
+    const logs: Doc<"auditLogs">[] = [];
+    let scanned = 0;
+    for await (const log of ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
-
-    if (args.entityType) logs = logs.filter((log) => log.entityType === args.entityType);
-    if (args.performedBy) logs = logs.filter((log) => log.performedBy === args.performedBy);
-    if (args.startDate !== undefined) logs = logs.filter((log) => log.timestamp >= args.startDate!);
-    if (args.endDate !== undefined) logs = logs.filter((log) => log.timestamp <= args.endDate!);
+      .order("desc")) {
+      if (++scanned > MAX_SCAN) break;
+      if (args.entityType && log.entityType !== args.entityType) continue;
+      if (args.performedBy && log.performedBy !== args.performedBy) continue;
+      if (args.startDate !== undefined && log.timestamp < args.startDate) continue;
+      if (args.endDate !== undefined && log.timestamp > args.endDate) continue;
+      logs.push(log);
+      if (logs.length >= limit) break;
+    }
 
     const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
@@ -53,7 +63,8 @@ export const getLogsForEntity = orgQuery({
       await ctx.db
         .query("auditLogs")
         .withIndex("by_entity", (q) => q.eq("entityType", args.entityType).eq("entityId", args.entityId))
-        .collect()
+        .order("desc")
+        .take(500)
     ).filter((l) => l.organizationId === ctx.orgId);
     const enriched = await withUserNames(ctx, logs);
     enriched.sort((a, b) => b.timestamp - a.timestamp);
@@ -69,7 +80,8 @@ export const getLogsByUser = orgQuery({
       await ctx.db
         .query("auditLogs")
         .withIndex("by_user", (q) => q.eq("performedBy", args.userId))
-        .collect()
+        .order("desc")
+        .take(500)
     ).filter((l) => l.organizationId === ctx.orgId);
     logs.sort((a, b) => b.timestamp - a.timestamp);
     return logs;

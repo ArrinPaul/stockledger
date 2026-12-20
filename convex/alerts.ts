@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
@@ -293,11 +294,18 @@ export const checkAndGenerateAlerts = internalMutation({
   handler: async (ctx, args) => scan(ctx, args.organizationId),
 });
 
+// Five organizations per run, then the job schedules itself for the next five (see reconcileWarehouseCapacity).
+const EXPIRY_SCAN_ORGS = 5;
+
 export const scanExpiringAllocations = internalMutation({
-  handler: async (ctx) => {
-    const orgs = await ctx.db.query("organizations").collect();
-    for (const org of orgs) {
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, args): Promise<void> => {
+    const page = await ctx.db.query("organizations").paginate({ numItems: EXPIRY_SCAN_ORGS, cursor: args.cursor ?? null });
+    for (const org of page.page) {
       await checkExpiringForOrg(ctx, org._id);
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.alerts.scanExpiringAllocations, { cursor: page.continueCursor });
     }
   },
 });
