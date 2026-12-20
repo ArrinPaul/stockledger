@@ -3,6 +3,12 @@ name: CI
 # Runs on every pull request (whatever branch it targets, so stacked pull requests are checked too)
 # and on every push to master.
 # Branch protection should require ONE check: "CI gate" (see CONTRIBUTING.md).
+#
+# The checks run in three stages, and a stage starts only when the one before it passed:
+#   1. Cheap safety checks: secrets in code, vulnerable dependencies, new risky dependencies.
+#   2. verify: type check, lint, i18n, unit tests, build.
+#   3. Slow checks: security code scan (CodeQL), browser tests (demo and backend).
+# So a leaked secret stops the run before anything else is spent on it.
 
 on:
   push:
@@ -20,6 +26,9 @@ permissions:
 jobs:
   verify:
     name: Type check, lint, i18n, tests, build
+    # Stage 2. dependency-review only runs on pull requests, so a skipped stage-1 job is fine, a failed one is not.
+    needs: [secret-scan, dependency-audit, dependency-review]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -63,6 +72,23 @@ jobs:
             frontend/playwright-report
             frontend/test-results
           retention-days: 7
+
+  codeql:
+    name: Security code scan (CodeQL)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+          config-file: ./.github/codeql/codeql-config.yml
+      - uses: github/codeql-action/analyze@v3
 
   dependency-audit:
     name: Dependency vulnerabilities (high and critical)
@@ -135,7 +161,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [verify, demo-e2e, dependency-audit, secret-scan, dependency-review]
+    needs: [secret-scan, dependency-audit, dependency-review, verify, codeql, demo-e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to pass
