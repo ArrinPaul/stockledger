@@ -25,20 +25,22 @@ async function getReservedQuantity(
       .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "PICKED"))
       .collect(),
   ]);
-  const activeOrderIds = new Set(
-    [...reservedOrders, ...pickedOrders]
-      .filter((o) => o._id !== excludeOrderId)
-      .map((o) => o._id)
-  );
-  if (activeOrderIds.size === 0) return 0;
-
-  const lines = await ctx.db
-    .query("salesOrderLines")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
-  return lines
-    .filter((l) => activeOrderIds.has(l.salesOrderId) && l.itemId === itemId && l.warehouseId === warehouseId)
-    .reduce((sum, l) => sum + l.quantity, 0);
+  // Read the lines of the open orders only. Reading every line the organization ever had would get
+  // slower with each order shipped.
+  const activeOrderIds = [...reservedOrders, ...pickedOrders]
+    .filter((o) => o._id !== excludeOrderId)
+    .map((o) => o._id);
+  let total = 0;
+  for (const salesOrderId of activeOrderIds) {
+    const lines = await ctx.db
+      .query("salesOrderLines")
+      .withIndex("by_order", (q) => q.eq("salesOrderId", salesOrderId))
+      .collect();
+    for (const l of lines) {
+      if (l.itemId === itemId && l.warehouseId === warehouseId) total += l.quantity;
+    }
+  }
+  return total;
 }
 
 /**

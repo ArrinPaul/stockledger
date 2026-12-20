@@ -49,8 +49,8 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
       <button type="button" onClick={() => onDismiss(s.id)} aria-label={`Dismiss insight: ${s.title}`} className="absolute top-3 right-3 hover:opacity-80" style={{ color: "var(--text-muted)" }}>
         <X size={15} aria-hidden="true" />
       </button>
-      <div className="flex items-start justify-between gap-4 pr-6">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 pr-6">
+        <div className="flex items-start gap-3 min-w-0">
           <div className={`mt-0.5 flex-shrink-0 ${cfg.iconColor}`}>
             <TypeIcon size={18} />
           </div>
@@ -67,7 +67,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
             <p className="text-sm" style={{ color: "var(--text-secondary)" }}>{s.message}</p>
           </div>
         </div>
-        <Button variant="secondary" size="sm" onClick={() => onAction(s.type)} className="flex-shrink-0">
+        <Button variant="secondary" size="sm" onClick={() => onAction(s.type)} className="flex-shrink-0 self-start ml-9 sm:ml-0">
           {actionLabel}
           <ArrowRight size={13} aria-hidden="true" />
         </Button>

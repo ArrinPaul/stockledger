@@ -67,6 +67,9 @@ export default function AccessSection() {
                 {customRoles?.length ?? 0} roles
               </span>
             </div>
+            <p className="px-5 py-2.5 text-xs text-[var(--text-muted)] border-b border-[var(--border)]">
+              {t("team.customRolesNote")}
+            </p>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

@@ -207,16 +207,21 @@ export async function validateCustomFields(
 
     if (def.unique) {
       const table = ENTITY_TABLE_MAP[entityType];
-      const existingDocs = await ctx.db
+      // Streams the rows and stops at the first match. A real fix needs a lookup table keyed by value;
+      // until then this is still linear in the number of records of that type.
+      let collision = false;
+      for await (const d of ctx.db
         .query(table)
-        .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-        .collect();
-      const collision = existingDocs.find(
-        (d) =>
+        .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))) {
+        if (
           d._id !== opts?.excludeId &&
           d.customFields &&
           valuesEqual(d.customFields[def.key] as CustomFieldValue | undefined, val)
-      );
+        ) {
+          collision = true;
+          break;
+        }
+      }
       if (collision) {
         throw new ConvexError(`Custom field "${def.name}" must be unique`);
       }

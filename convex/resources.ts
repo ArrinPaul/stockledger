@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { resourceInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
@@ -240,6 +241,8 @@ export const deleteResource = orgMutation({
       throw new ConvexError(`Cannot delete "${resource.name}": it is linked to items. Unlink it first.`);
     }
 
+    const inUse = await resourceInUse(ctx, resource.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete "${resource.name}": ${inUse}.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_RESOURCE", entityType: "resource", entityId: args.id,

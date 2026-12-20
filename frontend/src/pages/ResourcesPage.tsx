@@ -14,7 +14,7 @@ import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
-import { exportToExcel } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -170,16 +170,7 @@ export default function ResourcesPage() {
       r.stockQuantity.toString(),
       r.stockQuantity <= 0 ? "Out of stock" : r.stockQuantity < 50 ? "Low stock" : "In stock"
     ]);
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `resources_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `resources_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("resources.resourcesExportedToCsv"), "success");
   }
 

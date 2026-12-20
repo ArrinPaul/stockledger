@@ -3,6 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { itemInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { invalidateAiCache, logAudit } from "./lib/activity";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
@@ -346,6 +347,9 @@ export const deleteItem = orgMutation({
     if (allocation) {
       throw new ConvexError(`Cannot delete "${item.name}": it still has allocations. Deallocate them first.`);
     }
+
+    const inUse = await itemInUse(ctx, item.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete "${item.name}": ${inUse}.`);
 
     const itemResources = await ctx.db
       .query("itemResources")
