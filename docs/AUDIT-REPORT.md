@@ -13,20 +13,49 @@ webhooks, and the stock logic (allocations, transfers, sales orders, work orders
 frontend token handling, CI and deploy config. Findings 3 and 4 were **reproduced by running them** in a
 temporary test (deleted afterwards). The rest come from reading the code and tracing a concrete case.
 
-## Fix plan and timeline
+## Progress (updated after every phase)
 
-About 21 working days (4 to 5 weeks) with me doing the code. Each phase is its own branch and merges only when its checks pass. Nothing is pushed or deployed without your approval.
+Last update: 2026-12-20 (gaps pass on `fix/gaps`; full check: 50 files, 629 tests, green). Work happens on branches, stacked in order. Nothing is pushed or deployed.
 
-| Phase | Days | What | Findings |
+| Phase | Days | Status | What happened |
 |---|---|---|---|
-| 0. Housekeeping | 1 | You remove the leaked remote and rotate its token. I delete unused files and dead code. | 1, 20 |
-| 1. CI/CD and PR checks | 2-3 | Pipeline with type check, lint, tests, build, browser tests, dependency and code scans. PR template, code owners, branch protection (you click it on). | - |
-| 2. Stock-logic bugs | 4-8 | Supply usage on transfer and shipment, cycle count approval, lots on transfers, shipping lot status, order numbers, work-order cancel. | 3, 4, 6, 7, 15, 16 |
-| 3. Security | 9-13 | Account pre-hijack, email HTML, CSP, CSV export, organization deletion, rate limits, regex, warehouse permissions, member removal, webhooks and API. | 2, 5, 8, 9, 10, 12, 13, 14, 17, 18, 19 |
-| 4. Scale and cleanup | 14-16 | Page the big lists and exports. Tests for untested modules. Read the files not yet audited. | 11 |
-| 5. UI, UX, landing page | 17-21 | Sidebar and light/dark rework, landing page, final full test and audit re-run. | - |
+| 0. Housekeeping | 1 | DONE | Unused files and dead code removed (branch `chore/cleanup`). The `orchids-sync` remote is removed. WAITING ON YOU: rotate the token in Orchids, because it was exposed in plain text. |
+| 1. CI/CD and PR checks | 2-3 | DONE | Branch `ci/pipeline`: CI gate, dependency and secret scans, CodeQL, gated deploy, PR template, code owners. WAITING ON YOU: turn on branch protection (steps in `CONTRIBUTING.md`). Not yet run on GitHub. |
+| 2. Stock-logic bugs | 4-8 | DONE | Branch `fix/stock-logic`: six findings fixed. 16 new tests failed before the fix and pass now. Full check: 37 test files, 572 tests, all green. Not tried on a real Convex deployment. |
+| 3. Security | 9-13 | DONE, with gaps | Branch `fix/security`: findings 2, 5, 8, 9, 12 (patterns), 13, 14, 17, 18 and 19 (addresses and timeout) fixed with tests. Still open: 10 (sign-up flooding, spoofable address header, cleanup batches), the unique-field scan in 12, and unpaged API plus key expiry in 19. These move to Phase 4. |
+| 4. Scale and cleanup | 14-16 | DONE (gap-fix branch `fix/gaps` adds more) | Branch `fix/scale`: reservation check no longer reads every sales line ever made (11, partly); unique-field check stops at the first match (12, partly); 9 new tests for purchase orders and lots; probing the untested modules found 4 new bugs (21 to 24), now fixed. Still open: the other unbounded reads in reports, alerts, export and AI cache (11), finding 10, API paging and key expiry (19). 12 files still have no tests (listed below). |
+| 5. UI, UX, landing page | 17-21 | STARTED, small | Branch `feat/ui-rework`: sidebar list now has a thin themed scrollbar, a fade where items continue, and tighter spacing on short windows (checked in Chrome, light and dark). The landing page was redesigned earlier and not touched again. Second UI pass (`feat/ui-rework-2`): in light mode the accent text colour was identical to the error colour, so every link, label and highlight that used it looked like an error (for example "1 linked" on the items page); it is now amber-brown with contrast 5.98 to 1 on its tinted background. All 15 desktop pages and the main pages at phone width (390px) were checked in Chrome. Phone fixes: stat cards on items, warehouses and reports show two per row instead of one tall card each, and AI insight cards no longer squeeze their text into a one-word column. Not fixed: the red "Deallocate" button on every allocation row is loud for a routine action (left as is, your call). Final full re-audit NOT STARTED. |
 
-Status: Phase 0 cleanup is done on branch `chore/cleanup` (finding 20 and the unused marketing design drafts removed). Finding 1 is waiting for you: run `git remote remove orchids-sync` and rotate the token.
+| Finding | Status |
+|---|---|
+| 1 Leaked token in git config | Remote removed (DONE). Token rotation WAITING ON YOU, only the Orchids account owner can do it |
+| 2 Account pre-hijack | DONE |
+| 3 Supplies return too much after transfer or shipment | DONE |
+| 4 Cycle count approval breaks totals | DONE |
+| 5 Invitation email HTML | DONE |
+| 6 Shipping recalled or expired lots | DONE |
+| 7 Transfers lose lot, batch, expiry | DONE |
+| 8 Organization deletion | DONE |
+| 9 Shared invite-preview limit | DONE |
+| 10 Sign-up and form flooding, header trust, cleanup batches | DONE for header trust (last address is used) and cleanup (indexed, repeats until empty). DECISION, not changed: no global sign-up or error-report cap, because anyone could use one to block everybody else; per-email limits stay |
+| 12 Custom-field patterns | DONE for patterns; the unique-field check now stops at the first match but is still linear (a value lookup table is the real fix, NOT STARTED) |
+| 13 CSV formulas | DONE |
+| 14 Page security policy | DONE |
+| 17 Warehouse restrictions | DONE |
+| 18 Removing a member | DONE |
+| 19 Webhooks and API keys | DONE: addresses, redirects, timeout, key expiry (default 1 year), known scopes only, items list paged. Also fixed: the dashboard default scope `movements:read` could never read movements. Keys made before this have no expiry |
+| 11 Unbounded reads | Fixed for reservations, audit log lists, stock movement lists, retention purge (batched). NOT fixed: reports and AI cache read whole current-state tables; fine up to tens of thousands of rows, needs stored totals beyond that |
+| 25 A supplier on an open purchase order could be deleted | DONE (new) |
+| 26 Two bins with the same code in one warehouse | DONE (new) |
+| 15 Duplicate order numbers, over-reserving | DONE |
+| 16 Work-order cancel | DONE |
+| 20 Dead code | DONE |
+| 21 A bin holding stock could be deleted (stock pointed at a missing bin) | DONE (new) |
+| 22 A warehouse with a transfer in transit could be deleted (stock stuck) | DONE (new) |
+| 23 An item on an open sales order, transfer or work order could be deleted | DONE (new) |
+| 24 A resource on an open purchase order could be deleted | DONE (new) |
+
+Files still without their own tests: alerts, crons, http (routes), organizations, rateLimiting, resourceTracking, seed, stockMovements. Suppliers, units, categories, saved views, bins, resources, items, warehouses, purchase orders and lots now have tests.
 
 ## Must fix
 

@@ -3,8 +3,10 @@
 
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { consumeKeyedRateLimit } from "./lib/rateLimit";
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_FAILED_LOGINS = 5;
@@ -15,7 +17,7 @@ export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const tokenType = v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"), v.literal("CHANGE_EMAIL"));
 
 // Every new account gets its own organization and is its ADMIN.
-async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
+export async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
   const first = displayName.split(/[\s@]/)[0] || "My";
   const now = Date.now();
   return await ctx.db.insert("organizations", {
@@ -25,7 +27,7 @@ async function createPersonalOrganization(ctx: MutationCtx, displayName: string)
   });
 }
 
-async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
+export async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
   const now = Date.now();
   const sessions = await ctx.db
     .query("authSessions")
@@ -55,23 +57,8 @@ export const getUserById = internalQuery({
 export const consumeRateLimit = internalMutation({
   args: { key: v.string(), maxAttempts: v.number(), windowMs: v.number() },
   handler: async (ctx, args) => {
-    const key = `auth:${args.key}`;
-    const now = Date.now();
-    const existing = await ctx.db
-      .query("rateLimits")
-      .withIndex("by_key", (q) => q.eq("key", key))
-      .first();
-    if (!existing) {
-      await ctx.db.insert("rateLimits", { key, attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
-      return true;
-    }
-    if (now > existing.windowEnd) {
-      await ctx.db.patch(existing._id, { attempts: 1, windowStart: now, windowEnd: now + args.windowMs });
-      return true;
-    }
-    if (existing.attempts >= args.maxAttempts) return false;
-    await ctx.db.patch(existing._id, { attempts: existing.attempts + 1 });
-    return true;
+    const wait = await consumeKeyedRateLimit(ctx, `auth:${args.key}`, { maxAttempts: args.maxAttempts, windowMs: args.windowMs });
+    return wait === null;
   },
 });
 
@@ -107,21 +94,33 @@ export const createAccount = internalMutation({
 
 /** Stores a one-time token, invalidating any earlier unused token of the same type. */
 export const storeToken = internalMutation({
-  args: { userId: v.id("users"), type: tokenType, tokenHash: v.string(), ttlMs: v.number(), newEmail: v.optional(v.string()) },
+  args: {
+    userId: v.id("users"),
+    type: tokenType,
+    tokenHash: v.string(),
+    ttlMs: v.number(),
+    newEmail: v.optional(v.string()),
+    passwordHash: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     const now = Date.now();
     const old = await ctx.db
       .query("authTokens")
       .withIndex("by_user_type", (q) => q.eq("userId", args.userId).eq("type", args.type))
       .collect();
-    for (const t of old) {
-      if (!t.usedAt) await ctx.db.patch(t._id, { usedAt: now });
+    // A resent verify link keeps the password the link it replaces was carrying.
+    let inherited = args.passwordHash;
+    for (const t of [...old].sort((a, b) => b.createdAt - a.createdAt)) {
+      if (t.usedAt) continue;
+      inherited ??= t.passwordHash;
+      await ctx.db.patch(t._id, { usedAt: now });
     }
     await ctx.db.insert("authTokens", {
       userId: args.userId,
       type: args.type,
       tokenHash: args.tokenHash,
       newEmail: args.newEmail,
+      passwordHash: args.type === "VERIFY_EMAIL" ? inherited : undefined,
       createdAt: now,
       expiresAt: now + args.ttlMs,
     });
@@ -143,15 +142,33 @@ export const consumeToken = internalMutation({
   },
 });
 
+/** Like consumeToken for VERIFY_EMAIL, but also returns the password hash the link carries, if any. */
+export const consumeVerifyToken = internalMutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, args) => {
+    const token = await ctx.db
+      .query("authTokens")
+      .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
+      .first();
+    const now = Date.now();
+    if (!token || token.type !== "VERIFY_EMAIL" || token.usedAt || token.expiresAt < now) return null;
+    await ctx.db.patch(token._id, { usedAt: now });
+    return { userId: token.userId, passwordHash: token.passwordHash ?? null };
+  },
+});
+
 export const markEmailVerified = internalMutation({
-  args: { userId: v.id("users") },
+  args: { userId: v.id("users"), passwordHash: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) return;
     await ctx.db.patch(args.userId, {
       emailVerifiedAt: user.emailVerifiedAt ?? Date.now(),
       updatedAt: Date.now(),
+      // A password carried by the link replaces whatever was set before the mailbox owner proved ownership.
+      ...(args.passwordHash ? { passwordHash: args.passwordHash, failedLoginCount: 0, lockedUntil: undefined } : {}),
     });
+    if (args.passwordHash) await revokeUserSessions(ctx, args.userId);
   },
 });
 
@@ -319,15 +336,16 @@ export const applyEmailChange = internalMutation({
 /** Housekeeping: delete expired sessions and used/expired tokens. Run by cron. */
 export const cleanupAuthRecords = internalMutation({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<void> => {
     const now = Date.now();
-    const sessions = await ctx.db.query("authSessions").take(500);
-    for (const s of sessions) {
-      if (s.expiresAt < now) await ctx.db.delete(s._id);
-    }
-    const tokens = await ctx.db.query("authTokens").take(500);
-    for (const t of tokens) {
-      if (t.expiresAt < now) await ctx.db.delete(t._id);
+    // Only expired rows are read (by expiry index), so old rows at the front can no longer hide them.
+    const sessions = await ctx.db.query("authSessions").withIndex("by_expires", (q) => q.lt("expiresAt", now)).take(500);
+    for (const s of sessions) await ctx.db.delete(s._id);
+    const tokens = await ctx.db.query("authTokens").withIndex("by_expires", (q) => q.lt("expiresAt", now)).take(500);
+    for (const t of tokens) await ctx.db.delete(t._id);
+    // A full batch means there may be more: run again right away instead of waiting six hours.
+    if (sessions.length === 500 || tokens.length === 500) {
+      await ctx.scheduler.runAfter(0, internal.authInternal.cleanupAuthRecords, {});
     }
   },
 });

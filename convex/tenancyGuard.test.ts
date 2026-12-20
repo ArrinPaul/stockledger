@@ -246,6 +246,29 @@ describe("tenancyGuard: parameterized cross-org isolation", () => {
   });
 });
 
+describe("finding 17: restricted users in transfers and allocation totals", () => {
+  it("sees and cancels only what touches warehouses they may use", async () => {
+    const { t, a } = await seedWorld();
+    const w1 = await insertWarehouse(t, a.orgId, { name: "W1" });
+    const w2 = await insertWarehouse(t, a.orgId, { name: "W2" });
+    const w3 = await insertWarehouse(t, a.orgId, { name: "W3" });
+    const itemId = await t.run((ctx) => ctx.db.insert("items", { name: "X", quantity: 100, status: "PLANTED", organizationId: a.orgId, createdAt: 1, updatedAt: 1 }));
+    for (const wh of [w2, w3]) {
+      await a.as.ADMIN.mutation(api.allocations.allocateItemToWarehouse, { itemId, warehouseId: wh, quantity: 10, organizationId: a.orgId });
+    }
+    const hidden = await a.as.ADMIN.mutation(api.transfers.createTransfer, { itemId, fromWarehouseId: w2, toWarehouseId: w3, quantity: 5, organizationId: a.orgId });
+    await a.as.ADMIN.mutation(api.permissions.setWarehousePermission, {
+      organizationId: a.orgId, userId: a.userIds.OPERATOR, warehouseId: w1, canRead: true, canWrite: true,
+    });
+    expect(await a.as.OPERATOR.query(api.transfers.listTransfers, { organizationId: a.orgId })).toHaveLength(0);
+    await expectConvexError(a.as.OPERATOR.mutation(api.transfers.cancelTransfer, { id: hidden }), /Warehouse access denied/);
+    const summary = await a.as.OPERATOR.query(api.allocations.getAllocationSummary, { organizationId: a.orgId });
+    expect(summary.totalQuantityAllocated).toBe(0);
+    const admin = await a.as.ADMIN.query(api.allocations.getAllocationSummary, { organizationId: a.orgId });
+    expect(admin.totalQuantityAllocated).toBeGreaterThan(0);
+  });
+});
+
 describe("tenancyGuard: warehouse-restricted user isolation", () => {
   it("restricted user cannot read or write another warehouse", async () => {
     const { a, t } = await seedWorld();

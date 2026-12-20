@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import type { Id } from "./_generated/dataModel";
 
 export const listCustomRoles = orgQuery({
   args: { organizationId: v.id("organizations") },
@@ -49,6 +50,11 @@ export const deleteCustomRole = orgMutation({
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("customRoles", args.id, "Custom role");
+    const holders = await ctx.db
+      .query("users")
+      .withIndex("by_organization", (q) => q.eq("organizationId", ctx.orgId))
+      .collect();
+    for (const u of holders) if (u.customRoleId === args.id) await ctx.db.patch(u._id, { customRoleId: undefined, updatedAt: Date.now() });
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_CUSTOM_ROLE",
@@ -132,24 +138,26 @@ export const setWarehousePermission = orgMutation({
       .first();
 
     const now = Date.now();
+    let id: Id<"warehousePermissions">;
     if (existing) {
-      await ctx.db.patch(existing._id, {
+      id = existing._id;
+      await ctx.db.patch(id, {
         canRead: args.canRead || args.canWrite,
         canWrite: args.canWrite,
         updatedAt: now,
       });
-      return existing._id;
+    } else {
+      id = await ctx.db.insert("warehousePermissions", {
+        organizationId: args.organizationId,
+        userId: args.userId,
+        warehouseId: args.warehouseId,
+        canRead: args.canRead || args.canWrite,
+        canWrite: args.canWrite,
+        createdAt: now,
+        updatedAt: now,
+      });
     }
-
-    const id = await ctx.db.insert("warehousePermissions", {
-      organizationId: args.organizationId,
-      userId: args.userId,
-      warehouseId: args.warehouseId,
-      canRead: args.canRead || args.canWrite,
-      canWrite: args.canWrite,
-      createdAt: now,
-      updatedAt: now,
-    });
+    // Changing who can see or write a warehouse is a security change, so every change is logged, not only the first.
     await logAudit(ctx, {
       action: "SET_WAREHOUSE_PERMISSION",
       entityType: "warehousePermission",
@@ -176,8 +184,18 @@ export const removeWarehousePermission = orgMutation({
         q.eq("userId", args.userId).eq("warehouseId", args.warehouseId)
       )
       .first();
-    if (existing) {
+    // The ids come from the caller, so the row must be checked: without this, an admin of any organization
+    // could delete another organization's restriction by guessing a user id and a warehouse id.
+    if (existing && existing.organizationId === ctx.orgId) {
       await ctx.db.delete(existing._id);
+      await logAudit(ctx, {
+        action: "REMOVE_WAREHOUSE_PERMISSION",
+        entityType: "warehousePermission",
+        entityId: existing._id,
+        performedBy: ctx.user._id,
+        organizationId: ctx.orgId,
+        details: { userId: args.userId, warehouseId: args.warehouseId },
+      });
     }
     return true;
   },
