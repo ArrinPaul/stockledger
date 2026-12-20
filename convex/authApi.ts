@@ -23,10 +23,11 @@ import {
   verifyPassword,
 } from "./lib/password";
 import { ACCESS_TOKEN_TTL_SECONDS, signAccessToken } from "./lib/jwt";
-import { RESET_TOKEN_TTL_MS, VERIFY_TOKEN_TTL_MS } from "./authInternal";
+import { LOCKOUT_MS, MAX_FAILED_LOGINS, RESET_TOKEN_TTL_MS, VERIFY_TOKEN_TTL_MS } from "./authInternal";
 
 const HOUR = 60 * 60 * 1000;
 const INVALID_LOGIN = "Invalid email or password.";
+const LOCKED_LOGIN = "Too many failed sign-ins. Try again in a few minutes or reset your password.";
 
 function siteUrl(): string {
   return (process.env.SITE_URL || "http://localhost:5173").replace(/\/$/, "");
@@ -156,13 +157,20 @@ export const signIn = action({
 
     const user = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
     if (!user || !user.passwordHash) {
-      // Unknown email, or an account migrated from Clerk that has not set a password yet.
+      // Unknown email, or an account migrated from Clerk that has not set a password yet. Failures are
+      // counted and "locked" after the same number of tries as a real account, so the replies cannot be
+      // used to find out which addresses are registered.
+      const stillAllowed = await ctx.runMutation(internal.authInternal.consumeRateLimit, {
+        key: `signin-fail:${email}`,
+        maxAttempts: MAX_FAILED_LOGINS,
+        windowMs: LOCKOUT_MS,
+      });
       await verifyAgainstDummy(args.password);
-      throw new ConvexError(INVALID_LOGIN);
+      throw new ConvexError(stillAllowed ? INVALID_LOGIN : LOCKED_LOGIN);
     }
     if (user.lockedUntil && user.lockedUntil > Date.now()) {
       await verifyAgainstDummy(args.password);
-      throw new ConvexError("Too many failed sign-ins. Try again in a few minutes or reset your password.");
+      throw new ConvexError(LOCKED_LOGIN);
     }
     if (!(await verifyPassword(args.password, user.passwordHash))) {
       await ctx.runMutation(internal.authInternal.recordLoginFailure, { userId: user._id });
