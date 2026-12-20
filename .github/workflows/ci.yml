@@ -47,6 +47,8 @@ jobs:
     name: Browser layout and interaction tests (demo mode)
     # Fixture data, no backend or secrets needed.
     needs: verify
+    # A skipped job earlier in the chain (dependency-review only runs on pull requests) must not skip this one.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -76,6 +78,8 @@ jobs:
   codeql:
     name: Security code scan (CodeQL)
     needs: verify
+    # A skipped job earlier in the chain (dependency-review only runs on pull requests) must not skip this one.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -133,6 +137,8 @@ jobs:
   backend-e2e:
     name: Browser tests against a backend (advisory)
     needs: verify
+    # A skipped job earlier in the chain (dependency-review only runs on pull requests) must not skip this one.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
