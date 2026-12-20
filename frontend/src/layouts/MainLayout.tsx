@@ -217,7 +217,7 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation */}
-        <nav aria-label={t("nav.primary")} className="flex-1 px-3 py-3 overflow-y-auto space-y-5 border-t" style={{ borderColor: "var(--rail-border)" }}>
+        <nav aria-label={t("nav.primary")} className="rail-scroll flex-1 px-3 py-3 overflow-y-auto space-y-5 border-t" style={{ borderColor: "var(--rail-border)" }}>
           {SECTIONS.map((section) => {
             const items = navItems.filter((n) => n.section === section);
             if (items.length === 0) return null;

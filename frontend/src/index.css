@@ -492,3 +492,21 @@ tbody tr:hover td { background: var(--surface-hover); }
   main table tbody td[data-label=""]:not(:first-child) { justify-content: flex-end; padding-top: 0.5rem; }
   main table tbody td[colspan] { display: block; text-align: center; }
 }
+
+
+/* Sidebar navigation list: thin scrollbar in the rail's own colours, a soft fade where more items are
+   hidden below, and tighter spacing on short windows so most of the list fits without scrolling. */
+.rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rail-border) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  padding-bottom: 20px;
+}
+.rail-scroll::-webkit-scrollbar { width: 4px; }
+.rail-scroll::-webkit-scrollbar-thumb { background: var(--rail-border); }
+@media (max-height: 820px) {
+  .rail-scroll { padding-top: 8px; row-gap: 0; }
+  .rail-scroll > * + * { margin-top: 12px; }
+  .rail-scroll .sidebar-nav-item { padding-top: 6px; padding-bottom: 6px; }
+}
