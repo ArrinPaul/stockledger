@@ -60,16 +60,13 @@ async function world() {
   const webhookRes = await a.as.ADMIN.mutation(api.integrations.createWebhook, {
     organizationId: a.orgId, url: "https://example.com/hook", events: ["ALLOCATION_CREATED"],
   });
-  const customRoleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
-    organizationId: a.orgId, name: "Org A Role", permissions: ["item:read"],
-  });
   const alertId = await t.run(async (ctx) =>
     ctx.db.insert("alerts", {
       organizationId: a.orgId, type: "SYSTEM_ALERT", title: "x", message: "y",
       severity: "info", read: false, dismissed: false, createdAt: Date.now(),
     })
   );
-  return { ...w, warehouseId, itemId, extraItemId, customFieldId, categoryId, unitId, lotId, salesOrderId, cycleCountId, workOrderId, apiKeyId: apiKeyRes.id, webhookId: webhookRes.id, customRoleId, resourceId, allocationId, alertId };
+  return { ...w, warehouseId, itemId, extraItemId, customFieldId, categoryId, unitId, lotId, salesOrderId, cycleCountId, workOrderId, apiKeyId: apiKeyRes.id, webhookId: webhookRes.id, resourceId, allocationId, alertId };
 }
 
 type Ctx = Awaited<ReturnType<typeof world>>;
@@ -195,10 +192,7 @@ const cases: Case[] = [
   ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["ALLOCATION_CREATED"] })],
   ["integrations.toggleWebhook", (b, c) => b.mutation(api.integrations.toggleWebhook, { id: c.webhookId, enabled: false })],
   ["integrations.deleteWebhook", (b, c) => b.mutation(api.integrations.deleteWebhook, { id: c.webhookId })],
-  // custom roles & warehouse permissions
-  ["permissions.listCustomRoles", (b, c) => b.query(api.permissions.listCustomRoles, { organizationId: c.a.orgId })],
-  ["permissions.createCustomRole", (b, c) => b.mutation(api.permissions.createCustomRole, { organizationId: c.a.orgId, name: "Hack", permissions: [] })],
-  ["permissions.deleteCustomRole", (b, c) => b.mutation(api.permissions.deleteCustomRole, { id: c.customRoleId })],
+  // warehouse permissions
   ["permissions.listWarehousePermissions", (b, c) => b.query(api.permissions.listWarehousePermissions, { organizationId: c.a.orgId })],
   ["permissions.setWarehousePermission", (b, c) => b.mutation(api.permissions.setWarehousePermission, { organizationId: c.a.orgId, userId: c.a.userIds.OPERATOR, warehouseId: c.warehouseId, canRead: true, canWrite: true })],
   // notifications

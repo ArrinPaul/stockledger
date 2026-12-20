@@ -15,7 +15,7 @@ export default defineSchema({
     lockedUntil: v.optional(v.number()),
     name: v.optional(v.string()),
     role: v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR")),
-    customRoleId: v.optional(v.id("customRoles")),
+    customRoleId: v.optional(v.id("customRoles")), // retired: custom roles were removed, kept so old rows still validate
     organizationId: v.optional(v.id("organizations")),
     createdAt: v.number(),
     updatedAt: v.number(),

@@ -9,11 +9,12 @@ import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 import { Button } from "../../components/ui";
+import AlertEmailCard from "./AlertEmailCard";
 
 export default function AlertsSection() {
   const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
-  const { canManage } = usePermissions();
+  const { canManage, isAdmin } = usePermissions();
   const alertRules = useQuery(
     api.alerts.listAlertRules,
     currentOrgId ? { organizationId: currentOrgId } : "skip",
@@ -27,6 +28,7 @@ export default function AlertsSection() {
 
   return (
     <div className="space-y-5">
+      {isAdmin && <AlertEmailCard />}
       <div className="card overflow-hidden">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
