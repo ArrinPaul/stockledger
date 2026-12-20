@@ -844,6 +844,7 @@ export const hi: DeepStrings<Messages> = {
     supplier: "आपूर्तिकर्ता:",
   },
   reports: {
+    partial: "इस संगठन में एक रिपोर्ट के लिए ज़रूरत से ज़्यादा रिकॉर्ड हैं, इसलिए आँकड़े केवल पहले हिस्से के हैं। सही कुल के लिए तारीख़ की सीमा घटाएँ।",
     pleaseSelectAnOrganization: "कृपया एक संगठन चुनें",
     loadingReport: "रिपोर्ट लोड हो रही है...",
     print: "प्रिंट करें",

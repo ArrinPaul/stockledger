@@ -228,6 +228,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_org_created", ["organizationId", "createdAt"])
     .index("by_warehouse", ["warehouseId"])
     .index("by_item", ["itemId"])
     .index("by_lot", ["lotId"])

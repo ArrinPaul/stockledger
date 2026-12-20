@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { orgQuery } from "./lib/orgFunctions";
+import { allocationsInRange, capped, type CapState } from "./lib/reportRead";
 
 // Warehouse utilization report
 export const getWarehouseReport = orgQuery({
@@ -9,18 +10,18 @@ export const getWarehouseReport = orgQuery({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const warehouses = await ctx.db
+    const t: CapState = { truncated: false };
+    const warehouses = await capped(ctx.db
       .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     
     const report = await Promise.all(
       warehouses.map(async (warehouse) => {
         // Get allocations for this warehouse
-        const allocations = await ctx.db
-          .query("allocations")
-          .withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouse._id))
-          .collect();
+        const allocations = await capped(
+          ctx.db.query("allocations").withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouse._id)),
+          t,
+        );
         
         // Filter by date range if provided
         const filteredAllocations = allocations.filter((a) => {
@@ -76,6 +77,7 @@ export const getWarehouseReport = orgQuery({
         endDate: args.endDate,
       },
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });
@@ -90,10 +92,8 @@ export const getAllocationReport = orgQuery({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    let allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    const t: CapState = { truncated: false };
+    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
     
     // Filter by date range
     allocations = allocations.filter((a) => {
@@ -187,6 +187,7 @@ export const getAllocationReport = orgQuery({
         endDate: args.endDate,
       },
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });
@@ -199,16 +200,13 @@ export const getResourceUsageReport = orgQuery({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const resources = await ctx.db
+    const t: CapState = { truncated: false };
+    const resources = await capped(ctx.db
       .query("resources")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     
     // Get allocations in date range to calculate resource consumption
-    let allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
     
     // Filter by date range
     allocations = allocations.filter((a) => {
@@ -217,10 +215,9 @@ export const getResourceUsageReport = orgQuery({
       return true;
     });
     
-    const orgItems = await ctx.db
+    const orgItems = await capped(ctx.db
       .query("items")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     const itemNames = new Map<string, string>(
       orgItems.map((i): [string, string] => [i._id, i.name])
     );
@@ -313,6 +310,7 @@ export const getResourceUsageReport = orgQuery({
         endDate: args.endDate,
       },
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });
@@ -325,16 +323,13 @@ export const getItemReport = orgQuery({
     endDate: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const items = await ctx.db
+    const t: CapState = { truncated: false };
+    const items = await capped(ctx.db
       .query("items")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     
     // Get allocations for date range
-    let allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
     
     allocations = allocations.filter((a) => {
       if (args.startDate && a.createdAt < args.startDate) return false;
@@ -413,6 +408,7 @@ export const getItemReport = orgQuery({
         endDate: args.endDate,
       },
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });
@@ -421,23 +417,20 @@ export const getItemReport = orgQuery({
 export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
+    const t: CapState = { truncated: false };
     const [warehouses, items, resources, allocations, auditLogs] = await Promise.all([
-      ctx.db
+      capped(ctx.db
         .query("warehouses")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-      ctx.db
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db
         .query("items")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-      ctx.db
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db
         .query("resources")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-      ctx.db
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db
         .query("allocations")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
       ctx.db
         .query("auditLogs")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -497,6 +490,7 @@ export const getDashboardSummary = orgQuery({
       itemStatusDistribution,
       recentActivity: auditLogs,
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });
@@ -554,12 +548,13 @@ export const getValuationReport = orgQuery({
     method: v.optional(v.union(v.literal("FIFO"), v.literal("FEFO"), v.literal("WEIGHTED_AVG"))),
   },
   handler: async (ctx, args) => {
+    const t: CapState = { truncated: false };
     const [org, allItems, resources, allocations, priceHistory] = await Promise.all([
       ctx.db.get(args.organizationId),
-      ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("allocations").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("supplierPriceHistory").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      capped(ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db.query("allocations").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
+      capped(ctx.db.query("supplierPriceHistory").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
     ]);
 
     const method: ValuationMethod = args.method ?? org?.valuationMethod ?? "FIFO";
@@ -612,6 +607,7 @@ export const getValuationReport = orgQuery({
       items: itemRows,
       resources: resourceRows,
       generatedAt: Date.now(),
+      truncated: t.truncated,
     };
   },
 });

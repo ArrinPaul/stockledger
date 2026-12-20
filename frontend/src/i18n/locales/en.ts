@@ -840,6 +840,7 @@ export const en = {
     supplier: "Supplier:",
   },
   reports: {
+    partial: "This organization has more records than a report can read at once, so the figures cover only the first part. Narrow the date range for exact totals.",
     pleaseSelectAnOrganization: "Please select an organization",
     loadingReport: "Loading report...",
     print: "Print",

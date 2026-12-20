@@ -2,6 +2,10 @@ import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { orgQuery } from "./lib/orgFunctions";
+import { capped } from "./lib/reportRead";
+
+// The AI results have a fixed shape, so a table over the read limit just means the estimate uses its first rows.
+const readState = { truncated: false };
 
 
 export interface RedistributionSuggestion {
@@ -111,15 +115,13 @@ export const getCachedWarehouseOptimization = orgQuery({
     }
 
     // Compute fresh
-    const warehouses = await ctx.db
+    const warehouses = await capped(ctx.db
       .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    const allocations = await ctx.db
+    const allocations = await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
     const suggestions = [];
     const overloaded = [];
@@ -270,15 +272,13 @@ export const getCachedResourceForecast = orgQuery({
     }
 
     // Compute resource forecast
-    const resources = await ctx.db
+    const resources = await capped(ctx.db
       .query("resources")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    const allocations = await ctx.db
+    const allocations = await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
     const forecasts = await Promise.all(
       resources.map(async (resource) => {
@@ -410,15 +410,13 @@ export const getCachedDemandForecast = orgQuery({
 
     const items = args.itemId
       ? await ctx.db.get(args.itemId).then((c) => (c && c.organizationId === args.organizationId ? [c] : []))
-      : await ctx.db
+      : await capped(ctx.db
           .query("items")
-          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-          .collect();
+          .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    const allocations = await ctx.db
+    const allocations = await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
     // Known seasonal profiles for staple items; universal items derive monthly
     // seasonality from their own allocation history or use a neutral 1.0 baseline.
