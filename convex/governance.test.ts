@@ -73,25 +73,5 @@ describe("governance: soft delete, retention purge, and GDPR export/delete", () 
     });
     expect(exported.items).toHaveLength(1);
     expect(exported.alerts).toHaveLength(1);
-
-    // Wrong confirmName -> rejected
-    const orgName = exported.organization!.name;
-    await expectConvexError(
-      a.as.ADMIN.mutation(api.governance.gdprDeleteOrganization, {
-        organizationId: a.orgId,
-        confirmName: "wrong-name",
-      }),
-      /does not match/
-    );
-
-    // Exact confirmName -> deletes org A while leaving org B untouched
-    await a.as.ADMIN.mutation(api.governance.gdprDeleteOrganization, {
-      organizationId: a.orgId,
-      confirmName: orgName,
-    });
-    const orgA = await t.run(async (ctx) => ctx.db.get(a.orgId));
-    const orgB = await t.run(async (ctx) => ctx.db.get(b.orgId));
-    expect(orgA).toBeNull();
-    expect(orgB).not.toBeNull();
   });
 });

@@ -58,6 +58,9 @@ export default defineSchema({
     tokenHash: v.string(),
     // CHANGE_EMAIL only: the address the account moves to once the link is opened.
     newEmail: v.optional(v.string()),
+    // VERIFY_EMAIL only: password hash chosen by whoever requested this link. Applied when the link
+    // is opened, so the person who controls the mailbox decides the password of an unverified account.
+    passwordHash: v.optional(v.string()),
     createdAt: v.number(),
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),

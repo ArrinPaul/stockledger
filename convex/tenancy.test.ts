@@ -215,7 +215,7 @@ const cases: Case[] = [
   ["governance.restoreItem", (b, c) => b.mutation(api.governance.restoreItem, { id: c.extraItemId })],
   ["governance.exportOrganizationData", (b, c) => b.query(api.governance.exportOrganizationData, { organizationId: c.a.orgId })],
   ["governance.purgeOrgExpiredRecords", (b, c) => b.mutation(api.governance.purgeOrgExpiredRecords, { organizationId: c.a.orgId, retentionDays: 30 })],
-  ["governance.gdprDeleteOrganization", (b, c) => b.mutation(api.governance.gdprDeleteOrganization, { organizationId: c.a.orgId, confirmName: "Org A" })],
+  ["orgDeletion.gdprDeleteOrganization", (b, c) => b.action(api.orgDeletion.gdprDeleteOrganization, { organizationId: c.a.orgId, confirmName: "Org A", password: "whatever-123" })],
   // audit logs
   ["auditLogs.listAuditLogs", (b, c) => b.query(api.auditLogs.listAuditLogs, { organizationId: c.a.orgId })],
   ["auditLogs.getRecentActivity", (b, c) => b.query(api.auditLogs.getRecentActivity, { organizationId: c.a.orgId })],

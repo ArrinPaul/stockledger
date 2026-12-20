@@ -65,7 +65,8 @@ async function sendLink(
   ctx: ActionCtx,
   userId: Id<"users">,
   email: string,
-  type: "VERIFY_EMAIL" | "RESET_PASSWORD"
+  type: "VERIFY_EMAIL" | "RESET_PASSWORD",
+  passwordHash?: string
 ) {
   const token = randomToken();
   await ctx.runMutation(internal.authInternal.storeToken, {
@@ -73,6 +74,7 @@ async function sendLink(
     type,
     tokenHash: await sha256Hex(token),
     ttlMs: type === "VERIFY_EMAIL" ? VERIFY_TOKEN_TTL_MS : RESET_TOKEN_TTL_MS,
+    passwordHash,
   });
   const path = type === "VERIFY_EMAIL" ? "verify-email" : "reset-password";
   await ctx.runAction(internal.authEmail.sendAuthEmail, {
@@ -94,17 +96,22 @@ export const signUp = action({
     await limit(ctx, `signup:${email}`, 5, HOUR);
 
     const verified = !verificationRequired();
+    const passwordHash = await hashPassword(args.password);
     const userId = await ctx.runMutation(internal.authInternal.createAccount, {
       email,
       name,
-      passwordHash: await hashPassword(args.password),
+      passwordHash,
       verified,
     });
 
     if (!userId) {
-      // Already registered. Do not reveal it; an unverified owner just gets a fresh link.
+      // Already registered. Do not reveal it. If the account was never verified, the address may have
+      // been registered by someone else, so the password chosen now travels inside the new link and is
+      // applied only when the mailbox owner opens it. The older link stops working.
       const existing = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
-      if (existing && !existing.emailVerifiedAt) await sendLink(ctx, existing._id, email, "VERIFY_EMAIL");
+      if (existing && !existing.emailVerifiedAt) {
+        await sendLink(ctx, existing._id, email, "VERIFY_EMAIL", existing.passwordHash ? passwordHash : undefined);
+      }
       return { status: "verification_sent" as const };
     }
     if (verified) return { status: "ready" as const };
@@ -118,12 +125,14 @@ export const verifyEmail = action({
   handler: async (ctx, args) => {
     // No rate limit here. These tokens are 32 random bytes and cannot be guessed, and a limit shared
     // by every caller would let anyone lock all users out of this step by sending junk tokens.
-    const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
+    const consumed = await ctx.runMutation(internal.authInternal.consumeVerifyToken, {
       tokenHash: await sha256Hex(args.token),
-      type: "VERIFY_EMAIL",
     });
-    if (!userId) throw new ConvexError("This verification link is invalid or has expired.");
-    await ctx.runMutation(internal.authInternal.markEmailVerified, { userId });
+    if (!consumed) throw new ConvexError("This verification link is invalid or has expired.");
+    await ctx.runMutation(internal.authInternal.markEmailVerified, {
+      userId: consumed.userId,
+      passwordHash: consumed.passwordHash ?? undefined,
+    });
     return { ok: true as const };
   },
 });

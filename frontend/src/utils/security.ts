@@ -246,35 +246,3 @@ export function createAuditLogEntry(
     details,
   };
 }
-
-/**
- * Content Security Policy headers helper
- */
-export const CSPDirectives = {
-  defaultSrc: ["'self'"],
-  scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-  styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-  imgSrc: ["'self'", "data:", "https:"],
-  fontSrc: ["'self'", "https://fonts.gstatic.com"],
-  connectSrc: ["'self'", "https://*.convex.cloud", "https://*.convex.site"],
-  frameSrc: ["'self'"],
-  objectSrc: ["'none'"],
-  upgradeInsecureRequests: [],
-};
-
-/**
- * Generate CSP header string
- */
-export function generateCSPHeader(): string {
-  return Object.entries(CSPDirectives)
-    .map(([directive, sources]) => {
-      const kebabCase = directive.replace(
-        /[A-Z]/g,
-        (m) => `-${m.toLowerCase()}`
-      );
-      return sources.length > 0
-        ? `${kebabCase} ${sources.join(" ")}`
-        : kebabCase;
-    })
-    .join("; ");
-}
