@@ -15,7 +15,7 @@ temporary test (deleted afterwards). The rest come from reading the code and tra
 
 ## Progress (updated after every phase)
 
-Last update: 2026-12-20 (gaps pass on `fix/gaps`; full check: 50 files, 629 tests, green). Work happens on branches, stacked in order. Nothing is pushed or deployed.
+Last update: 2026-12-21. Everything in this report is merged into `master` (PRs #1 to #30), CI is green, and nothing is deployed. Full check: 57 files, 652 tests. A second, line-by-line audit is in the last section.
 
 | Phase | Days | Status | What happened |
 |---|---|---|---|
@@ -194,3 +194,25 @@ Fix 1 now (token), then 2, 3, 4, 5 and 8. They are the ones that lose accounts, 
 ## Not checked
 
 Frontend pages line by line (only auth, storage, export, CSP and shared hooks); `convex/reports.ts`, `aiCache.ts`, `alerts.ts` email sending, `imports.ts`, `resourceTracking.ts` (no tests at all), `purchaseOrders.ts`, `lots.ts`, `suppliers.ts`, `notifications.ts`, `dashboardLayouts.ts`; the marketing site; how the live Convex deployment is configured; the real sign-in flow on a deployed backend (your step 2). I did not run load tests.
+
+## Second audit (2026-12-20 and 21)
+
+A line-by-line pass over auth, tenancy, features, scheduled jobs, the frontend and CI. Each fix has a test that fails on the old code.
+
+| Area | Found | Result |
+|---|---|---|
+| Sign-in | The reply showed which emails have accounts; rate-limit cleanup never finished | Fixed (#10) |
+| Access | An admin could delete another organization's warehouse restriction; permission changes not all logged; the data export could not run past about 16,000 documents; deleting a custom role left dangling references | Fixed (#11) |
+| Webhooks | Saved but never sent; event names were free text | Now sent, signed, business events only (#12), signature covers a timestamp, see `docs/WEBHOOKS.md` |
+| CSV export | Six pages skipped the spreadsheet-formula protection | Fixed, with a test that fails if a page builds CSV by hand (#12) |
+| Daily jobs | Three read a whole table in one run | Paged, each schedules its next page (#13) |
+| CSV import | Files over 200 rows failed completely | Sent in batches of 200 (#13) |
+| Custom roles | Labels only, enforced nothing | Removed |
+| Email alerts, export, delete organization | Backend existed, no screen, no sending | Built (Settings) |
+| CI | Checks ran side by side; CodeQL failed on test files; gate failed on pushes | Three stages, each waits for the one before; CodeQL ignores tests; fixed |
+| Dependencies | 13 Dependabot PRs | 10 merged, 3 closed with reasons (Vite 8 needed; Node 26 types) |
+| Dead code | 8 backend functions with no caller | Removed |
+
+Still open: reports and the AI cache aggregate whole tables (needs stored totals or Convex's aggregate component, a design change to test against a live deployment); API keys made before expiry existed never expire; webhooks have no retry; 30 more backend functions look unused but are used by tests or wait for a screen; eight modules without tests (alerts, http routes, organizations, rateLimiting, resourceTracking, seed, stockMovements, plus the scheduled jobs only partly).
+
+Needs the owner: rotate the Orchids token, set `CONVEX_DEPLOY_KEY` and the `production` environment, set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`, run `npx convex dev` once and compare `convex/_generated/api.d.ts`, then re-enable automatic deploys in `deploy.yml`.
