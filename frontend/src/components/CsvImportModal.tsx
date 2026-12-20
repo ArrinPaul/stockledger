@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useState, useId } from "react";
 import { Upload, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import Modal from "./Modal";
+import { importInBatches } from "../utils/importBatches";
 import { Button } from "./ui";
 
 export interface CsvImportResult {
@@ -119,7 +120,7 @@ export default function CsvImportModal<T>({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const res = await onImport(parsed.valid);
+      const res = await importInBatches(parsed.valid, onImport);
       setResult(res);
       if (res.imported > 0 && res.errors.length === 0 && parsed.errors.length === 0) {
         setCsvText("");
