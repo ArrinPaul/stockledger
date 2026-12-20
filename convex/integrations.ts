@@ -120,21 +120,44 @@ export const listMovementsForApi = internalQuery({
   },
 });
 
-function validateWebhookUrl(url: string) {
+/** True for addresses that only exist inside a network: loopback, private, link-local (cloud metadata), unspecified. */
+function isInternalHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  if (h.includes(":")) {
+    return h === "::" || h === "::1" || /^f[cd]/.test(h) || /^fe[89ab]/.test(h) || h.startsWith("::ffff:");
+  }
+  return false;
+}
+
+/** Returns why a webhook URL is not allowed, or null. Local http://localhost stays allowed for development. */
+export function webhookUrlProblem(url: string): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url.trim());
   } catch {
-    throw new ConvexError("Invalid webhook URL");
+    return "Invalid webhook URL";
   }
-  const isHttps = parsed.protocol === "https:";
-  const isLocalHttp =
-    parsed.protocol === "http:" &&
-    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
-  if (!isHttps && !isLocalHttp) {
-    throw new ConvexError("Webhook URL must use HTTPS (or http://localhost for local dev)");
-  }
-  return parsed.toString();
+  if (parsed.username || parsed.password) return "Webhook URL must not contain a username or password";
+  const isLocalDev = parsed.protocol === "http:" && (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  if (isLocalDev) return null;
+  if (parsed.protocol !== "https:") return "Webhook URL must use HTTPS (or http://localhost for local dev)";
+  if (isInternalHost(parsed.hostname)) return "Webhook URL must point to a public address, not an internal one";
+  return null;
+}
+
+function validateWebhookUrl(url: string) {
+  const problem = webhookUrlProblem(url);
+  if (problem) throw new ConvexError(problem);
+  return new URL(url.trim()).toString();
 }
 
 export const listWebhooks = orgQuery({
@@ -244,6 +267,8 @@ export const dispatchWebhookEvent = internalAction({
       event: args.event,
     });
     for (const hook of hooks) {
+      // Re-check at send time: older hooks were saved before the address check existed.
+      if (webhookUrlProblem(hook.url)) continue;
       const key = await crypto.subtle.importKey(
         "raw",
         new TextEncoder().encode(hook.secret),
@@ -268,6 +293,10 @@ export const dispatchWebhookEvent = internalAction({
           "X-StockLedger-Signature": `sha256=${sigHex}`,
         },
         body: args.payload,
+        // A slow or hanging receiver must not tie up the action, and a redirect must not lead somewhere
+        // the address check never saw.
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000),
       }).catch(() => undefined);
     }
   },

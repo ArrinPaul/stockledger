@@ -186,8 +186,9 @@ export async function validateCustomFields(
         throw new ConvexError(`Custom field "${def.name}" must be at most ${def.max} characters`);
       }
       if (def.pattern) {
+        // Patterns saved before the safety check existed are still run, but only on bounded input.
         const re = new RegExp(def.pattern);
-        if (!re.test(val)) {
+        if (val.length > MAX_TESTED_VALUE_LENGTH || !re.test(val)) {
           throw new ConvexError(`Custom field "${def.name}" does not match the required format`);
         }
       }
@@ -223,6 +224,30 @@ export async function validateCustomFields(
   }
 
   return Object.keys(sanitized).length > 0 ? sanitized : undefined;
+}
+
+const MAX_PATTERN_LENGTH = 200;
+const MAX_TESTED_VALUE_LENGTH = 2000;
+
+/**
+ * Admins write these patterns and every save runs them on user text, so a pattern like (a+)+$ could
+ * freeze the server on a short input ("catastrophic backtracking"). JavaScript regular expressions
+ * cannot be given a time limit, so unsafe shapes are refused when the pattern is saved: a quantified
+ * group that itself contains a quantifier or an alternation, and back-references. Returns an error
+ * message, or null if the pattern is accepted.
+ */
+export function patternProblem(pattern: string): string | null {
+  if (pattern.length > MAX_PATTERN_LENGTH) return `Pattern must be at most ${MAX_PATTERN_LENGTH} characters`;
+  try {
+    new RegExp(pattern);
+  } catch {
+    return "Invalid regular expression pattern";
+  }
+  const noEscapes = pattern.replace(/\\./g, "x"); // so \( \+ and similar are not read as syntax
+  if (/\\[1-9]|\\k</.test(pattern)) return "Back-references are not allowed in patterns";
+  if (/\([^()]*[+*{][^()]*\)\s*[+*{]/.test(noEscapes)) return "Pattern is too complex: a repeated group cannot contain a repeat";
+  if (/\([^()]*\|[^()]*\)\s*[+*{]/.test(noEscapes)) return "Pattern is too complex: a repeated group cannot contain alternatives";
+  return null;
 }
 
 /** Backwards-compatible wrapper for item custom field validation. */
@@ -313,11 +338,8 @@ export const createCustomField = orgMutation({
     }
 
     if (args.pattern) {
-      try {
-        new RegExp(args.pattern);
-      } catch {
-        throw new ConvexError("Invalid regular expression pattern");
-      }
+      const problem = patternProblem(args.pattern);
+      if (problem) throw new ConvexError(problem);
     }
 
     const now = Date.now();
@@ -390,11 +412,8 @@ export const updateCustomField = orgMutation({
     }
     if (args.pattern !== undefined) {
       if (args.pattern) {
-        try {
-          new RegExp(args.pattern);
-        } catch {
-          throw new ConvexError("Invalid regular expression pattern");
-        }
+        const problem = patternProblem(args.pattern);
+        if (problem) throw new ConvexError(problem);
       }
       updates.pattern = args.pattern.trim() || undefined;
     }

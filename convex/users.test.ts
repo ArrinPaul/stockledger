@@ -52,10 +52,26 @@ describe("users.deleteUser", () => {
     expect(await snapshot(t)).toEqual(before);
   });
 
-  it("lets an admin remove another member", async () => {
+  it("finding 18: removing a member ends their access but keeps their account, with their own new workspace", async () => {
     const { t, a } = await seedWorld();
+    const wh = await insertWarehouse(t, a.orgId);
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      await ctx.db.insert("authSessions", { userId: a.userIds.OPERATOR, refreshTokenHash: "r1", createdAt: now, expiresAt: now + 1e9 });
+      await ctx.db.insert("warehousePermissions", { organizationId: a.orgId, userId: a.userIds.OPERATOR, warehouseId: wh, canRead: true, canWrite: true, createdAt: now, updatedAt: now });
+    });
     await a.as.ADMIN.mutation(api.users.deleteUser, { userId: a.userIds.OPERATOR });
-    expect(await t.run(async (ctx) => ctx.db.get(a.userIds.OPERATOR))).toBeNull();
+    await t.run(async (ctx) => {
+      const u = await ctx.db.get(a.userIds.OPERATOR);
+      expect(u).not.toBeNull();
+      expect(u!.organizationId).not.toBe(a.orgId);
+      expect(u!.role).toBe("ADMIN"); // admin of their own new workspace only
+      expect((await ctx.db.query("authSessions").collect()).every((s) => s.revokedAt)).toBe(true);
+      expect(await ctx.db.query("warehousePermissions").collect()).toHaveLength(0);
+    });
+    // and they can no longer read the old organization
+    const asRemoved = t.withIdentity({ subject: a.userIds.OPERATOR });
+    await expectConvexError(asRemoved.query(api.warehouses.listWarehouses, { organizationId: a.orgId }), /Permission denied|not a member|access/i);
   });
 
   it("rejects non-admins and admins of other organizations", async () => {

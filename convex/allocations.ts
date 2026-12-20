@@ -389,10 +389,12 @@ export const getAllocation = orgQuery({
 export const getAllocationSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    const allocations = (
+      await ctx.db
+        .query("allocations")
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+        .collect()
+    ).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
     return {
       totalAllocations: allocations.length,
       totalQuantityAllocated: allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0),

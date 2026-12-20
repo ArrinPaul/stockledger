@@ -15,7 +15,7 @@ export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const tokenType = v.union(v.literal("VERIFY_EMAIL"), v.literal("RESET_PASSWORD"), v.literal("CHANGE_EMAIL"));
 
 // Every new account gets its own organization and is its ADMIN.
-async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
+export async function createPersonalOrganization(ctx: MutationCtx, displayName: string) {
   const first = displayName.split(/[\s@]/)[0] || "My";
   const now = Date.now();
   return await ctx.db.insert("organizations", {
@@ -25,7 +25,7 @@ async function createPersonalOrganization(ctx: MutationCtx, displayName: string)
   });
 }
 
-async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
+export async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
   const now = Date.now();
   const sessions = await ctx.db
     .query("authSessions")

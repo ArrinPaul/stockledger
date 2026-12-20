@@ -15,28 +15,35 @@ temporary test (deleted afterwards). The rest come from reading the code and tra
 
 ## Progress (updated after every phase)
 
-Last update: 2026-12-20 (Phase 2 finished). Work happens on branches, stacked in order. Nothing is pushed or deployed.
+Last update: 2026-12-20 (Phase 3 finished; full check: 43 files, 595 tests, green). Work happens on branches, stacked in order. Nothing is pushed or deployed.
 
 | Phase | Days | Status | What happened |
 |---|---|---|---|
 | 0. Housekeeping | 1 | DONE | Unused files and dead code removed (branch `chore/cleanup`). Finding 1 is WAITING ON YOU: run `git remote remove orchids-sync` and rotate the token. |
 | 1. CI/CD and PR checks | 2-3 | DONE | Branch `ci/pipeline`: CI gate, dependency and secret scans, CodeQL, gated deploy, PR template, code owners. WAITING ON YOU: turn on branch protection (steps in `CONTRIBUTING.md`). Not yet run on GitHub. |
 | 2. Stock-logic bugs | 4-8 | DONE | Branch `fix/stock-logic`: six findings fixed. 16 new tests failed before the fix and pass now. Full check: 37 test files, 572 tests, all green. Not tried on a real Convex deployment. |
-| 3. Security | 9-13 | NOT STARTED | Findings 2, 5, 8, 9, 10, 12, 13, 14, 17, 18, 19. |
+| 3. Security | 9-13 | DONE, with gaps | Branch `fix/security`: findings 2, 5, 8, 9, 12 (patterns), 13, 14, 17, 18 and 19 (addresses and timeout) fixed with tests. Still open: 10 (sign-up flooding, spoofable address header, cleanup batches), the unique-field scan in 12, and unpaged API plus key expiry in 19. These move to Phase 4. |
 | 4. Scale and cleanup | 14-16 | NOT STARTED | Finding 11, tests for untested modules, read the unaudited files. |
 | 5. UI, UX, landing page | 17-21 | NOT STARTED | Sidebar, light and dark mode, landing page, final audit re-run. |
 
 | Finding | Status |
 |---|---|
 | 1 Leaked token in git config | WAITING ON YOU |
-| 2 Account pre-hijack | NOT STARTED |
+| 2 Account pre-hijack | DONE |
 | 3 Supplies return too much after transfer or shipment | DONE |
 | 4 Cycle count approval breaks totals | DONE |
-| 5 Invitation email HTML | NOT STARTED |
+| 5 Invitation email HTML | DONE |
 | 6 Shipping recalled or expired lots | DONE |
 | 7 Transfers lose lot, batch, expiry | DONE |
-| 8 Organization deletion | NOT STARTED |
-| 9 to 14, 17 to 19 | NOT STARTED |
+| 8 Organization deletion | DONE |
+| 9 Shared invite-preview limit | DONE |
+| 10 Sign-up and form flooding, header trust, cleanup batches | NOT STARTED (Phase 4) |
+| 12 Custom-field patterns | DONE for patterns; unique-field scan NOT STARTED (Phase 4) |
+| 13 CSV formulas | DONE |
+| 14 Page security policy | DONE |
+| 17 Warehouse restrictions | DONE |
+| 18 Removing a member | DONE |
+| 19 Webhooks | DONE for addresses, redirects, timeout; paging and key expiry NOT STARTED (Phase 4) |
 | 11 Unbounded reads | NOT STARTED |
 | 15 Duplicate order numbers, over-reserving | DONE |
 | 16 Work-order cancel | DONE |
