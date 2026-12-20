@@ -14,7 +14,7 @@ import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import { exportBarcodeLabels } from "../utils/labelExport";
-import { exportToExcel } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -236,17 +236,7 @@ export default function ItemsPage() {
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
     
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `items_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `items_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("items.itemsExportedToCsv"), "success");
   }
 

@@ -3,6 +3,7 @@ import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { ALL_EVENTS, isWebhookEvent, wantsEvent } from "./lib/webhookEvents";
 
 async function sha256Hex(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -198,15 +199,21 @@ export const createWebhook = orgMutation({
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const url = validateWebhookUrl(args.url);
-    if (args.events.length === 0) {
+    // Free text used to be accepted, and no event name was ever sent, so a typo looked the same as success.
+    const events = [...new Set(args.events.map((e) => e.trim().toUpperCase()).filter(Boolean))];
+    if (events.length === 0) {
       throw new ConvexError("Select at least one webhook event");
+    }
+    const unknown = events.filter((e) => e !== ALL_EVENTS && !isWebhookEvent(e));
+    if (unknown.length > 0) {
+      throw new ConvexError(`Unknown webhook event: ${unknown.join(", ")}. Use ${ALL_EVENTS} for everything, or names such as ALLOCATION_CREATED, SHIP_SALES_ORDER, CREATE_ITEM.`);
     }
     const secret = `whsec_${randomHex(24)}`;
     const now = Date.now();
     const id = await ctx.db.insert("webhooks", {
       organizationId: args.organizationId,
       url,
-      events: args.events,
+      events,
       secret,
       enabled: true,
       createdBy: ctx.user._id,
@@ -219,7 +226,7 @@ export const createWebhook = orgMutation({
       entityId: id,
       performedBy: ctx.user._id,
       organizationId: args.organizationId,
-      details: { url, events: args.events },
+      details: { url, events },
     });
     return { id, secret };
   },
@@ -268,7 +275,7 @@ export const getActiveWebhooksForEvent = internalQuery({
       .query("webhooks")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    return hooks.filter((h) => h.enabled && h.events.includes(args.event));
+    return hooks.filter((h) => h.enabled && wantsEvent(h.events, args.event));
   },
 });
 
@@ -314,7 +321,11 @@ export const dispatchWebhookEvent = internalAction({
         // the address check never saw.
         redirect: "manual",
         signal: AbortSignal.timeout(8000),
-      }).catch(() => undefined);
+      })
+        .then((res) => {
+          if (res.status >= 300) console.error(`[webhook] ${hook.url} answered ${res.status} for ${args.event}`);
+        })
+        .catch((err) => console.error(`[webhook] delivery to ${hook.url} failed for ${args.event}:`, err instanceof Error ? err.message : err));
     }
   },
 });

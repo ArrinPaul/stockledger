@@ -58,7 +58,7 @@ async function world() {
     organizationId: a.orgId, name: "Org A Key", scopes: ["items:read"],
   });
   const webhookRes = await a.as.ADMIN.mutation(api.integrations.createWebhook, {
-    organizationId: a.orgId, url: "https://example.com/hook", events: ["stock.moved"],
+    organizationId: a.orgId, url: "https://example.com/hook", events: ["ALLOCATION_CREATED"],
   });
   const customRoleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
     organizationId: a.orgId, name: "Org A Role", permissions: ["item:read"],
@@ -192,7 +192,7 @@ const cases: Case[] = [
   ["integrations.createApiKey", (b, c) => b.mutation(api.integrations.createApiKey, { organizationId: c.a.orgId, name: "Hack", scopes: ["*"] })],
   ["integrations.revokeApiKey", (b, c) => b.mutation(api.integrations.revokeApiKey, { id: c.apiKeyId })],
   ["integrations.listWebhooks", (b, c) => b.query(api.integrations.listWebhooks, { organizationId: c.a.orgId })],
-  ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["stock.moved"] })],
+  ["integrations.createWebhook", (b, c) => b.mutation(api.integrations.createWebhook, { organizationId: c.a.orgId, url: "https://hack.example.com", events: ["ALLOCATION_CREATED"] })],
   ["integrations.toggleWebhook", (b, c) => b.mutation(api.integrations.toggleWebhook, { id: c.webhookId, enabled: false })],
   ["integrations.deleteWebhook", (b, c) => b.mutation(api.integrations.deleteWebhook, { id: c.webhookId })],
   // custom roles & warehouse permissions
