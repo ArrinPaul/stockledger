@@ -17,7 +17,7 @@ export const listStockMovements = orgQuery({
           .query("stockMovements")
           .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
           .order("desc")
-          .collect()
+          .take(2000)
       : args.entityType && args.entityId
         ? await ctx.db
             .query("stockMovements")
@@ -25,7 +25,7 @@ export const listStockMovements = orgQuery({
               q.eq("entityType", args.entityType!).eq("entityId", args.entityId!)
             )
             .order("desc")
-            .collect()
+            .take(2000)
         : await ctx.db
             .query("stockMovements")
             .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

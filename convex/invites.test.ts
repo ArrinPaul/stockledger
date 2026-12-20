@@ -21,6 +21,17 @@ afterEach(() => vi.restoreAllMocks());
 const tokenOf = (link: string) => new URL(link).searchParams.get("token")!;
 
 describe("team invitations", () => {
+  it("finding 9: junk previews from anyone cannot lock a real invitee out", async () => {
+    const w = await seedWorld();
+    await w.a.as.ADMIN.action(api.invites.sendInvite, { organizationId: w.a.orgId, email: "ines@x.test", role: "MANAGER" });
+    const token = tokenOf(links[0]);
+    for (let i = 0; i < 130; i++) {
+      await expectConvexError(w.t.action(api.invites.previewInvite, { token: `junk-${i}` }), /invalid or has expired/);
+    }
+    const preview = await w.t.action(api.invites.previewInvite, { token });
+    expect(preview.email).toBe("ines@x.test");
+  });
+
   it("lets an admin invite, the invitee preview and accept, and the link works once", async () => {
     const w = await seedWorld();
     const invitee = await createPersonalUser(w.t, "ines@x.test", "Ines");

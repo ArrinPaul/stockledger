@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 
@@ -158,20 +159,25 @@ export const clearOrgCache = orgMutation({
 });
 
 // Clean up expired cache entries (run periodically)
+const CACHE_CLEANUP_BATCH = 500;
+
 export const cleanupExpiredCache = internalMutation({
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<number> => {
     const now = Date.now();
+    // Only the expired rows, oldest first, 500 at a time. Reading the whole table to find them would
+    // fail once the cache is large; a full batch means there may be more, so run again.
     const expired = await ctx.db
       .query("aiCache")
-      .withIndex("by_expiry")
-      .collect();
+      .withIndex("by_expiry", (q) => q.lt("expiresAt", now))
+      .take(CACHE_CLEANUP_BATCH);
 
     let deleted = 0;
     for (const entry of expired) {
-      if (entry.expiresAt < now) {
-        await ctx.db.delete(entry._id);
-        deleted++;
-      }
+      await ctx.db.delete(entry._id);
+      deleted++;
+    }
+    if (expired.length === CACHE_CLEANUP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.aiCache.cleanupExpiredCache, {});
     }
 
     return deleted;

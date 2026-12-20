@@ -1,0 +1,45 @@
+name: Deploy backend
+
+# Deploys the Convex backend. It never runs on a pull request.
+#  - Push to master: starts, then WAITS for a reviewer to approve the "production" environment.
+#  - Manual run (Actions tab, "Run workflow"): same approval step.
+# Set up once in GitHub: Settings, Environments, New environment "production",
+# tick "Required reviewers" and add yourself. Add the secret CONVEX_DEPLOY_KEY to that environment.
+# The frontend is deployed by Vercel's Git integration from master, which needs no step here.
+
+on:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  convex:
+    name: Deploy Convex to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+      - name: Re-run the checks on exactly this commit
+        run: npm run verify
+      - name: Deploy
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CONVEX_DEPLOY_KEY" ]; then echo "CONVEX_DEPLOY_KEY is not set in the production environment"; exit 1; fi
+          npx convex deploy --yes

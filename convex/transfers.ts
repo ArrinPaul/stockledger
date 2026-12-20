@@ -5,6 +5,7 @@ import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { assertBinCapacity, recordStockMovement } from "./lib/stockLedger";
+import { consumeAllocations, insertAllocationsFromSlices, mergeSlices } from "./lib/allocationStock";
 
 const getItem = async (ctx: QueryCtx, id?: Id<"items">): Promise<Doc<"items"> | null> =>
   id ? await ctx.db.get(id) : null;
@@ -84,20 +85,9 @@ export const createTransfer = orgMutation({
       );
     }
 
-    // Deduct from source allocations (oldest first)
-    let remainingToDeduct = args.quantity;
-    for (const alloc of sourceAllocations) {
-      if (remainingToDeduct <= 0) break;
-      if (alloc.allocatedQuantity <= remainingToDeduct) {
-        remainingToDeduct -= alloc.allocatedQuantity;
-        await ctx.db.delete(alloc._id);
-      } else {
-        await ctx.db.patch(alloc._id, {
-          allocatedQuantity: alloc.allocatedQuantity - remainingToDeduct,
-        });
-        remainingToDeduct = 0;
-      }
-    }
+    // Deduct from source allocations (oldest first) and remember lot, batch, expiry and bin
+    // of what leaves, so the stock keeps its identity at the destination.
+    const slices = mergeSlices(await consumeAllocations(ctx, sourceAllocations, args.quantity));
 
     const now = Date.now();
     await ctx.db.patch(args.fromWarehouseId, {
@@ -113,6 +103,7 @@ export const createTransfer = orgMutation({
       toBinId: args.toBinId,
       quantity: args.quantity,
       status: "IN_TRANSIT",
+      slices,
       notes: args.notes?.trim() || undefined,
       createdBy: ctx.user._id,
       createdAt: now,
@@ -188,15 +179,20 @@ export const receiveTransfer = orgMutation({
     }
 
     const now = Date.now();
-    await ctx.db.insert("allocations", {
-      itemId: transfer.itemId,
-      warehouseId: transfer.toWarehouseId,
-      allocatedQuantity: transfer.quantity,
-      binId: targetBinId,
-      createdBy: ctx.user._id,
-      organizationId: transfer.organizationId,
-      createdAt: now,
-    });
+    await insertAllocationsFromSlices(
+      ctx,
+      // Transfers made before slices existed have none. Bins belong to a warehouse, so the source
+      // bin is dropped here; only the bin chosen for the destination applies.
+      (transfer.slices ?? [{ quantity: transfer.quantity }]).map((s) => ({ ...s, binId: undefined })),
+      {
+        itemId: transfer.itemId,
+        warehouseId: transfer.toWarehouseId,
+        organizationId: transfer.organizationId,
+        createdBy: ctx.user._id,
+        now,
+        binId: targetBinId,
+      }
+    );
 
     await ctx.db.patch(transfer.toWarehouseId, {
       usedCapacity: toWh.usedCapacity + transfer.quantity,
@@ -246,6 +242,7 @@ export const cancelTransfer = orgMutation({
   args: { id: v.id("transfers") },
   handler: async (ctx, args) => {
     const transfer = await ctx.getOrgDoc("transfers", args.id, "Transfer");
+    ctx.requireWarehouse(transfer.fromWarehouseId, "write"); // cancelling puts the stock back there
     if (transfer.status !== "IN_TRANSIT") {
       throw new ConvexError(`Transfer is already ${transfer.status.toLowerCase()}`);
     }
@@ -263,13 +260,12 @@ export const cancelTransfer = orgMutation({
     }
 
     const now = Date.now();
-    await ctx.db.insert("allocations", {
+    await insertAllocationsFromSlices(ctx, transfer.slices ?? [{ quantity: transfer.quantity }], {
       itemId: transfer.itemId,
       warehouseId: transfer.fromWarehouseId,
-      allocatedQuantity: transfer.quantity,
-      createdBy: ctx.user._id,
       organizationId: transfer.organizationId,
-      createdAt: now,
+      createdBy: ctx.user._id,
+      now,
     });
 
     await ctx.db.patch(transfer.fromWarehouseId, {
@@ -322,8 +318,12 @@ export const listTransfers = orgQuery({
       .order("desc")
       .collect();
 
+    // A restricted user sees only transfers that touch a warehouse they may read.
+    const visible = transfers.filter(
+      (t) => ctx.canAccessWarehouse(t.fromWarehouseId, "read") || ctx.canAccessWarehouse(t.toWarehouseId, "read")
+    );
     return await Promise.all(
-      transfers.map(async (t) => {
+      visible.map(async (t) => {
         const [itemDoc, fromWh, toWh, creator] = await Promise.all([
           getItem(ctx, t.itemId),
           getWarehouse(ctx, t.fromWarehouseId),

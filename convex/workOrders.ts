@@ -51,6 +51,7 @@ async function consumeBomComponents(
     });
     await checkResourceAlert(ctx, resource._id);
   }
+  return requirements.map(({ resource, needed }) => ({ resourceId: resource._id, quantity: needed }));
 }
 
 export const getBomForItem = orgQuery({
@@ -123,6 +124,11 @@ export const createWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     const orderNumber = args.orderNumber.trim();
     if (!orderNumber) throw new ConvexError("Work order number is required");
+    const sameNumber = await ctx.db
+      .query("workOrders")
+      .withIndex("by_org_number", (q) => q.eq("organizationId", args.organizationId).eq("orderNumber", orderNumber))
+      .first();
+    if (sameNumber) throw new ConvexError(`Work order number ${orderNumber} already exists`);
     if (!Number.isFinite(args.targetQuantity) || args.targetQuantity <= 0) {
       throw new ConvexError("Target quantity must be greater than 0");
     }
@@ -172,7 +178,7 @@ export const startWorkOrder = orgMutation({
       throw new ConvexError(`Cannot start work order in ${wo.status} status`);
     }
     const now = Date.now();
-    await consumeBomComponents(ctx, {
+    const consumed = await consumeBomComponents(ctx, {
       outputItemId: wo.outputItemId,
       quantity: wo.targetQuantity,
       workOrderId: wo._id,
@@ -180,7 +186,7 @@ export const startWorkOrder = orgMutation({
       performedBy: ctx.user._id,
       now,
     });
-    await ctx.db.patch(wo._id, { status: "IN_PROGRESS", updatedAt: now });
+    await ctx.db.patch(wo._id, { status: "IN_PROGRESS", consumed, updatedAt: now });
     await invalidateAiCache(ctx, wo.organizationId);
     await logAudit(ctx, {
       action: "START_WORK_ORDER",
@@ -289,14 +295,20 @@ export const cancelWorkOrder = orgMutation({
     }
     const now = Date.now();
     if (wo.status === "IN_PROGRESS") {
-      const bomLinks = await ctx.db
-        .query("itemResources")
-        .withIndex("by_item", (q) => q.eq("itemId", wo.outputItemId))
-        .collect();
+      // Return exactly what was taken at start. Orders started before this was recorded fall back
+      // to the current recipe.
+      const bomLinks = wo.consumed
+        ? wo.consumed.map((c) => ({ resourceId: c.resourceId, amount: c.quantity }))
+        : (
+            await ctx.db
+              .query("itemResources")
+              .withIndex("by_item", (q) => q.eq("itemId", wo.outputItemId))
+              .collect()
+          ).map((link) => ({ resourceId: link.resourceId, amount: link.requiredQuantity * wo.targetQuantity }));
       for (const link of bomLinks) {
         await applyResourceStockChange(ctx, {
           resourceId: link.resourceId,
-          delta: link.requiredQuantity * wo.targetQuantity,
+          delta: link.amount,
           type: "IN",
           reason: `Returned from cancelled work order ${wo.orderNumber}`,
           performedBy: ctx.user._id,

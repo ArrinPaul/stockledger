@@ -168,6 +168,7 @@ export const allocateItemToWarehouse = orgMutation({
         itemId: args.itemId,
         organizationId: args.organizationId,
         timestamp: now,
+        forQuantity: args.quantity,
       });
     }
 
@@ -223,11 +224,17 @@ export const deallocate = orgMutation({
     const restored: { resourceId: string; quantity: number }[] = [];
     if (usage.length > 0) {
       for (const u of usage) {
+        // Part of this allocation may have moved on (transfer, shipment). Only the share that is
+        // still allocated gets its supplies back.
+        const share =
+          u.forQuantity && u.forQuantity > allocation.allocatedQuantity
+            ? (u.quantityUsed * allocation.allocatedQuantity) / u.forQuantity
+            : u.quantityUsed;
         const resource = await ctx.db.get(u.resourceId);
         if (resource) {
           await applyResourceStockChange(ctx, {
             resourceId: u.resourceId,
-            delta: u.quantityUsed,
+            delta: share,
             type: "IN",
             reason: "Deallocation stock restore",
             performedBy: ctx.user._id,
@@ -236,7 +243,7 @@ export const deallocate = orgMutation({
             warehouseId: allocation.warehouseId,
             now,
           });
-          restored.push({ resourceId: u.resourceId, quantity: u.quantityUsed });
+          restored.push({ resourceId: u.resourceId, quantity: share });
         }
         await ctx.db.delete(u._id);
       }
@@ -382,10 +389,12 @@ export const getAllocation = orgQuery({
 export const getAllocationSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+    const allocations = (
+      await ctx.db
+        .query("allocations")
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+        .collect()
+    ).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
     return {
       totalAllocations: allocations.length,
       totalQuantityAllocated: allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0),
