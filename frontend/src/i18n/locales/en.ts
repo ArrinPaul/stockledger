@@ -914,6 +914,7 @@ export const en = {
     select: "Select",
     addField: "Add field",
     customRoles: "Custom roles",
+    customRolesNote: "Labels only: a custom role does not change what a person can do. Access comes from the base role (Admin, Manager or Operator) and the warehouse access below.",
     addRole: "Add role",
     warehousePermissions: "Warehouse permissions",
     selectTeammate: "Select teammate...",

@@ -918,6 +918,7 @@ export const hi: DeepStrings<Messages> = {
     select: "चुनें",
     addField: "फ़ील्ड जोड़ें",
     customRoles: "कस्टम भूमिकाएँ",
+    customRolesNote: "केवल लेबल: कस्टम भूमिका से किसी की पहुँच नहीं बदलती। पहुँच मूल भूमिका (ADMIN, MANAGER, OPERATOR) और नीचे दी गई गोदाम पहुँच से तय होती है।",
     addRole: "भूमिका जोड़ें",
     warehousePermissions: "गोदाम अनुमतियाँ",
     selectTeammate: "टीम सदस्य चुनें...",
