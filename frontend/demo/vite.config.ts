@@ -14,4 +14,7 @@ export default defineConfig({
   resolve: { alias: { "convex/react": path.resolve(here, "convexStub.tsx") } },
   server: { port: 5190, fs: { allow: [path.resolve(here, "../..")] }, open: process.env.CI ? false : "/demo/index.html" },
   appType: "mpa",
+  // The browser tests run against a built copy (npm run demo:build, then vite preview). A dev server
+  // re-bundles dependencies while pages load, which breaks parallel test browsers on a cold cache.
+  build: { outDir: path.resolve(here, "dist"), emptyOutDir: true, rollupOptions: { input: path.resolve(here, "index.html") } },
 });

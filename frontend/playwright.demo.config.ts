@@ -23,9 +23,9 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `npm run demo -- --port ${PORT} --strictPort`,
+    command: `npm run demo:build && npx vite preview --config demo/vite.config.ts --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/demo/index.html`,
     reuseExistingServer: !process.env.CI,
-    timeout: 60000,
+    timeout: 180000, // includes the build
   },
 });
