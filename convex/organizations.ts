@@ -1,29 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getCurrentUser, requireOrganization, requireUser } from "./lib/auth";
+import { getCurrentUser, requireOrganization } from "./lib/auth";
 import { logAudit } from "./lib/activity";
 import { industryValidator } from "./lib/domain";
 
 // Organizations are tenants. A user belongs to exactly one (users.organizationId).
-
-// Create a new organization (signed-in users only; caller is not moved into it)
-export const createOrganization = mutation({
-  args: {
-    name: v.string(),
-    industry: v.optional(industryValidator),
-  },
-  handler: async (ctx, args) => {
-    await requireUser(ctx);
-    const name = args.name.trim();
-    if (!name) throw new ConvexError("Organization name is required");
-    return await ctx.db.insert("organizations", {
-      name,
-      industry: args.industry,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-  },
-});
 
 // Get organization by ID (members only)
 export const getOrganization = query({
@@ -158,30 +139,6 @@ export const updateOrganization = mutation({
         customDomainConfigUpdated: updates.customDomainConfig !== undefined,
       },
     });
-    return args.id;
-  },
-});
-
-// Delete organization (Admin only; must be empty of users and warehouses)
-export const deleteOrganization = mutation({
-  args: { id: v.id("organizations") },
-  handler: async (ctx, args) => {
-    await requireOrganization(ctx, args.id, ["ADMIN"]);
-    const users = await ctx.db
-      .query("users")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.id))
-      .collect();
-    if (users.length > 0) {
-      throw new ConvexError("Cannot delete organization with existing users");
-    }
-    const warehouses = await ctx.db
-      .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.id))
-      .collect();
-    if (warehouses.length > 0) {
-      throw new ConvexError("Cannot delete organization with existing warehouses");
-    }
-    await ctx.db.delete(args.id);
     return args.id;
   },
 });

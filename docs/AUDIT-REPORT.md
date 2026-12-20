@@ -13,6 +13,21 @@ webhooks, and the stock logic (allocations, transfers, sales orders, work orders
 frontend token handling, CI and deploy config. Findings 3 and 4 were **reproduced by running them** in a
 temporary test (deleted afterwards). The rest come from reading the code and tracing a concrete case.
 
+## Fix plan and timeline
+
+About 21 working days (4 to 5 weeks) with me doing the code. Each phase is its own branch and merges only when its checks pass. Nothing is pushed or deployed without your approval.
+
+| Phase | Days | What | Findings |
+|---|---|---|---|
+| 0. Housekeeping | 1 | You remove the leaked remote and rotate its token. I delete unused files and dead code. | 1, 20 |
+| 1. CI/CD and PR checks | 2-3 | Pipeline with type check, lint, tests, build, browser tests, dependency and code scans. PR template, code owners, branch protection (you click it on). | - |
+| 2. Stock-logic bugs | 4-8 | Supply usage on transfer and shipment, cycle count approval, lots on transfers, shipping lot status, order numbers, work-order cancel. | 3, 4, 6, 7, 15, 16 |
+| 3. Security | 9-13 | Account pre-hijack, email HTML, CSP, CSV export, organization deletion, rate limits, regex, warehouse permissions, member removal, webhooks and API. | 2, 5, 8, 9, 10, 12, 13, 14, 17, 18, 19 |
+| 4. Scale and cleanup | 14-16 | Page the big lists and exports. Tests for untested modules. Read the files not yet audited. | 11 |
+| 5. UI, UX, landing page | 17-21 | Sidebar and light/dark rework, landing page, final full test and audit re-run. | - |
+
+Status: Phase 0 cleanup is done on branch `chore/cleanup` (finding 20 and the unused marketing design drafts removed). Finding 1 is waiting for you: run `git remote remove orchids-sync` and rotate the token.
+
 ## Must fix
 
 1. **A deploy token sits in your git config** (`.git/config`, remote `orchids-sync`)

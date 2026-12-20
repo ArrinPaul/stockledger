@@ -1,5 +1,0 @@
-{"round":5,"reviewer":"self-review (no subagent spawned); rounds 2-4 were reworked and viewed but not recorded in separate files","pages":[
-{"page":"home","score":8,"flaws":[{"label":"two dark bands similar","detail":"Both dark bands share one treatment."}]},
-{"page":"features","score":8,"flaws":[{"label":"repeated sheet size","detail":"All six sheets are the same size."}]},
-{"page":"about","score":8,"flaws":[{"label":"last principle full width","detail":"Item 05 spans both columns, slightly orphaned."}]},
-{"page":"contact","score":8,"flaws":[{"label":"form is non-functional","detail":"Placeholder action; needs an endpoint."}]}]}

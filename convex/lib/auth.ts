@@ -42,9 +42,6 @@ export async function requireUser(ctx: Ctx): Promise<Doc<"users">> {
   return user;
 }
 
-/** Kept for backwards compatibility with older call sites. */
-export const requireAuth = requireUser;
-
 /** Signed-in user with one of the given roles (in any organization). */
 export async function requireRole(ctx: Ctx, allowedRoles: Role[]): Promise<Doc<"users">> {
   const user = await requireUser(ctx);
