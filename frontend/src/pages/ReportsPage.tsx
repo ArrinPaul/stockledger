@@ -315,7 +315,7 @@ export default function ReportsPage() {
             {tab === "dashboard" && dashboardSummary && (
                 <>
                     {/* Summary Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
                         <KPI label={`Total ${domain.terms.warehouses.toLowerCase()}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
                         <KPI label={`Total ${domain.terms.items.toLowerCase()}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations.toLowerCase()}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />

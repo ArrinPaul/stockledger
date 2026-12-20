@@ -401,7 +401,7 @@ export default function WarehousesPage() {
         const utilPct = totalCap > 0 ? Math.round((totalUsed / totalCap) * 100) : 0;
         const nearFull = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) >= 0.85).length;
         return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
             <KPI label={t("warehouses.activeFacilities")} value={warehouses.length} meta={`${nearFull} above 85% load`} icon={<WarehouseIcon size={17} />} />
             <KPI label={t("warehouses.combinedCapacity")} value={`${totalCap.toLocaleString()} units`} meta={`${(totalCap - totalUsed).toLocaleString()} units free`} icon={<Package size={17} />} />
             <KPI label={t("warehouses.networkUtilization")} value={`${utilPct}%`} meta={`${totalUsed.toLocaleString()} units stored`} icon={<Gauge size={17} />} />
