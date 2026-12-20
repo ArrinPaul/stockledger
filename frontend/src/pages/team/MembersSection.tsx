@@ -32,11 +32,6 @@ export default function MembersSection() {
     currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip",
   );
   const revokeInvite = useMutation(api.invites.revokeInvite);
-  const customRoles = useQuery(
-    api.permissions.listCustomRoles,
-    currentOrgId ? { organizationId: currentOrgId } : "skip",
-  );
-  const assignCustomRole = useMutation(api.permissions.assignCustomRoleToUser);
   const { addToast } = useToast();
   const [email, setEmail] = useState("");
   const [newRole, setNewRole] = useState<Role>("OPERATOR");
@@ -250,13 +245,6 @@ export default function MembersSection() {
                   >
                     {t("team.role")}
                   </th>
-                  <th
-                    scope="col"
-                    className="text-left px-5 py-3.5 text-[12px] font-semibold "
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {t("team.customRole")}
-                  </th>
                   <th scope="col" className="px-5 py-3.5">
                     <span className="sr-only">{t("common.actions")}</span>
                   </th>
@@ -301,49 +289,6 @@ export default function MembersSection() {
                         ) : (
                           <span className="text-xs font-semibold">
                             {u.role}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        {isAdmin ? (
-                          <select
-                            value={u.customRoleId ?? ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              assignCustomRole({
-                                userId: u._id,
-                                customRoleId: val
-                                  ? (val as Id<"customRoles">)
-                                  : undefined,
-                              })
-                                .then(() =>
-                                  addToast(
-                                    t("team.customRoleUpdated"),
-                                    "success",
-                                  ),
-                                )
-                                .catch((err) =>
-                                  addToast(
-                                    getFriendlyErrorMessage(err),
-                                    "error",
-                                  ),
-                                );
-                            }}
-                            className="input py-1 w-40 text-xs"
-                            aria-label={`Custom role for ${u.email}`}
-                          >
-                            <option value="">{t("lots.none")}</option>
-                            {(customRoles ?? []).map((cr) => (
-                              <option key={cr._id} value={cr._id}>
-                                {cr.name}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="text-xs text-[var(--text-muted)]">
-                            {customRoles?.find(
-                              (cr) => cr._id === u.customRoleId,
-                            )?.name ?? "—"}
                           </span>
                         )}
                       </td>

@@ -4,6 +4,8 @@
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
+import type { WithoutSystemFields } from "convex/server";
+import type { Doc } from "../_generated/dataModel";
 import { isWebhookEvent, wantsEvent } from "./webhookEvents";
 
 export async function logAudit(
@@ -91,7 +93,7 @@ export async function checkWarehouseAlert(ctx: MutationCtx, warehouseId: Id<"war
   if (util < warningPct) return;
   const severity = util >= criticalPct ? "critical" : "warning";
   if (await hasRecentAlert(ctx, wh.organizationId, "CAPACITY_WARNING", wh._id, severity, HOUR)) return;
-  await ctx.db.insert("alerts", {
+  await raiseAlert(ctx, {
     organizationId: wh.organizationId,
     type: "CAPACITY_WARNING",
     title: `${severity === "critical" ? "Critical" : "Warning"}: ${wh.name} at ${util.toFixed(1)}%`,
@@ -122,7 +124,7 @@ export async function checkResourceAlert(ctx: MutationCtx, resourceId: Id<"resou
     res.reorderQuantity && res.reorderQuantity > 0
       ? ` Suggested reorder: ${res.reorderQuantity}${res.unit ? " " + res.unit : " units"}.`
       : "";
-  await ctx.db.insert("alerts", {
+  await raiseAlert(ctx, {
     organizationId: res.organizationId,
     type: "DEPLETION_ALERT",
     title: severity === "critical" ? `Depleted: ${res.name}` : `Low Stock: ${res.name}`,
@@ -137,4 +139,23 @@ export async function checkResourceAlert(ctx: MutationCtx, resourceId: Id<"resou
     dismissed: false,
     createdAt: Date.now(),
   });
+}
+
+/**
+ * Writes an alert and, when the organization turned on email notifications and gave an address, queues an email
+ * about it. Every alert goes through here so none can be raised without the email going out.
+ */
+export async function raiseAlert(ctx: MutationCtx, alert: WithoutSystemFields<Doc<"alerts">>): Promise<Id<"alerts">> {
+  const id = await ctx.db.insert("alerts", alert);
+  const org = await ctx.db.get(alert.organizationId);
+  if (org?.emailNotificationsEnabled && org.notificationEmail) {
+    await ctx.scheduler.runAfter(0, internal.notifications.sendAlertEmail, {
+      organizationId: alert.organizationId,
+      alertId: id,
+      recipient: org.notificationEmail,
+      subject: `[${org.name}] ${alert.title}`,
+      body: alert.message,
+    });
+  }
+  return id;
 }
