@@ -1063,6 +1063,27 @@ export const en = {
     accepted: "You joined the organization.",
     open: "Open StockLedger",
   },
+  alertEmail: {
+    title: "Email alerts",
+    help: "When a low-stock, capacity, expiry or overdue-order alert is raised, an email is sent to this address.",
+    address: "Send alerts to",
+    enable: "Send an email for each new alert",
+    saved: "Alert email settings saved",
+    sendTest: "Send test email",
+    testSent: "Test email queued",
+    testNeedsSave: "Save an address and turn emails on to send a test.",
+  },
+  dataCard: {
+    title: "Your data",
+    exportHelp: "Download every record of this organization as one JSON file. Passwords, API keys and webhook secrets are never included.",
+    export: "Export data",
+    exported: "Export downloaded",
+    deleteHelp: "Delete this organization and everything in it. This cannot be undone.",
+    delete: "Delete organization",
+    typeName: "Type the organization name ({{name}}) to confirm",
+    password: "Your password",
+    deleteForever: "Delete forever",
+  },
 } as const;
 
 export type Messages = typeof en;
