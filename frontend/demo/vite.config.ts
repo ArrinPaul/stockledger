@@ -14,4 +14,8 @@ export default defineConfig({
   resolve: { alias: { "convex/react": path.resolve(here, "convexStub.tsx") } },
   server: { port: 5190, fs: { allow: [path.resolve(here, "../..")] }, open: process.env.CI ? false : "/demo/index.html" },
   appType: "mpa",
+  // The app creates its backend client when it loads, and that throws without a URL. A developer machine
+  // has one in .env.local; a fresh checkout (CI) does not, and the page stays blank. Demo mode never
+  // contacts a backend (convex/react is replaced by a stub), so any well-formed address will do.
+  define: { "import.meta.env.VITE_CONVEX_URL": JSON.stringify("https://demo.convex.cloud") },
 });
