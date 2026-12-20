@@ -1,15 +1,16 @@
 name: Deploy backend
 
 # Deploys the Convex backend. It never runs on a pull request.
-#  - Push to master: starts, then WAITS for a reviewer to approve the "production" environment.
-#  - Manual run (Actions tab, "Run workflow"): same approval step.
+#  - Manual run (Actions tab, "Run workflow"): starts, then WAITS for a reviewer to approve the "production" environment.
 # Set up once in GitHub: Settings, Environments, New environment "production",
 # tick "Required reviewers" and add yourself. Add the secret CONVEX_DEPLOY_KEY to that environment.
 # The frontend is deployed by Vercel's Git integration from master, which needs no step here.
 
+# Manual only for now: it needs the CONVEX_DEPLOY_KEY secret and the "production" environment, and without them
+# every push to master showed a red failure. Once both exist, add back:
+#   push:
+#     branches: [master, main]
 on:
-  push:
-    branches: [master, main]
   workflow_dispatch:
 
 concurrency:
