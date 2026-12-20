@@ -5,7 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
-import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
+import { checkResourceAlert, checkWarehouseAlert, logAudit, raiseAlert } from "./lib/activity";
 
 // Alerts are created automatically by allocations, deallocations and stock
 // changes (see lib/activity.ts). There is deliberately no public createAlert.
@@ -164,7 +164,7 @@ async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organiz
 
     const item = alloc.itemId ? await ctx.db.get(alloc.itemId) : null;
     const label = alloc.batchNumber ? `${item?.name ?? "Item"} (${alloc.batchNumber})` : item?.name ?? "Batch";
-    await ctx.db.insert("alerts", {
+    await raiseAlert(ctx, {
       organizationId,
       type: alertType,
       title: isExpired ? `Expired Batch: ${label}` : `Expiring Soon: ${label}`,
@@ -206,7 +206,7 @@ async function checkOverduePurchaseOrders(ctx: MutationCtx, organizationId: Id<"
     );
     if (already) continue;
     const resource = await ctx.db.get(po.resourceId);
-    await ctx.db.insert("alerts", {
+    await raiseAlert(ctx, {
       organizationId,
       type: "OVERDUE_PO",
       title: `Overdue Purchase Order: ${resource?.name ?? "Supply"}`,

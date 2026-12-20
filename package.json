@@ -10,7 +10,7 @@
     "verify": "node scripts/check-i18n.mjs && node scripts/sync-palette.mjs --check && tsc -p convex/tsconfig.json --noEmit && npm --prefix frontend run lint && cd frontend && npx tsc -b && npx vite build && cd .. && vitest run --passWithNoTests"
   },
   "dependencies": {
-    "convex": "^1.31.7",
+    "convex": "^1.52.0",
     "jose": "^6.3.1"
   },
   "devDependencies": {

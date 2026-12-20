@@ -15,6 +15,8 @@ interface OrgSummary {
   timezone?: string;
   valuationMethod?: "FIFO" | "FEFO" | "WEIGHTED_AVG";
   customDomainConfig?: CustomDomainConfig;
+  notificationEmail?: string;
+  emailNotificationsEnabled?: boolean;
 }
 
 interface OrganizationContextType {
