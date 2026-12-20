@@ -243,6 +243,19 @@ export default defineSchema({
     ),
     createdBy: v.id("users"),
     receivedBy: v.optional(v.id("users")),
+    // What was taken out of the source allocations (lot, batch, expiry, bin), so the stock keeps
+    // its identity when received or when the transfer is cancelled. Missing on older transfers.
+    slices: v.optional(
+      v.array(
+        v.object({
+          lotId: v.optional(v.id("lots")),
+          batchNumber: v.optional(v.string()),
+          expiresAt: v.optional(v.number()),
+          binId: v.optional(v.id("storageBins")),
+          quantity: v.number(),
+        })
+      )
+    ),
     createdAt: v.number(),
     completedAt: v.optional(v.number()),
   })
@@ -271,6 +284,9 @@ export default defineSchema({
     itemId: v.optional(v.id("items")),
     organizationId: v.id("organizations"),
     timestamp: v.number(),
+    // Allocation size when this row was written. Lets a later partial transfer or shipment
+    // return only the matching share of supplies on deallocation. Missing on older rows.
+    forQuantity: v.optional(v.number()),
   })
     .index("by_resource", ["resourceId"])
     .index("by_organization", ["organizationId"])
@@ -554,7 +570,8 @@ export default defineSchema({
     shippedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_status", ["organizationId", "status"]),
+    .index("by_status", ["organizationId", "status"])
+    .index("by_org_number", ["organizationId", "orderNumber"]),
 
   salesOrderLines: defineTable({
     organizationId: v.id("organizations"),
@@ -634,6 +651,8 @@ export default defineSchema({
     customFields: v.optional(
       v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
     ),
+    // Supplies taken when the order started, so a cancel returns exactly these amounts.
+    consumed: v.optional(v.array(v.object({ resourceId: v.id("resources"), quantity: v.number() }))),
     createdBy: v.id("users"),
     completedBy: v.optional(v.id("users")),
     createdAt: v.number(),
@@ -641,7 +660,8 @@ export default defineSchema({
     completedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_status", ["organizationId", "status"]),
+    .index("by_status", ["organizationId", "status"])
+    .index("by_org_number", ["organizationId", "orderNumber"]),
 
   // Public API keys (SHA-256 hashed; raw key shown once on creation)
   apiKeys: defineTable({

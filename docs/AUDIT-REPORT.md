@@ -13,20 +13,34 @@ webhooks, and the stock logic (allocations, transfers, sales orders, work orders
 frontend token handling, CI and deploy config. Findings 3 and 4 were **reproduced by running them** in a
 temporary test (deleted afterwards). The rest come from reading the code and tracing a concrete case.
 
-## Fix plan and timeline
+## Progress (updated after every phase)
 
-About 21 working days (4 to 5 weeks) with me doing the code. Each phase is its own branch and merges only when its checks pass. Nothing is pushed or deployed without your approval.
+Last update: 2026-12-20 (Phase 2 finished). Work happens on branches, stacked in order. Nothing is pushed or deployed.
 
-| Phase | Days | What | Findings |
+| Phase | Days | Status | What happened |
 |---|---|---|---|
-| 0. Housekeeping | 1 | You remove the leaked remote and rotate its token. I delete unused files and dead code. | 1, 20 |
-| 1. CI/CD and PR checks | 2-3 | Pipeline with type check, lint, tests, build, browser tests, dependency and code scans. PR template, code owners, branch protection (you click it on). | - |
-| 2. Stock-logic bugs | 4-8 | Supply usage on transfer and shipment, cycle count approval, lots on transfers, shipping lot status, order numbers, work-order cancel. | 3, 4, 6, 7, 15, 16 |
-| 3. Security | 9-13 | Account pre-hijack, email HTML, CSP, CSV export, organization deletion, rate limits, regex, warehouse permissions, member removal, webhooks and API. | 2, 5, 8, 9, 10, 12, 13, 14, 17, 18, 19 |
-| 4. Scale and cleanup | 14-16 | Page the big lists and exports. Tests for untested modules. Read the files not yet audited. | 11 |
-| 5. UI, UX, landing page | 17-21 | Sidebar and light/dark rework, landing page, final full test and audit re-run. | - |
+| 0. Housekeeping | 1 | DONE | Unused files and dead code removed (branch `chore/cleanup`). Finding 1 is WAITING ON YOU: run `git remote remove orchids-sync` and rotate the token. |
+| 1. CI/CD and PR checks | 2-3 | DONE | Branch `ci/pipeline`: CI gate, dependency and secret scans, CodeQL, gated deploy, PR template, code owners. WAITING ON YOU: turn on branch protection (steps in `CONTRIBUTING.md`). Not yet run on GitHub. |
+| 2. Stock-logic bugs | 4-8 | DONE | Branch `fix/stock-logic`: six findings fixed. 16 new tests failed before the fix and pass now. Full check: 37 test files, 572 tests, all green. Not tried on a real Convex deployment. |
+| 3. Security | 9-13 | NOT STARTED | Findings 2, 5, 8, 9, 10, 12, 13, 14, 17, 18, 19. |
+| 4. Scale and cleanup | 14-16 | NOT STARTED | Finding 11, tests for untested modules, read the unaudited files. |
+| 5. UI, UX, landing page | 17-21 | NOT STARTED | Sidebar, light and dark mode, landing page, final audit re-run. |
 
-Status: Phase 0 cleanup is done on branch `chore/cleanup` (finding 20 and the unused marketing design drafts removed). Finding 1 is waiting for you: run `git remote remove orchids-sync` and rotate the token.
+| Finding | Status |
+|---|---|
+| 1 Leaked token in git config | WAITING ON YOU |
+| 2 Account pre-hijack | NOT STARTED |
+| 3 Supplies return too much after transfer or shipment | DONE |
+| 4 Cycle count approval breaks totals | DONE |
+| 5 Invitation email HTML | NOT STARTED |
+| 6 Shipping recalled or expired lots | DONE |
+| 7 Transfers lose lot, batch, expiry | DONE |
+| 8 Organization deletion | NOT STARTED |
+| 9 to 14, 17 to 19 | NOT STARTED |
+| 11 Unbounded reads | NOT STARTED |
+| 15 Duplicate order numbers, over-reserving | DONE |
+| 16 Work-order cancel | DONE |
+| 20 Dead code | DONE |
 
 ## Must fix
 

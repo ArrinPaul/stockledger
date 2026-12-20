@@ -4,6 +4,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
+import { consumeAllocations } from "./lib/allocationStock";
 
 export const listCycleCounts = orgQuery({
   args: { organizationId: v.id("organizations") },
@@ -175,6 +176,40 @@ export const approveCycleCount = orgMutation({
       if (variance === 0) continue;
 
       if (line.entityType === "item") {
+        // The count compared against what this warehouse holds, so the fix has to change what
+        // this warehouse holds (its allocations), not only the item's overall total.
+        const itemId = line.entityId as Id<"items">;
+        const held = (
+          await ctx.db
+            .query("allocations")
+            .withIndex("by_warehouse", (q) => q.eq("warehouseId", doc.warehouseId))
+            .collect()
+        )
+          .filter((a) => a.itemId === itemId)
+          .sort((a, b) => a.createdAt - b.createdAt);
+        const currentlyHeld = held.reduce((s, a) => s + a.allocatedQuantity, 0);
+        if (Math.abs(currentlyHeld - line.expectedQuantity) > 1e-9) {
+          const item = await ctx.db.get(itemId);
+          throw new ConvexError(
+            `Stock of ${item?.name ?? "an item"} in this warehouse changed since this count was started (was ${line.expectedQuantity}, now ${currentlyHeld}). Reject this count and start a new one.`
+          );
+        }
+        if (variance < 0) {
+          await consumeAllocations(ctx, held, -variance);
+        } else {
+          await ctx.db.insert("allocations", {
+            itemId,
+            warehouseId: doc.warehouseId,
+            allocatedQuantity: variance,
+            createdBy: ctx.user._id,
+            organizationId: doc.organizationId,
+            createdAt: now,
+          });
+        }
+        const wh = await ctx.db.get(doc.warehouseId);
+        if (wh) {
+          await ctx.db.patch(wh._id, { usedCapacity: Math.max(0, wh.usedCapacity + variance), updatedAt: now });
+        }
         await applyItemQuantityChange(ctx, {
           itemId: line.entityId as Id<"items">,
           delta: variance,
@@ -187,6 +222,12 @@ export const approveCycleCount = orgMutation({
           now,
         });
       } else {
+        const res = await ctx.db.get(line.entityId as Id<"resources">);
+        if (res && Math.abs(res.stockQuantity - line.expectedQuantity) > 1e-9) {
+          throw new ConvexError(
+            `Stock of ${res.name} changed since this count was started (was ${line.expectedQuantity}, now ${res.stockQuantity}). Reject this count and start a new one.`
+          );
+        }
         await applyResourceStockChange(ctx, {
           resourceId: line.entityId as Id<"resources">,
           delta: variance,
