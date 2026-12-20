@@ -26,6 +26,16 @@ export const RATE_LIMITS: Record<string, RateLimitConfig> = {
 
 export const DEFAULT_RATE_LIMIT: RateLimitConfig = { maxAttempts: 120, windowMs: MINUTE };
 
+/**
+ * Address of the caller from an X-Forwarded-For header. The proxy in front of the deployment adds the
+ * address it saw at the END of the list; everything before that was written by the caller and can be
+ * made up to dodge a per-address limit. So the last entry is used, never the first.
+ */
+export function clientAddress(forwardedFor: string | null): string {
+  const parts = (forwardedFor ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : "unknown";
+}
+
 export function rateLimitKey(operation: string, userId: Id<"users">): string {
   return `${operation}:${userId}`;
 }

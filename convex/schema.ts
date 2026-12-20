@@ -33,7 +33,8 @@ export default defineSchema({
     revokedAt: v.optional(v.number()),
   })
     .index("by_token_hash", ["refreshTokenHash"])
-    .index("by_user", ["userId"]),
+    .index("by_user", ["userId"])
+    .index("by_expires", ["expiresAt"]),
 
   // Email invitations into an organization. Only a SHA-256 hash of the emailed token is stored.
   orgInvites: defineTable({
@@ -66,7 +67,8 @@ export default defineSchema({
     usedAt: v.optional(v.number()),
   })
     .index("by_token_hash", ["tokenHash"])
-    .index("by_user_type", ["userId", "type"]),
+    .index("by_user_type", ["userId", "type"])
+    .index("by_expires", ["expiresAt"]),
 
   // Organizations table
   organizations: defineTable({
@@ -674,6 +676,8 @@ export default defineSchema({
     keyHash: v.string(),
     scopes: v.array(v.string()),
     revokedAt: v.optional(v.number()),
+    // Keys made before expiry existed have none and keep working until revoked.
+    expiresAt: v.optional(v.number()),
     createdBy: v.id("users"),
     createdAt: v.number(),
   })

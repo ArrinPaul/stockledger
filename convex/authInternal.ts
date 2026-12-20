@@ -3,6 +3,7 @@
 
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 
@@ -349,15 +350,16 @@ export const applyEmailChange = internalMutation({
 /** Housekeeping: delete expired sessions and used/expired tokens. Run by cron. */
 export const cleanupAuthRecords = internalMutation({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<void> => {
     const now = Date.now();
-    const sessions = await ctx.db.query("authSessions").take(500);
-    for (const s of sessions) {
-      if (s.expiresAt < now) await ctx.db.delete(s._id);
-    }
-    const tokens = await ctx.db.query("authTokens").take(500);
-    for (const t of tokens) {
-      if (t.expiresAt < now) await ctx.db.delete(t._id);
+    // Only expired rows are read (by expiry index), so old rows at the front can no longer hide them.
+    const sessions = await ctx.db.query("authSessions").withIndex("by_expires", (q) => q.lt("expiresAt", now)).take(500);
+    for (const s of sessions) await ctx.db.delete(s._id);
+    const tokens = await ctx.db.query("authTokens").withIndex("by_expires", (q) => q.lt("expiresAt", now)).take(500);
+    for (const t of tokens) await ctx.db.delete(t._id);
+    // A full batch means there may be more: run again right away instead of waiting six hours.
+    if (sessions.length === 500 || tokens.length === 500) {
+      await ctx.scheduler.runAfter(0, internal.authInternal.cleanupAuthRecords, {});
     }
   },
 });

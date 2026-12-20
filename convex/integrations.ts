@@ -20,6 +20,10 @@ function randomHex(byteCount: number): string {
     .join("");
 }
 
+export const API_SCOPES = ["items:read", "stock:read", "movements:read", "*"];
+const DEFAULT_KEY_DAYS = 365;
+const MAX_KEY_DAYS = 730;
+
 export const listApiKeys = orgQuery({
   args: { organizationId: v.id("organizations") },
   roles: ["ADMIN"],
@@ -37,12 +41,21 @@ export const createApiKey = orgMutation({
     organizationId: v.id("organizations"),
     name: v.string(),
     scopes: v.array(v.string()),
+    expiresInDays: v.optional(v.number()),
   },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const name = args.name.trim();
     if (!name || name.length > 80) {
       throw new ConvexError("API key name must be 1–80 characters");
+    }
+    const unknown = args.scopes.filter((s) => !API_SCOPES.includes(s));
+    if (unknown.length > 0 || args.scopes.length === 0) {
+      throw new ConvexError(`Scopes must be from: ${API_SCOPES.join(", ")}`);
+    }
+    const days = args.expiresInDays ?? DEFAULT_KEY_DAYS;
+    if (!Number.isFinite(days) || days < 1 || days > MAX_KEY_DAYS) {
+      throw new ConvexError(`Key lifetime must be between 1 and ${MAX_KEY_DAYS} days`);
     }
     const rawKey = `sl_${randomHex(24)}`;
     const keyPrefix = rawKey.slice(0, 11);
@@ -53,6 +66,7 @@ export const createApiKey = orgMutation({
       keyPrefix,
       keyHash,
       scopes: args.scopes,
+      expiresAt: Date.now() + days * 86400_000,
       createdBy: ctx.user._id,
       createdAt: Date.now(),
     });
@@ -95,17 +109,20 @@ export const verifyApiKey = internalQuery({
       .withIndex("by_key_hash", (q) => q.eq("keyHash", keyHash))
       .first();
     if (!doc || doc.revokedAt !== undefined) return null;
+    if (doc.expiresAt !== undefined && doc.expiresAt < Date.now()) return null;
     return { organizationId: doc.organizationId, scopes: doc.scopes };
   },
 });
 
 export const listItemsForApi = internalQuery({
-  args: { organizationId: v.id("organizations") },
+  args: { organizationId: v.id("organizations"), cursor: v.optional(v.string()), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const numItems = Math.min(Math.max(Math.floor(args.limit ?? 100), 1), 200);
+    const page = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
+      .paginate({ numItems, cursor: args.cursor ?? null });
+    return { items: page.page, nextCursor: page.isDone ? null : page.continueCursor };
   },
 });
 

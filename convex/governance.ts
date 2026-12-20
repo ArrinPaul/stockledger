@@ -150,9 +150,12 @@ export const purgeOrgExpiredRecords = orgMutation({
       throw new ConvexError("Retention days must be at least 1");
     }
     const cutoff = Date.now() - args.retentionDays * 86400_000;
+    // Oldest first, one batch per call, so a large backlog cannot exceed one transaction. The result
+    // says whether more is left; call again until `more` is false.
+    const BATCH = 1000;
     const [alerts, deliveries] = await Promise.all([
-      ctx.db.query("alerts").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
-      ctx.db.query("notificationDeliveries").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      ctx.db.query("alerts").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("asc").take(BATCH),
+      ctx.db.query("notificationDeliveries").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("asc").take(BATCH),
     ]);
 
     let deleted = 0;
@@ -168,6 +171,9 @@ export const purgeOrgExpiredRecords = orgMutation({
         deleted++;
       }
     }
-    return { deleted };
+    const more =
+      (alerts.length === BATCH && alerts[alerts.length - 1].createdAt < cutoff) ||
+      (deliveries.length === BATCH && deliveries[deliveries.length - 1].createdAt < cutoff);
+    return { deleted, more };
   },
 });
