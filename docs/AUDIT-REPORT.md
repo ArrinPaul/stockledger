@@ -15,7 +15,7 @@ temporary test (deleted afterwards). The rest come from reading the code and tra
 
 ## Progress (updated after every phase)
 
-Last update: 2026-12-20 (Phase 3 finished; full check: 43 files, 595 tests, green). Work happens on branches, stacked in order. Nothing is pushed or deployed.
+Last update: 2026-12-20 (Phase 4 finished; full check: 45 files, 605 tests, green). Work happens on branches, stacked in order. Nothing is pushed or deployed.
 
 | Phase | Days | Status | What happened |
 |---|---|---|---|
@@ -23,7 +23,7 @@ Last update: 2026-12-20 (Phase 3 finished; full check: 43 files, 595 tests, gree
 | 1. CI/CD and PR checks | 2-3 | DONE | Branch `ci/pipeline`: CI gate, dependency and secret scans, CodeQL, gated deploy, PR template, code owners. WAITING ON YOU: turn on branch protection (steps in `CONTRIBUTING.md`). Not yet run on GitHub. |
 | 2. Stock-logic bugs | 4-8 | DONE | Branch `fix/stock-logic`: six findings fixed. 16 new tests failed before the fix and pass now. Full check: 37 test files, 572 tests, all green. Not tried on a real Convex deployment. |
 | 3. Security | 9-13 | DONE, with gaps | Branch `fix/security`: findings 2, 5, 8, 9, 12 (patterns), 13, 14, 17, 18 and 19 (addresses and timeout) fixed with tests. Still open: 10 (sign-up flooding, spoofable address header, cleanup batches), the unique-field scan in 12, and unpaged API plus key expiry in 19. These move to Phase 4. |
-| 4. Scale and cleanup | 14-16 | NOT STARTED | Finding 11, tests for untested modules, read the unaudited files. |
+| 4. Scale and cleanup | 14-16 | DONE, with gaps | Branch `fix/scale`: reservation check no longer reads every sales line ever made (11, partly); unique-field check stops at the first match (12, partly); 9 new tests for purchase orders and lots; probing the untested modules found 4 new bugs (21 to 24), now fixed. Still open: the other unbounded reads in reports, alerts, export and AI cache (11), finding 10, API paging and key expiry (19). 12 files still have no tests (listed below). |
 | 5. UI, UX, landing page | 17-21 | NOT STARTED | Sidebar, light and dark mode, landing page, final audit re-run. |
 
 | Finding | Status |
@@ -48,6 +48,12 @@ Last update: 2026-12-20 (Phase 3 finished; full check: 43 files, 595 tests, gree
 | 15 Duplicate order numbers, over-reserving | DONE |
 | 16 Work-order cancel | DONE |
 | 20 Dead code | DONE |
+| 21 A bin holding stock could be deleted (stock pointed at a missing bin) | DONE (new) |
+| 22 A warehouse with a transfer in transit could be deleted (stock stuck) | DONE (new) |
+| 23 An item on an open sales order, transfer or work order could be deleted | DONE (new) |
+| 24 A resource on an open purchase order could be deleted | DONE (new) |
+
+Files still without their own tests: alerts, auditLogs, authInternal (covered through authApi tests), crons, http, invitesInternal (covered through invites tests), itemCategories, organizations, rateLimiting, resourceTracking, resources, savedViews, seed, stockMovements, storageBins, suppliers, units, warehouses, items.
 
 ## Must fix
 

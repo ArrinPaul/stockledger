@@ -68,6 +68,8 @@ export const deleteBin = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("storageBins", args.id, "Storage bin");
+    const holding = await ctx.db.query("allocations").withIndex("by_bin", (q) => q.eq("binId", args.id)).first();
+    if (holding) throw new ConvexError(`Cannot delete bin ${doc.code}: it still holds stock. Move or deallocate it first.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_BIN",

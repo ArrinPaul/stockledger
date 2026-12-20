@@ -4,6 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { warehouseInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
@@ -147,6 +148,8 @@ export const deleteWarehouse = orgMutation({
       throw new ConvexError(`Cannot delete "${warehouse.name}": it still has allocations. Deallocate them first.`);
     }
 
+    const inUse = await warehouseInUse(ctx, warehouse.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete "${warehouse.name}": ${inUse}.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
