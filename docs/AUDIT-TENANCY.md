@@ -52,9 +52,6 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 ## 2. Convex Function Guard Audit
 
 ### `aiCache.ts`
-- `getCachedResult` (`query`): `requireOrganization`
-- `setCachedResult` (`mutation`): `requireOrganization`
-- `clearOrgCache` (`mutation`): `requireOrganization`
 - `cleanupExpiredCache` (`internalMutation`): `NONE` (cron cleanup)
 - `getCachedWarehouseOptimization` (`query`): `requireOrganization`
 - `getCachedResourceForecast` (`query`): `requireOrganization`
@@ -71,7 +68,6 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 - `listAlertRules` (`query`): `requireOrganization`
 - `upsertAlertRule` (`mutation`): `requireOrganization`
 - `scanAlerts` (`mutation`): `requireOrganization`
-- `checkAndGenerateAlerts` (`internalMutation`): `NONE` (internal)
 - `scanExpiringAllocations` (`internalMutation`): `NONE` (cron)
 
 ### `allocations.ts`
@@ -93,10 +89,8 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 ### `auth.ts`
 - `handleWebhook` (`internalMutation`): `NONE` (Clerk Svix webhook)
 - `getUserByClerkId` (`query`): `NONE` (checks `identity.subject === args.clerkId`)
-- `getUserRole` (`query`): `getCurrentUser` (checks `user.organizationId === me.organizationId`)
 - `getCurrentUser` (`query`): `getCurrentUser`
 - `createOrGetUser` (`mutation`): `NONE` (uses `ctx.auth.getUserIdentity()`)
-- `checkRole` (`query`): `NONE` (calls `loadCurrentUser`)
 
 ### `barcodes.ts`
 - `lookupByBarcode` (`query`): `requireOrganization`
@@ -226,7 +220,6 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 - `getValuationReport` (`query`): `requireOrganization`
 
 ### `resourceTracking.ts`
-- `trackResourceUsage` (`internalMutation`): `NONE` (internal)
 - `getResourceUsageHistory` (`query`): `requireOrgDoc`
 - `predictResourceDepletion` (`query`): `requireOrgDoc`
 - `predictAllResourceDepletions` (`query`): `requireOrganization`
@@ -291,7 +284,6 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 - `convertQuantity` (`query`): `requireOrgDoc`
 
 ### `users.ts`
-- `getUser` (`query`): `requireUser` (checks `user.organizationId === me.organizationId`)
 - `getUserByClerkId` (`query`): `requireUser` (checks `user.organizationId === me.organizationId`)
 - `listUsers` (`query`): `requireOrganization`
 - `updateUserRole` (`mutation`): `requireOrganization`

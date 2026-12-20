@@ -1,14 +1,8 @@
-import { ConvexError, v } from "convex/values";
+import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { MANAGE_ROLES } from "./lib/auth";
-import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { orgQuery } from "./lib/orgFunctions";
 
-// Cache TTL: 10 minutes (in ms)
-const DEFAULT_CACHE_TTL = 10 * 60 * 1000;
-const MAX_CACHE_TTL = 60 * 60 * 1000;
-const MAX_CACHE_KEY_LENGTH = 200;
-const MAX_CACHE_RESULT_BYTES = 200_000;
 
 export interface RedistributionSuggestion {
   suggestedMove: number;
@@ -73,90 +67,6 @@ export interface DemandForecastResult {
   generatedAt: number;
   fromCache: boolean;
 }
-
-// Get cached AI result
-export const getCachedResult = orgQuery({
-  args: {
-    organizationId: v.id("organizations"),
-    cacheKey: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const cached = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) =>
-        q.eq("organizationId", args.organizationId).eq("cacheKey", args.cacheKey)
-      )
-      .unique();
-
-    if (!cached) return null;
-
-    // Check expiry
-    if (Date.now() > cached.expiresAt) {
-      return null; // Expired
-    }
-
-    return cached.result;
-  },
-});
-
-// Store AI calculation result in cache
-export const setCachedResult = orgMutation({
-  args: {
-    organizationId: v.id("organizations"),
-    cacheKey: v.string(),
-    result: v.any(),
-    ttlMs: v.optional(v.number()),
-  },
-  roles: MANAGE_ROLES,
-  handler: async (ctx, args) => {
-    if (args.cacheKey.length === 0 || args.cacheKey.length > MAX_CACHE_KEY_LENGTH) {
-      throw new ConvexError("Invalid cache key");
-    }
-    if (JSON.stringify(args.result ?? null).length > MAX_CACHE_RESULT_BYTES) {
-      throw new ConvexError("Cache entry too large");
-    }
-    const requestedTtl = args.ttlMs ?? DEFAULT_CACHE_TTL;
-    const ttl = Number.isFinite(requestedTtl) ? Math.min(Math.max(requestedTtl, 1000), MAX_CACHE_TTL) : DEFAULT_CACHE_TTL;
-
-    // Delete existing cache entry
-    const existing = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) =>
-        q.eq("organizationId", args.organizationId).eq("cacheKey", args.cacheKey)
-      )
-      .unique();
-
-    if (existing) {
-      await ctx.db.delete(existing._id);
-    }
-
-    await ctx.db.insert("aiCache", {
-      organizationId: args.organizationId,
-      cacheKey: args.cacheKey,
-      result: args.result,
-      computedAt: Date.now(),
-      expiresAt: Date.now() + ttl,
-    });
-  },
-});
-
-// Clear cache for organization
-export const clearOrgCache = orgMutation({
-  args: { organizationId: v.id("organizations") },
-  roles: MANAGE_ROLES,
-  handler: async (ctx, args) => {
-    const entries = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) => q.eq("organizationId", args.organizationId))
-      .collect();
-
-    for (const entry of entries) {
-      await ctx.db.delete(entry._id);
-    }
-
-    return entries.length;
-  },
-});
 
 // Clean up expired cache entries (run periodically)
 const CACHE_CLEANUP_BATCH = 500;

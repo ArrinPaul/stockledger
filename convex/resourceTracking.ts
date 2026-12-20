@@ -1,29 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
 import { orgQuery } from "./lib/orgFunctions";
-
-// Track resource usage event (internal; allocations record usage themselves)
-export const trackResourceUsage = internalMutation({
-  args: {
-    resourceId: v.id("resources"),
-    quantityUsed: v.number(),
-    allocationId: v.id("allocations"),
-    itemId: v.id("items"),
-    organizationId: v.id("organizations"),
-  },
-  handler: async (ctx, args) => {
-    await ctx.db.insert("resourceUsageHistory", {
-      resourceId: args.resourceId,
-      quantityUsed: args.quantityUsed,
-      allocationId: args.allocationId,
-      itemId: args.itemId,
-      organizationId: args.organizationId,
-      timestamp: Date.now(),
-    });
-    
-    return true;
-  },
-});
 
 // Get resource usage history for a specific resource
 export const getResourceUsageHistory = orgQuery({
