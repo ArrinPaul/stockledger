@@ -3,6 +3,8 @@
 
 import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import { internal } from "../_generated/api";
+import { isWebhookEvent, wantsEvent } from "./webhookEvents";
 
 export async function logAudit(
   ctx: MutationCtx,
@@ -14,10 +16,38 @@ export async function logAudit(
     organizationId: Id<"organizations">;
     details?: unknown;
   }
-) {
+): Promise<void> {
   // JSON round-trip drops undefined fields, which Convex values cannot hold
   const details = args.details === undefined ? undefined : JSON.parse(JSON.stringify(args.details));
-  await ctx.db.insert("auditLogs", { ...args, details, timestamp: Date.now() });
+  const timestamp = Date.now();
+  const id = await ctx.db.insert("auditLogs", { ...args, details, timestamp });
+  await queueWebhooks(ctx, { id, ...args, details, timestamp });
+}
+
+/** Schedules the delivery of one event, but only when an enabled webhook of the organization asked for it. */
+async function queueWebhooks(
+  ctx: MutationCtx,
+  e: { id: string; action: string; entityType: string; entityId: string; organizationId: Id<"organizations">; details?: unknown; timestamp: number }
+): Promise<void> {
+  if (!isWebhookEvent(e.action)) return;
+  const hooks = await ctx.db
+    .query("webhooks")
+    .withIndex("by_organization", (q) => q.eq("organizationId", e.organizationId))
+    .collect();
+  if (!hooks.some((h) => h.enabled && wantsEvent(h.events, e.action))) return;
+  await ctx.scheduler.runAfter(0, internal.integrations.dispatchWebhookEvent, {
+    organizationId: e.organizationId,
+    event: e.action,
+    payload: JSON.stringify({
+      id: e.id,
+      event: e.action,
+      occurredAt: e.timestamp,
+      organizationId: e.organizationId,
+      entityType: e.entityType,
+      entityId: e.entityId,
+      data: e.details ?? null,
+    }),
+  });
 }
 
 /** Drop cached AI results so the next read recomputes from fresh data. */

@@ -18,6 +18,7 @@ import {
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
 } from "recharts";
 import { useToast } from "../components/Toast";
+import { escapeCsvCell } from "../utils/exportUtils";
 
 type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
 type GroupBy = "item" | "warehouse" | "date";
@@ -32,13 +33,11 @@ const COLORS = [
 ];
 
 function toCSV(headers: string[], rows: string[][]) {
-    const escape = (s: string) => `"${s.replace(/"/g, '""')}"`;
-    const lines = [headers.map(escape).join(","), ...rows.map((r) => r.map(escape).join(","))];
-    return lines.join("\n");
+    return [headers, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
 }
 
 function downloadCSV(filename: string, csv: string) {
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

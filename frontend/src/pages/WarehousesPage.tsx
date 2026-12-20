@@ -6,7 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { exportToExcel } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
@@ -316,16 +316,7 @@ export default function WarehousesPage() {
       new Date(w.createdAt).toLocaleDateString(),
       ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
     ]);
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `warehouses_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("warehouses.warehousesExportedToCsv"), "success");
   }
 

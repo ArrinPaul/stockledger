@@ -959,7 +959,7 @@ export const hi: DeepStrings<Messages> = {
     scopesCommaSeparated: "स्कोप (अल्पविराम से अलग)",
     apiKeyScopes: "API कुंजी स्कोप",
     webhookUrl: "वेबहुक URL",
-    eventsCommaSeparated: "इवेंट (अल्पविराम से अलग)",
+    eventsCommaSeparated: "इवेंट: ALLOCATION_CREATED, SHIP_SALES_ORDER या सभी के लिए *",
     webhookEvents: "वेबहुक इवेंट",
     fieldNameEGLot: "फ़ील्ड का नाम (जैसे लॉट ग्रेड)",
     customFieldName: "कस्टम फ़ील्ड का नाम",

@@ -40,6 +40,7 @@ import type * as lib_errors from "../lib/errors.js";
 import type * as lib_escapeHtml from "../lib/escapeHtml.js";
 import type * as lib_orgData from "../lib/orgData.js";
 import type * as lib_openReferences from "../lib/openReferences.js";
+import type * as lib_webhookEvents from "../lib/webhookEvents.js";
 import type * as lib_orgFunctions from "../lib/orgFunctions.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
 import type * as lib_stockLedger from "../lib/stockLedger.js";
@@ -103,6 +104,7 @@ declare const fullApi: ApiFromModules<{
   "lib/escapeHtml": typeof lib_escapeHtml;
   "lib/orgData": typeof lib_orgData;
   "lib/openReferences": typeof lib_openReferences;
+  "lib/webhookEvents": typeof lib_webhookEvents;
   "lib/orgFunctions": typeof lib_orgFunctions;
   "lib/rateLimit": typeof lib_rateLimit;
   "lib/stockLedger": typeof lib_stockLedger;

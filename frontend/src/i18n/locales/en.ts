@@ -955,7 +955,7 @@ export const en = {
     scopesCommaSeparated: "Scopes (comma-separated)",
     apiKeyScopes: "API key scopes",
     webhookUrl: "Webhook URL",
-    eventsCommaSeparated: "Events (comma-separated)",
+    eventsCommaSeparated: "Events: ALLOCATION_CREATED, SHIP_SALES_ORDER or * for all",
     webhookEvents: "Webhook events",
     fieldNameEGLot: "Field name (e.g. Lot Grade)",
     customFieldName: "Custom field name",
