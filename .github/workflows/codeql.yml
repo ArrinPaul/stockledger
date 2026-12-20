@@ -1,10 +1,9 @@
 name: CodeQL
 
+# Pull requests run this scan inside ci.yml (stage 3, after verify passes). This file keeps the push and weekly runs.
 # Finds common security bugs in the TypeScript code (injection, unsafe regex, XSS sinks).
 on:
   push:
-    branches: [master, main]
-  pull_request:
     branches: [master, main]
   schedule:
     - cron: "17 3 * * 1" # Mondays 03:17 UTC, catches newly published rules
