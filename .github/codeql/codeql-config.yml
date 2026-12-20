@@ -1,0 +1,7 @@
+# Test files hold deliberately hostile samples (catastrophic regexes, script tags) to prove the app refuses them.
+# They never ship, so scanning them only produces alerts about the samples themselves.
+paths-ignore:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/e2e/**"
+  - "**/e2e-demo/**"
