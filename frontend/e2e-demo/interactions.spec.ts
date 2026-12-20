@@ -6,7 +6,9 @@ async function open(page: import("@playwright/test").Page, route: string) {
 }
 
 test.describe("desktop interactions", () => {
-  test.beforeEach((_fixtures, info) => test.skip(info.project.name !== "desktop", "desktop only"));
+  // Playwright requires an object pattern here, even an empty one.
+  // eslint-disable-next-line no-empty-pattern
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "desktop only"));
 
   test("deleting an item can be undone", async ({ page }) => {
     await open(page, "/items");
