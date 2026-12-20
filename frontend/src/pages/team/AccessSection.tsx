@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Shield, Trash2, Lock } from "lucide-react";
+import { Trash2, Lock } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { useData } from "../../contexts/DataContext";
@@ -20,12 +20,6 @@ export default function AccessSection() {
     api.users.listUsers,
     currentOrgId ? { organizationId: currentOrgId } : "skip",
   );
-  const customRoles = useQuery(
-    api.permissions.listCustomRoles,
-    currentOrgId ? { organizationId: currentOrgId } : "skip",
-  );
-  const createCustomRole = useMutation(api.permissions.createCustomRole);
-  const deleteCustomRole = useMutation(api.permissions.deleteCustomRole);
   const warehousePerms = useQuery(
     api.permissions.listWarehousePermissions,
     currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip",
@@ -35,11 +29,6 @@ export default function AccessSection() {
     api.permissions.removeWarehousePermission,
   );
   const { addToast } = useToast();
-  const [crName, setCrName] = useState("");
-  const [crPerms, setCrPerms] = useState(
-    "items:write,allocations:write,reports:read",
-  );
-  const [creatingCr, setCreatingCr] = useState(false);
   const [wpUserId, setWpUserId] = useState("");
   const [wpWarehouseId, setWpWarehouseId] = useState("");
   const [wpCanRead, setWpCanRead] = useState(true);
@@ -49,109 +38,7 @@ export default function AccessSection() {
   return (
     <div className="space-y-5">
       {isAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Custom Roles */}
-          <div className="card overflow-hidden">
-            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Shield
-                  size={14}
-                  style={{ color: "var(--accent)" }}
-                  aria-hidden="true"
-                />
-                <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-                  {t("team.customRoles")}
-                </h2>
-              </div>
-              <span className="text-xs text-[var(--text-muted)]">
-                {customRoles?.length ?? 0} roles
-              </span>
-            </div>
-            <p className="px-5 py-2.5 text-xs text-[var(--text-muted)] border-b border-[var(--border)]">
-              {t("team.customRolesNote")}
-            </p>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!currentOrgId || !crName.trim()) return;
-                const perms = crPerms
-                  .split(",")
-                  .map((p) => p.trim())
-                  .filter(Boolean);
-                setCreatingCr(true);
-                try {
-                  await createCustomRole({
-                    organizationId: currentOrgId,
-                    name: crName.trim(),
-                    permissions: perms,
-                  });
-                  setCrName("");
-                  addToast(t("team.customRoleCreated"), "success");
-                } catch (err) {
-                  addToast(getFriendlyErrorMessage(err), "error");
-                } finally {
-                  setCreatingCr(false);
-                }
-              }}
-              className="p-4 border-b border-[var(--border)] flex flex-wrap items-end gap-2"
-            >
-              <input
-                type="text"
-                required
-                value={crName}
-                onChange={(e) => setCrName(e.target.value)}
-                placeholder={t("team.roleNameEGFloor")}
-                className="input text-xs flex-1 min-w-[130px]"
-                aria-label={t("team.customRoleName")}
-              />
-              <input
-                type="text"
-                value={crPerms}
-                onChange={(e) => setCrPerms(e.target.value)}
-                placeholder={t("team.permissionsCommaSeparated")}
-                className="input text-xs flex-1 min-w-[160px]"
-                aria-label={t("team.customRolePermissions")}
-              />
-              <Button type="submit" variant="secondary" loading={creatingCr}>
-                {t("team.addRole")}
-              </Button>
-            </form>
-            {customRoles && customRoles.length > 0 && (
-              <div className="divide-y divide-[var(--border)]">
-                {customRoles.map((role) => (
-                  <div
-                    key={role._id}
-                    className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)]">
-                        {role.name}
-                      </p>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        {role.permissions.join(", ") || "No permissions"}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        deleteCustomRole({ id: role._id })
-                          .then(() =>
-                            addToast(t("team.customRoleDeleted"), "info"),
-                          )
-                          .catch((err) =>
-                            addToast(getFriendlyErrorMessage(err), "error"),
-                          )
-                      }
-                      className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
-                    >
-                      <Trash2 size={12} /> {t("warehouses.remove")}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
+        <div className="grid grid-cols-1 gap-4">
           {/* Per-Warehouse Permissions */}
           <div className="card overflow-hidden">
             <div className="px-5 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
