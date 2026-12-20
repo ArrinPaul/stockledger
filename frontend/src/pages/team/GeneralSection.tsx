@@ -8,6 +8,7 @@ import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 import { Button } from "../../components/ui";
+import DataCard from "./DataCard";
 import { INDUSTRY_PRESETS } from "../../config/domain";
 import type { IndustryProfile } from "../../types";
 
@@ -162,6 +163,7 @@ export default function GeneralSection() {
           </form>
         )}
       </div>
+      {isAdmin && <DataCard />}
     </div>
   );
 }

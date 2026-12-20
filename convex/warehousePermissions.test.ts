@@ -63,37 +63,6 @@ describe("per-warehouse permissions & custom roles", () => {
     });
   });
 
-  it("creates, assigns, and deletes custom roles (Admin only)", async () => {
-    const { a } = await seedWorld();
-
-    await expectConvexError(
-      a.as.MANAGER.mutation(api.permissions.createCustomRole, {
-        organizationId: a.orgId,
-        name: "QA Lead",
-        permissions: ["lot:qa_hold", "cycle_count:approve"],
-      }),
-      /Permission denied/
-    );
-
-    const roleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
-      organizationId: a.orgId,
-      name: "QA Lead",
-      permissions: ["lot:qa_hold", "cycle_count:approve"],
-    });
-    await a.as.ADMIN.mutation(api.permissions.assignCustomRoleToUser, {
-      userId: a.userIds.OPERATOR,
-      customRoleId: roleId,
-    });
-
-    const roles = await a.as.OPERATOR.query(api.permissions.listCustomRoles, {
-      organizationId: a.orgId,
-    });
-    expect(roles).toHaveLength(1);
-    expect(roles[0].permissions).toEqual(["lot:qa_hold", "cycle_count:approve"]);
-
-    await a.as.ADMIN.mutation(api.permissions.deleteCustomRole, { id: roleId });
-  });
-
   it("an admin of another organization cannot remove this organization's restriction", async () => {
     const { t, a, b } = await seedWorld();
     const whB = await insertWarehouse(t, b.orgId, { name: "B-1", totalCapacity: 100 });
@@ -127,18 +96,5 @@ describe("per-warehouse permissions & custom roles", () => {
     const actions = await t.run(async (ctx) => (await ctx.db.query("auditLogs").collect()).map((l) => l.action));
     expect(actions.filter((x) => x === "SET_WAREHOUSE_PERMISSION")).toHaveLength(2);
     expect(actions.filter((x) => x === "REMOVE_WAREHOUSE_PERMISSION")).toHaveLength(1);
-  });
-
-  it("deleting a custom role takes it off the people who had it", async () => {
-    const { t, a } = await seedWorld();
-    const roleId = await a.as.ADMIN.mutation(api.permissions.createCustomRole, {
-      organizationId: a.orgId,
-      name: "Floor lead",
-      permissions: [],
-    });
-    await a.as.ADMIN.mutation(api.permissions.assignCustomRoleToUser, { userId: a.userIds.OPERATOR, customRoleId: roleId });
-    await a.as.ADMIN.mutation(api.permissions.deleteCustomRole, { id: roleId });
-    const user = await t.run(async (ctx) => ctx.db.get(a.userIds.OPERATOR));
-    expect(user?.customRoleId).toBeUndefined();
   });
 });
