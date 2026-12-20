@@ -68,8 +68,8 @@ export const sendInvite = action({
 export const previewInvite = action({
   args: { token: v.string() },
   handler: async (ctx, args): Promise<{ email: string; role: "ADMIN" | "MANAGER" | "OPERATOR"; organizationName: string }> => {
-    const allowed = await ctx.runMutation(internal.authInternal.consumeRateLimit, { key: "invite-preview", maxAttempts: 120, windowMs: HOUR });
-    if (!allowed) throw new ConvexError("Too many attempts. Please wait a few minutes and try again.");
+    // No rate limit: tokens are 32 random bytes and cannot be guessed, and one limit shared by every
+    // caller would let anyone lock all invitees out by sending junk (same reasoning as verifyEmail).
     const invite = await ctx.runQuery(internal.invitesInternal.getPendingInvite, { tokenHash: await sha256Hex(args.token) });
     if (!invite) throw new ConvexError("This invitation is invalid or has expired.");
     return invite;

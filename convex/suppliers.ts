@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { supplierInUse } from "./lib/openReferences";
 import { logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
@@ -113,6 +114,8 @@ export const deleteSupplier = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("suppliers", args.id, "Supplier");
+    const inUse = await supplierInUse(ctx, doc.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete "${doc.name}": ${inUse}.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_SUPPLIER",

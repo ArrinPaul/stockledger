@@ -92,6 +92,10 @@ docs/            Design, tenancy and extension notes
 
 Every business table has an `organizationId`, and every function checks it through the helpers in `convex/lib/auth.ts`. People join an organization only by invitation. Roles are `ADMIN`, `MANAGER` and `OPERATOR`. More detail: [docs/TENANCY.md](docs/TENANCY.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/EXTENDING.md](docs/EXTENDING.md), [METHODOLOGY.md](METHODOLOGY.md).
 
+## Contributing and checks
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the branch and pull request flow and what each check does.
+
 ## Deploying
 
 Development and production use separate Convex deployments and separate `JWT_PRIVATE_KEY`s.

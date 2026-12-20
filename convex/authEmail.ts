@@ -5,6 +5,7 @@
 
 import { v } from "convex/values";
 import { internalAction } from "./_generated/server";
+import { escapeHtml } from "./lib/escapeHtml";
 
 export const sendAuthEmail = internalAction({
   args: {
@@ -15,7 +16,7 @@ export const sendAuthEmail = internalAction({
     inviterName: v.optional(v.string()),
   },
   handler: async (_ctx, args) => {
-    const subject =
+    const subject: string =
       args.kind === "verify"
         ? "Verify your email address"
         : args.kind === "changeEmail"
@@ -43,12 +44,13 @@ export const sendAuthEmail = internalAction({
     }
 
     const from = process.env.AUTH_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>";
-    const html = `<p>${intro}</p><p><a href="${args.link}">${action}</a></p><p>This link expires soon and works once.</p>`;
+    // Organization and inviter names are typed by users, so everything is escaped before it goes into HTML.
+    const html = `<p>${escapeHtml(intro)}</p><p><a href="${escapeHtml(args.link)}">${escapeHtml(action)}</a></p><p>This link expires soon and works once.</p>`;
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [args.to], subject, html, text: `${intro}\n\n${args.link}` }),
+        body: JSON.stringify({ from, to: [args.to], subject: subject.replace(/\s+/g, " ").trim(), html, text: `${intro}\n\n${args.link}` }),
       });
       if (!res.ok) {
         console.error(`[auth] Resend rejected ${args.kind} email (${res.status}).`);

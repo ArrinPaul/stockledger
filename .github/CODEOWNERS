@@ -1,0 +1,9 @@
+# Every change needs a review from the owner. Auth, tenancy and deploy files are named
+# explicitly so they stay protected if more owners are added to the default line later.
+*                              @ArrinPaul
+/convex/authApi.ts             @ArrinPaul
+/convex/authInternal.ts        @ArrinPaul
+/convex/lib/                   @ArrinPaul
+/convex/http.ts                @ArrinPaul
+/.github/                      @ArrinPaul
+/vercel.json                   @ArrinPaul

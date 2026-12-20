@@ -49,7 +49,7 @@ describe("integrations: API keys & outgoing webhooks", () => {
       a.as.ADMIN.mutation(api.integrations.createWebhook, {
         organizationId: a.orgId,
         url: "http://insecure.example.com/hook",
-        events: ["stock.moved"],
+        events: ["ALLOCATION_CREATED"],
       }),
       /must use HTTPS/
     );
@@ -57,7 +57,7 @@ describe("integrations: API keys & outgoing webhooks", () => {
     const created = await a.as.ADMIN.mutation(api.integrations.createWebhook, {
       organizationId: a.orgId,
       url: "https://hooks.example.com/stockledger",
-      events: ["stock.moved", "order.shipped"],
+      events: ["ALLOCATION_CREATED", "SHIP_SALES_ORDER"],
     });
     expect(created.secret.startsWith("whsec_")).toBe(true);
 

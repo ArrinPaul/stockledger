@@ -1,5 +1,13 @@
-function escapeCsvCell(value: unknown): string {
-  const s = value === undefined || value === null ? "" : String(value);
+/**
+ * One CSV cell, quoted. Text that starts with = + - @ (or a tab or carriage return) is read as a
+ * formula by Excel and Sheets, so a name like =HYPERLINK(...) typed into the app could run when
+ * someone opens the export. Such text gets a leading apostrophe. Real numbers are left alone.
+ */
+export function escapeCsvCell(value: unknown): string {
+  let s = value === undefined || value === null ? "" : String(value);
+  // A number, or text that is only a number (pages pass counts as strings), cannot be a formula.
+  const isNumber = typeof value === "number" ? Number.isFinite(value) : /^[+-]?\d+(\.\d+)?$/.test(s);
+  if (!isNumber && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s.replace(/"/g, '""')}"`;
 }
 

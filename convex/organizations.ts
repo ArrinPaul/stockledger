@@ -3,6 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireOrganization } from "./lib/auth";
 import { logAudit } from "./lib/activity";
 import { industryValidator } from "./lib/domain";
+import { isValidEmail, normalizeEmail } from "./lib/password";
 
 // Organizations are tenants. A user belongs to exactly one (users.organizationId).
 
@@ -83,6 +84,7 @@ export const updateOrganization = mutation({
     if (args.name !== undefined) {
       const name = args.name.trim();
       if (!name) throw new ConvexError("Organization name is required");
+      if (name.length > 100) throw new ConvexError("Organization name must be at most 100 characters");
       updates.name = name;
     }
     if (args.industry !== undefined) {
@@ -122,10 +124,20 @@ export const updateOrganization = mutation({
       updates.timezone = tz;
     }
     if (args.notificationEmail !== undefined) {
-      updates.notificationEmail = args.notificationEmail.trim() || undefined;
+      const email = normalizeEmail(args.notificationEmail);
+      if (email && !isValidEmail(email)) throw new ConvexError("Enter a valid notification email address");
+      updates.notificationEmail = email || undefined;
     }
     if (args.emailNotificationsEnabled !== undefined) {
       updates.emailNotificationsEnabled = args.emailNotificationsEnabled;
+    }
+    if (updates.capacityWarningPct !== undefined || updates.capacityCriticalPct !== undefined) {
+      const current = await ctx.db.get(args.id);
+      const warning = updates.capacityWarningPct ?? current?.capacityWarningPct;
+      const critical = updates.capacityCriticalPct ?? current?.capacityCriticalPct;
+      if (warning !== undefined && critical !== undefined && warning >= critical) {
+        throw new ConvexError("The warning threshold must be lower than the critical threshold");
+      }
     }
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {

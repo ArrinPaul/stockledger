@@ -33,7 +33,8 @@ export default defineSchema({
     revokedAt: v.optional(v.number()),
   })
     .index("by_token_hash", ["refreshTokenHash"])
-    .index("by_user", ["userId"]),
+    .index("by_user", ["userId"])
+    .index("by_expires", ["expiresAt"]),
 
   // Email invitations into an organization. Only a SHA-256 hash of the emailed token is stored.
   orgInvites: defineTable({
@@ -58,12 +59,16 @@ export default defineSchema({
     tokenHash: v.string(),
     // CHANGE_EMAIL only: the address the account moves to once the link is opened.
     newEmail: v.optional(v.string()),
+    // VERIFY_EMAIL only: password hash chosen by whoever requested this link. Applied when the link
+    // is opened, so the person who controls the mailbox decides the password of an unverified account.
+    passwordHash: v.optional(v.string()),
     createdAt: v.number(),
     expiresAt: v.number(),
     usedAt: v.optional(v.number()),
   })
     .index("by_token_hash", ["tokenHash"])
-    .index("by_user_type", ["userId", "type"]),
+    .index("by_user_type", ["userId", "type"])
+    .index("by_expires", ["expiresAt"]),
 
   // Organizations table
   organizations: defineTable({
@@ -243,6 +248,19 @@ export default defineSchema({
     ),
     createdBy: v.id("users"),
     receivedBy: v.optional(v.id("users")),
+    // What was taken out of the source allocations (lot, batch, expiry, bin), so the stock keeps
+    // its identity when received or when the transfer is cancelled. Missing on older transfers.
+    slices: v.optional(
+      v.array(
+        v.object({
+          lotId: v.optional(v.id("lots")),
+          batchNumber: v.optional(v.string()),
+          expiresAt: v.optional(v.number()),
+          binId: v.optional(v.id("storageBins")),
+          quantity: v.number(),
+        })
+      )
+    ),
     createdAt: v.number(),
     completedAt: v.optional(v.number()),
   })
@@ -271,6 +289,9 @@ export default defineSchema({
     itemId: v.optional(v.id("items")),
     organizationId: v.id("organizations"),
     timestamp: v.number(),
+    // Allocation size when this row was written. Lets a later partial transfer or shipment
+    // return only the matching share of supplies on deallocation. Missing on older rows.
+    forQuantity: v.optional(v.number()),
   })
     .index("by_resource", ["resourceId"])
     .index("by_organization", ["organizationId"])
@@ -379,7 +400,8 @@ export default defineSchema({
     windowStart: v.number(),
     windowEnd: v.number(),
   })
-    .index("by_key", ["key"]),
+    .index("by_key", ["key"])
+    .index("by_window_end", ["windowEnd"]),
 
   // Stock movement ledger (source of truth for inventory deltas)
   stockMovements: defineTable({
@@ -554,7 +576,8 @@ export default defineSchema({
     shippedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_status", ["organizationId", "status"]),
+    .index("by_status", ["organizationId", "status"])
+    .index("by_org_number", ["organizationId", "orderNumber"]),
 
   salesOrderLines: defineTable({
     organizationId: v.id("organizations"),
@@ -634,6 +657,8 @@ export default defineSchema({
     customFields: v.optional(
       v.record(v.string(), v.union(v.string(), v.number(), v.boolean(), v.array(v.string())))
     ),
+    // Supplies taken when the order started, so a cancel returns exactly these amounts.
+    consumed: v.optional(v.array(v.object({ resourceId: v.id("resources"), quantity: v.number() }))),
     createdBy: v.id("users"),
     completedBy: v.optional(v.id("users")),
     createdAt: v.number(),
@@ -641,7 +666,8 @@ export default defineSchema({
     completedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_status", ["organizationId", "status"]),
+    .index("by_status", ["organizationId", "status"])
+    .index("by_org_number", ["organizationId", "orderNumber"]),
 
   // Public API keys (SHA-256 hashed; raw key shown once on creation)
   apiKeys: defineTable({
@@ -651,6 +677,8 @@ export default defineSchema({
     keyHash: v.string(),
     scopes: v.array(v.string()),
     revokedAt: v.optional(v.number()),
+    // Keys made before expiry existed have none and keep working until revoked.
+    expiresAt: v.optional(v.number()),
     createdBy: v.id("users"),
     createdAt: v.number(),
   })
