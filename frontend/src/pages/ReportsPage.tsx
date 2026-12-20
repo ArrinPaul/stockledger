@@ -310,6 +310,12 @@ export default function ReportsPage() {
                 </div>
             )}
 
+            {[dashboardSummary, warehouseReport, allocationReport, resourceReport, itemReport, valuationReport].some((r) => r?.truncated) && (
+                <div role="status" className="rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+                    {t("reports.partial")}
+                </div>
+            )}
+
             {/* DASHBOARD TAB */}
             {tab === "dashboard" && dashboardSummary && (
                 <>
