@@ -288,12 +288,6 @@ export const scanAlerts = orgMutation({
   },
 });
 
-// Same check, callable from crons / other server functions
-export const checkAndGenerateAlerts = internalMutation({
-  args: { organizationId: v.id("organizations") },
-  handler: async (ctx, args) => scan(ctx, args.organizationId),
-});
-
 // Five organizations per run, then the job schedules itself for the next five (see reconcileWarehouseCapacity).
 const EXPIRY_SCAN_ORGS = 5;
 

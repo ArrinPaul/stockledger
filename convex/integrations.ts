@@ -300,10 +300,13 @@ export const dispatchWebhookEvent = internalAction({
         false,
         ["sign"]
       );
+      // The signature covers the time as well as the body ("<seconds>.<body>"), so a receiver can refuse a
+      // call that is older than a few minutes and a captured call cannot be replayed later.
+      const timestamp = String(Math.floor(Date.now() / 1000));
       const sigBytes = await crypto.subtle.sign(
         "HMAC",
         key,
-        new TextEncoder().encode(args.payload)
+        new TextEncoder().encode(`${timestamp}.${args.payload}`)
       );
       const sigHex = Array.from(new Uint8Array(sigBytes))
         .map((b) => b.toString(16).padStart(2, "0"))
@@ -314,6 +317,7 @@ export const dispatchWebhookEvent = internalAction({
         headers: {
           "Content-Type": "application/json",
           "X-StockLedger-Event": args.event,
+          "X-StockLedger-Timestamp": timestamp,
           "X-StockLedger-Signature": `sha256=${sigHex}`,
         },
         body: args.payload,

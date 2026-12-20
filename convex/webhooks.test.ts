@@ -71,7 +71,11 @@ describe("webhooks", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string; headers: Record<string, string> }];
     expect(url).toBe(URL_A);
     expect(init.headers["X-StockLedger-Event"]).toBe("CREATE_ITEM");
-    expect(init.headers["X-StockLedger-Signature"]).toBe(`sha256=${await hmacHex(secret, init.body)}`);
+    const ts = init.headers["X-StockLedger-Timestamp"];
+    expect(Math.abs(Number(ts) - Date.now() / 1000)).toBeLessThan(5);
+    // the signature covers "<timestamp>.<body>", so an old captured call cannot be replayed with a new timestamp
+    expect(init.headers["X-StockLedger-Signature"]).toBe(`sha256=${await hmacHex(secret, `${ts}.${init.body}`)}`);
+    expect(init.headers["X-StockLedger-Signature"]).not.toBe(`sha256=${await hmacHex(secret, init.body)}`);
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ event: "CREATE_ITEM", organizationId: a.orgId, entityType: "item", entityId: itemId });
     expect(body.id).toBeTruthy();

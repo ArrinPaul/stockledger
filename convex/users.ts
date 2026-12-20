@@ -11,16 +11,6 @@ const roleValidator = v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.litera
 // pull or pre-register other people's accounts into their tenant. Users are
 // provisioned only by the sign-up flow in convex/authApi.ts.
 
-// Get user by ID (same organization only)
-export const getUser = orgQuery({
-  args: { id: v.id("users") },
-  handler: async (ctx, args) => {
-    const user = await ctx.db.get(args.id);
-    if (!user || user.organizationId !== ctx.orgId) return null;
-    return toPublicUser(user);
-  },
-});
-
 // List users in an organization (members only)
 export const listUsers = orgQuery({
   args: { organizationId: v.id("organizations") },
