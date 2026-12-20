@@ -10,7 +10,7 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { usePagination } from "../hooks/usePagination";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { exportToExcel } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
 import { usePageShortcut } from "../hooks/useAccessibility";
@@ -142,16 +142,7 @@ export default function AllocationsPage() {
       a.createdByName ?? a.createdBy,
       new Date(a.createdAt).toLocaleDateString()
     ]);
-    const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `allocations_${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    exportToCsv(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("allocations.allocationsExportedToCsv"), "success");
   }
 

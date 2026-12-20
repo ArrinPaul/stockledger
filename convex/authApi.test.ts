@@ -219,9 +219,31 @@ describe("sign-in", () => {
   it("rate limits sign-in attempts per email", async () => {
     const t = newTest();
     for (let i = 0; i < 20; i++) {
-      await expectConvexError(t.action(api.authApi.signIn, { email: "ghost@x.test", password: PASSWORD }), /Invalid email or password/);
+      await expectConvexError(t.action(api.authApi.signIn, { email: "ghost@x.test", password: PASSWORD }), /Invalid email or password|Too many failed/);
     }
     await expectConvexError(t.action(api.authApi.signIn, { email: "ghost@x.test", password: PASSWORD }), /Too many attempts/);
+  });
+
+  it("replies the same way for an unknown email as for a real account, through the lock and the rate limit", async () => {
+    const t = newTest();
+    await signUpAndVerify(t);
+    const replies = async (email: string) => {
+      const out: string[] = [];
+      for (let i = 0; i < 22; i++) {
+        try {
+          await t.action(api.authApi.signIn, { email, password: "Wrong-pass-1" });
+          out.push("signed in?!");
+        } catch (err) {
+          out.push(String((err as { data?: unknown }).data));
+        }
+      }
+      return out;
+    };
+    const real = await replies("nina@farm.test");
+    const ghost = await replies("ghost@x.test");
+    expect(ghost).toEqual(real);
+    // and it really does lock: sanity check that the sequence is not all one message
+    expect(new Set(real).size).toBe(3);
   });
 
   it("junk tokens cannot block a real reset or verification for everyone else", async () => {

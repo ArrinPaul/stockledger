@@ -4,6 +4,7 @@ import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { publicJwks } from "./lib/jwt";
+import { clientAddress } from "./lib/rateLimit";
 
 const http = httpRouter();
 
@@ -37,7 +38,9 @@ async function authenticateApiRequest(
   if (!token) return null;
   const key = await ctx.runQuery(internal.integrations.verifyApiKey, { rawKey: token });
   if (!key) return null;
-  if (!key.scopes.includes(requiredScope) && !key.scopes.includes("*")) return null;
+  // "movements:read" is what the dashboard offers for movement access, so it counts as "stock:read".
+  const accepted = requiredScope === "stock:read" ? ["stock:read", "movements:read"] : [requiredScope];
+  if (!accepted.some((s) => key.scopes.includes(s)) && !key.scopes.includes("*")) return null;
   return key;
 }
 
@@ -52,10 +55,14 @@ http.route({
         headers: { "Content-Type": "application/json" },
       });
     }
-    const items = await ctx.runQuery(internal.integrations.listItemsForApi, {
+    const params = new URL(request.url).searchParams;
+    const limit = Number(params.get("limit") ?? "100");
+    const { items, nextCursor } = await ctx.runQuery(internal.integrations.listItemsForApi, {
       organizationId: auth.organizationId,
+      cursor: params.get("cursor") ?? undefined,
+      limit: Number.isFinite(limit) ? limit : 100,
     });
-    return new Response(JSON.stringify({ items }), {
+    return new Response(JSON.stringify({ items, nextCursor }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -115,7 +122,7 @@ http.route({
     // Honeypot: real visitors never fill the hidden "website" field. Pretend success.
     if (typeof body.website === "string" && body.website.trim() !== "") return reply(200, { ok: true });
     const text = (x: unknown) => (typeof x === "string" ? x : "");
-    const caller = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+    const caller = clientAddress(request.headers.get("x-forwarded-for"));
     try {
       await ctx.runMutation(internal.contact.submit, {
         name: text(body.name),
@@ -171,7 +178,7 @@ http.route({
       return reply(400, { error: "Invalid request." });
     }
     const text = (x: unknown) => (typeof x === "string" ? x : "");
-    const caller = (request.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim() || "unknown";
+    const caller = clientAddress(request.headers.get("x-forwarded-for"));
     try {
       await ctx.runMutation(internal.errorReports.record, {
         message: text(body.message),

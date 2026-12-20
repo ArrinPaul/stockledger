@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { requireUser } from "./lib/auth";
 import { DEFAULT_RATE_LIMIT, RATE_LIMITS, rateLimitKey } from "./lib/rateLimit";
 
@@ -35,16 +36,13 @@ export const getRateLimitStatus = query({
 
 // Delete expired rate limit entries (run by the cron in crons.ts)
 export const cleanupExpiredRateLimits = internalMutation({
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<number> => {
     const cutoff = Date.now() - 60000; // 1 min grace period after the window ends
-    const batch = await ctx.db.query("rateLimits").take(500);
-    let deleted = 0;
-    for (const entry of batch) {
-      if (entry.windowEnd < cutoff) {
-        await ctx.db.delete(entry._id);
-        deleted++;
-      }
-    }
-    return deleted;
+    // Only expired rows are read (by end time). A full batch means more may be waiting, so run again
+    // at once: a flood of one-off keys (for example sign-ups for many emails) can no longer outgrow the cleanup.
+    const batch = await ctx.db.query("rateLimits").withIndex("by_window_end", (q) => q.lt("windowEnd", cutoff)).take(500);
+    for (const entry of batch) await ctx.db.delete(entry._id);
+    if (batch.length === 500) await ctx.scheduler.runAfter(0, internal.rateLimiting.cleanupExpiredRateLimits, {});
+    return batch.length;
   },
 });
