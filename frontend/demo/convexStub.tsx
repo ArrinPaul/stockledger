@@ -5,11 +5,14 @@ import { byFunction } from "./fixtures";
 
 const EMPTY = new URLSearchParams(window.location.search).has("empty");
 // ?modules=lots,webhooks shows an organization where only those optional modules are switched on (?modules= for none).
+// ?brand=C8442B shows an organization with that brand colour.
+const BRAND = new URLSearchParams(window.location.search).get("brand");
 const MODULES = new URLSearchParams(window.location.search).get("modules");
 
 export function useQuery(ref: unknown, args?: unknown): unknown {
   if (args === "skip") return undefined;
   const name = getFunctionName(ref as never);
+  if (name === "branding:getBranding") return { brandColor: BRAND ? `#${BRAND.replace("#", "")}` : null, defaultTheme: null, logoUrl: null };
   if (name in byFunction) {
     let value = byFunction[name];
     if (MODULES !== null && name === "organizations:listOrganizations" && Array.isArray(value)) {

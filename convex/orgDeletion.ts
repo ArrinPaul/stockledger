@@ -53,6 +53,8 @@ export const deleteBatch = internalMutation({
       await ctx.db.delete(u._id);
     }
     if (users.length >= budget) return false;
+    const org = await ctx.db.get(args.organizationId);
+    if (org?.logoStorageId) await ctx.storage.delete(org.logoStorageId);
     await ctx.db.delete(args.organizationId);
     return true;
   },
