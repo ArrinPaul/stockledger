@@ -13,7 +13,8 @@ export type DashboardWidgetType =
   | "open_orders"
   | "activity_feed"
   | "ai_recommendations"
-  | "saved_report";
+  | "saved_report"
+  | "setup_hub";
 
 export interface DashboardWidgetInstance {
   id: string;
@@ -154,6 +155,15 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
     defaultW: 2,
     defaultH: 2,
     requiredRoles: MANAGE,
+    category: "Overview",
+  },
+  {
+    type: "setup_hub",
+    title: "Quick setup",
+    description: "One-click shortcuts to templates, modules, branding and team (Admins)",
+    defaultW: 2,
+    defaultH: 1,
+    requiredRoles: ["ADMIN"],
     category: "Overview",
   },
 ];

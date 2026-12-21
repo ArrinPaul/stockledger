@@ -5,6 +5,7 @@ import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
   BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
   SlidersHorizontal, GripVertical, Trash2, RotateCcw, Save, Columns2, Undo2, Redo2, Pencil,
+  LayoutTemplate, Blocks, Palette, Users, FileUp,
 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { useTranslation } from "react-i18next";
@@ -68,6 +69,14 @@ function parseScopeKey(key: EditScopeKey): { scope: "org" | "role" | "user"; sco
   if (key === "user") return { scope: "user" };
   return { scope: "role", scopeId: key.split(":")[1] };
 }
+
+const SETUP_TILES = [
+  { key: "templates", to: "/settings?tab=templates", icon: LayoutTemplate },
+  { key: "modules", to: "/settings?tab=modules", icon: Blocks },
+  { key: "branding", to: "/settings?tab=branding", icon: Palette },
+  { key: "team", to: "/team", icon: Users },
+  { key: "importData", to: "/items", icon: FileUp },
+] as const;
 
 export default function DashboardPage() {
   const { warehouses, items, resources, allocations, suggestions, isLoading } = useData();
@@ -457,6 +466,29 @@ export default function DashboardPage() {
           </div>
         );
 
+      case "setup_hub":
+        return (
+          <Card className="p-4 space-y-3">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t("dashboard.setupHub.title")}</h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">{t("dashboard.setupHub.subtitle")}</p>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+              {SETUP_TILES.map((tile) => (
+                <button
+                  key={tile.key}
+                  type="button"
+                  onClick={() => navigate(tile.to)}
+                  className="group flex flex-col items-start gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+                >
+                  <tile.icon size={16} className="text-[var(--accent-text)]" aria-hidden="true" />
+                  <span className="text-sm font-medium text-[var(--text-primary)]">{t(`dashboard.setupHub.${tile.key}`)}</span>
+                  <span className="text-xs text-[var(--text-muted)]">{t(`dashboard.setupHub.${tile.key}Hint`)}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        );
       case "quick_actions":
         return (
           <Card className="p-4 flex flex-wrap items-center justify-between gap-3">

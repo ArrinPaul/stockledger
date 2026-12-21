@@ -10,6 +10,30 @@ test.describe("desktop interactions", () => {
   // eslint-disable-next-line no-empty-pattern
   test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "desktop only"));
 
+  test("dashboard builder: drag reorders, undo restores, Quick setup can be added", async ({ page }) => {
+    await open(page, "/");
+    await page.getByRole("button", { name: "Customize" }).click();
+    const order = () => page.$$eval("[data-widget-id]", (els) => els.map((e) => e.getAttribute("data-widget-id")));
+    const before = await order();
+
+    const grips = page.locator('[aria-label^="Drag to reorder"]');
+    await grips.nth(1).scrollIntoViewIfNeeded();
+    const from = (await grips.nth(1).boundingBox())!;
+    const to = (await grips.nth(2).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 20, to.y + 60, { steps: 15 });
+    await page.mouse.up();
+    expect(await order()).not.toEqual(before);
+
+    await page.keyboard.press("Control+z");
+    expect(await order()).toEqual(before);
+
+    await page.getByRole("button", { name: "Add widget" }).click();
+    await page.locator('button[aria-label="Add Quick setup"]').click();
+    await expect(page.getByText("Shape the workspace to fit how you work")).toBeVisible();
+  });
+
   test("deleting an item can be undone", async ({ page }) => {
     await open(page, "/items");
     const rows = page.locator("tbody tr");
