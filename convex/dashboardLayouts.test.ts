@@ -139,3 +139,20 @@ describe("dashboardLayouts & savedViews", () => {
     await expectConvexError(b.as.ADMIN.mutation(api.savedViews.deleteSavedView, { id: privateId }));
   });
 });
+
+describe("widget settings", () => {
+  const base = { id: "w1", type: "kpi_strip", x: 0, y: 0, w: 2, h: 1 };
+  const save = (a: Awaited<ReturnType<typeof seedWorld>>["a"], config: unknown) =>
+    a.as.ADMIN.mutation(api.dashboardLayouts.saveDashboardLayout, {
+      organizationId: a.orgId, scope: "org", widgets: [{ ...base, config }],
+    });
+
+  it("keeps a short custom title and rejects oversized or malformed settings", async () => {
+    const { a } = await seedWorld();
+    await expect(save(a, { title: "Cold rooms" })).resolves.toBeDefined();
+    await expectConvexError(save(a, { title: "x".repeat(61) }), /at most 60/);
+    await expectConvexError(save(a, { title: 5 }), /at most 60/);
+    await expectConvexError(save(a, { note: "y".repeat(2100) }), /too large/);
+    await expectConvexError(save(a, ["nope"]), /must be an object/);
+  });
+});
