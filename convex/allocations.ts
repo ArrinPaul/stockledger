@@ -3,7 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange, assertBinCapacity } from "./lib/stockLedger";
 import { allocatedQuantityForItem } from "./items";
 
@@ -190,7 +190,6 @@ export const allocateItemToWarehouse = orgMutation({
     });
     await checkWarehouseAlert(ctx, args.warehouseId);
     for (const { resource } of requirements) await checkResourceAlert(ctx, resource._id);
-    await invalidateAiCache(ctx, args.organizationId);
 
     return allocationId;
   },
@@ -291,7 +290,6 @@ export const deallocate = orgMutation({
         resourcesRestored: restored,
       },
     });
-    await invalidateAiCache(ctx, allocation.organizationId);
     return args.id;
   },
 });

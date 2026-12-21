@@ -52,15 +52,6 @@ async function queueWebhooks(
   });
 }
 
-/** Drop cached AI results so the next read recomputes from fresh data. */
-export async function invalidateAiCache(ctx: MutationCtx, organizationId: Id<"organizations">) {
-  const entries = await ctx.db
-    .query("aiCache")
-    .withIndex("by_org_key", (q) => q.eq("organizationId", organizationId))
-    .collect();
-  for (const e of entries) await ctx.db.delete(e._id);
-}
-
 const HOUR = 3600_000;
 
 async function hasRecentAlert(

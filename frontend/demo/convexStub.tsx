@@ -12,6 +12,11 @@ const MODULES = new URLSearchParams(window.location.search).get("modules");
 // ?onboarding=1 shows a brand-new workspace that has not finished first-run setup. Finishing it (and module
 // switches made on the way) are kept in this small store so the screens react like the real app.
 const state = { onboarded: !new URLSearchParams(window.location.search).has("onboarding"), modules: undefined as string[] | undefined, version: 0 };
+type DemoAnnouncement = { _id: string; title: string; body: string; severity: "info" | "important"; audience: "ALL" | "MANAGERS"; createdAt: number; expiresAt: number | null; read: boolean };
+// ?announce=0 starts with none posted
+const announcements: DemoAnnouncement[] = new URLSearchParams(window.location.search).get("announce") === "0" ? [] : [
+  { _id: "an1", title: "Stocktake on Friday", body: "Bay B closes at noon so the count can finish before the evening dispatch.", severity: "important", audience: "ALL", createdAt: Date.now() - 3_600_000, expiresAt: null, read: false },
+];
 const listeners = new Set<() => void>();
 const bump = () => { state.version++; listeners.forEach((l) => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
@@ -20,6 +25,8 @@ export function useQuery(ref: unknown, args?: unknown): unknown {
   useSyncExternalStore(subscribe, () => state.version);
   if (args === "skip") return undefined;
   const name = getFunctionName(ref as never);
+  if (name === "announcements:listForMe") return announcements;
+  if (name === "announcements:listAll") return announcements.map((a) => ({ ...a, expired: false }));
   if (name === "templates:getTemplateState") return null; // no template applied yet
   if (name === "branding:getBranding") return { brandColor: BRAND ? `#${BRAND.replace("#", "")}` : null, defaultTheme: null, logoUrl: null };
   if (name in byFunction) {
@@ -35,9 +42,15 @@ export function useQuery(ref: unknown, args?: unknown): unknown {
   return [];
 }
 export function useMutation(ref?: unknown) {
-  return async (args?: { modules?: string[] }) => {
+  return async (args?: { modules?: string[]; id?: string; title?: string; body?: string; severity?: "info" | "important"; audience?: "ALL" | "MANAGERS" }) => {
     const name = ref ? getFunctionName(ref as never) : "";
     if (name === "onboarding:completeOnboarding") { state.onboarded = true; bump(); }
+    if (name === "announcements:create" && args?.title) {
+      announcements.unshift({ _id: `an${Date.now()}`, title: args.title, body: args.body ?? "", severity: args.severity ?? "info", audience: args.audience ?? "ALL", createdAt: Date.now(), expiresAt: null, read: false });
+      bump();
+    }
+    if (name === "announcements:markRead") { for (const a of announcements) if (!args?.id || a._id === args.id) a.read = true; bump(); }
+    if (name === "announcements:remove") { const i = announcements.findIndex((a) => a._id === args?.id); if (i >= 0) announcements.splice(i, 1); bump(); }
     if (name === "modules:setEnabledModules" && args?.modules) { state.modules = args.modules; bump(); }
     return null;
   };

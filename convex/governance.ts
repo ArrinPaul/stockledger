@@ -52,7 +52,7 @@ export const restoreItem = orgMutation({
  * Tables that hold secrets or only derived data: API key hashes, webhook signing secrets, invite token
  * hashes and the AI cache. Everything else in ORG_TABLES is exported.
  */
-const NOT_EXPORTED = new Set<string>(["apiKeys", "webhooks", "orgInvites", "aiCache"]);
+const NOT_EXPORTED = new Set<string>(["apiKeys", "webhooks", "orgInvites"]);
 export const EXPORT_TABLES = ORG_TABLES.filter((t) => !NOT_EXPORTED.has(t));
 
 /**

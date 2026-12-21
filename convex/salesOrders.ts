@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
-import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
 import { consumeAllocations } from "./lib/allocationStock";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
@@ -410,7 +410,6 @@ export const shipSalesOrder = orgMutation({
     for (const whId of touchedWarehouses) {
       await checkWarehouseAlert(ctx, whId);
     }
-    await invalidateAiCache(ctx, order.organizationId);
     await logAudit(ctx, {
       action: "SHIP_SALES_ORDER",
       entityType: "salesOrder",

@@ -3,7 +3,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { resourceInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
 import { resourceTypeValidator as typeValidator } from "./lib/domain";
 
@@ -88,7 +88,6 @@ export const createResource = orgMutation({
       details: { name, type: args.type, stockQuantity: args.stockQuantity },
     });
     await checkResourceAlert(ctx, resourceId);
-    await invalidateAiCache(ctx, args.organizationId);
     return resourceId;
   },
 });
@@ -190,7 +189,6 @@ export const updateResource = orgMutation({
       details: { ...updates, updatedAt: undefined, previousStock: resource.stockQuantity },
     });
     await checkResourceAlert(ctx, args.id);
-    await invalidateAiCache(ctx, resource.organizationId);
     return args.id;
   },
 });
@@ -221,7 +219,6 @@ export const adjustStock = orgMutation({
       details: { delta: args.delta, from: resource.stockQuantity, to: newStock },
     });
     await checkResourceAlert(ctx, args.id);
-    await invalidateAiCache(ctx, resource.organizationId);
     return args.id;
   },
 });
@@ -248,7 +245,6 @@ export const deleteResource = orgMutation({
       action: "DELETE_RESOURCE", entityType: "resource", entityId: args.id,
       performedBy: ctx.user._id, organizationId: resource.organizationId, details: { name: resource.name },
     });
-    await invalidateAiCache(ctx, resource.organizationId);
     return args.id;
   },
 });
@@ -331,7 +327,6 @@ export const linkResourceToItem = orgMutation({
       organizationId: item.organizationId,
       details: { item: item.name, resource: resource.name, requiredQuantity: args.requiredQuantity },
     });
-    await invalidateAiCache(ctx, item.organizationId);
     return linkId!;
   },
 });
@@ -361,7 +356,6 @@ export const unlinkResourceFromItem = orgMutation({
         organizationId: item.organizationId,
         details: { item: item.name, resource: resource?.name },
       });
-      await invalidateAiCache(ctx, item.organizationId);
     }
     return args.itemId;
   },

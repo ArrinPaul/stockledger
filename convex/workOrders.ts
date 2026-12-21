@@ -4,7 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
-import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
@@ -190,7 +190,6 @@ export const startWorkOrder = orgMutation({
       now,
     });
     await ctx.db.patch(wo._id, { status: "IN_PROGRESS", consumed, updatedAt: now });
-    await invalidateAiCache(ctx, wo.organizationId);
     await logAudit(ctx, {
       action: "START_WORK_ORDER",
       entityType: "workOrder",
@@ -276,7 +275,6 @@ export const completeWorkOrder = orgMutation({
       completedAt: now,
       updatedAt: now,
     });
-    await invalidateAiCache(ctx, wo.organizationId);
     await logAudit(ctx, {
       action: "COMPLETE_WORK_ORDER",
       entityType: "workOrder",
@@ -324,7 +322,6 @@ export const cancelWorkOrder = orgMutation({
       }
     }
     await ctx.db.patch(wo._id, { status: "CANCELLED", updatedAt: now });
-    await invalidateAiCache(ctx, wo.organizationId);
     await logAudit(ctx, {
       action: "CANCEL_WORK_ORDER",
       entityType: "workOrder",

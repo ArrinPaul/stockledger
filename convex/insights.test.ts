@@ -46,10 +46,10 @@ function noBadNumbers(value: unknown): void {
   walk(value);
 }
 
-describe("aiCache.getCachedWarehouseOptimization", () => {
+describe("insights.getWarehouseOptimization", () => {
   it("returns page fields for an org with data", async () => {
     const { a } = await populated();
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedWarehouseOptimization, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getWarehouseOptimization, { organizationId: a.orgId });
     expect(r.summary).toEqual({ avgUtilization: 51.7, overloadedCount: 1, underutilizedCount: 1, totalRemainingCapacity: 1450 });
     expect(r.warehouses).toHaveLength(3);
     expect(r.warehouses.find((x) => x.name === "Full")?.utilization).toBe(95);
@@ -63,7 +63,7 @@ describe("aiCache.getCachedWarehouseOptimization", () => {
   it("handles an empty org", async () => {
     const { a, b } = await seedWorld();
     void b;
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedWarehouseOptimization, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getWarehouseOptimization, { organizationId: a.orgId });
     expect(r.summary).toEqual({ avgUtilization: 0, overloadedCount: 0, underutilizedCount: 0, totalRemainingCapacity: 0 });
     expect(r.warehouses).toEqual([]);
     expect(r.redistributionSuggestions).toEqual([]);
@@ -74,21 +74,21 @@ describe("aiCache.getCachedWarehouseOptimization", () => {
   it("survives a zero-capacity warehouse", async () => {
     const { t, a } = await seedWorld();
     await insertWarehouse(t, a.orgId, { name: "Zero", totalCapacity: 0, usedCapacity: 0 });
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedWarehouseOptimization, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getWarehouseOptimization, { organizationId: a.orgId });
     expect(r.warehouses).toEqual([{ name: "Zero", utilization: 0 }]);
     noBadNumbers(r);
   });
 
   it("rejects an org B user for org A", async () => {
     const { a, b } = await seedWorld();
-    await expectConvexError(b.as.ADMIN.query(api.aiCache.getCachedWarehouseOptimization, { organizationId: a.orgId }));
+    await expectConvexError(b.as.ADMIN.query(api.insights.getWarehouseOptimization, { organizationId: a.orgId }));
   });
 });
 
-describe("aiCache.getCachedResourceForecast", () => {
+describe("insights.getResourceForecast", () => {
   it("adds resources[] derived from forecasts", async () => {
     const { a } = await populated();
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedResourceForecast, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getResourceForecast, { organizationId: a.orgId });
     expect(r.resources).toHaveLength(1);
     const res = r.resources[0];
     expect(res.name).toBe("Urea");
@@ -102,21 +102,21 @@ describe("aiCache.getCachedResourceForecast", () => {
 
   it("empty org gives empty resources", async () => {
     const { a } = await seedWorld();
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedResourceForecast, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getResourceForecast, { organizationId: a.orgId });
     expect(r.resources).toEqual([]);
     noBadNumbers(r);
   });
 
   it("rejects an org B user for org A", async () => {
     const { a, b } = await seedWorld();
-    await expectConvexError(b.as.ADMIN.query(api.aiCache.getCachedResourceForecast, { organizationId: a.orgId }));
+    await expectConvexError(b.as.ADMIN.query(api.insights.getResourceForecast, { organizationId: a.orgId }));
   });
 });
 
-describe("aiCache.getCachedDemandForecast", () => {
+describe("insights.getDemandForecast", () => {
   it("adds summary and items[]", async () => {
     const { a } = await populated();
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
     expect(r.items).toHaveLength(2);
     const wheat = r.items.find((c) => c.name === "Wheat");
     expect(wheat?.currentQuantity).toBe(700);
@@ -134,7 +134,7 @@ describe("aiCache.getCachedDemandForecast", () => {
 
   it("empty org", async () => {
     const { a } = await seedWorld();
-    const r = await a.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId });
+    const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
     expect(r.items).toEqual([]);
     expect(r.summary).toEqual({ totalCurrentQuantity: 0, avgGrowthRate: 0, highDemandItems: 0 });
     noBadNumbers(r);
@@ -142,7 +142,7 @@ describe("aiCache.getCachedDemandForecast", () => {
 
   it("rejects an org B user for org A", async () => {
     const { a, b } = await seedWorld();
-    await expectConvexError(b.as.ADMIN.query(api.aiCache.getCachedDemandForecast, { organizationId: a.orgId }));
+    await expectConvexError(b.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId }));
   });
 
   it("computes deterministic safetyStock and reorderPoint using supplier leadTimeDays", async () => {
@@ -177,7 +177,7 @@ describe("aiCache.getCachedDemandForecast", () => {
       organizationId: a.orgId,
     });
 
-    const forecast = await a.as.OPERATOR.query(api.aiCache.getCachedResourceForecast, {
+    const forecast = await a.as.OPERATOR.query(api.insights.getResourceForecast, {
       organizationId: a.orgId,
     });
     expect(forecast.forecasts).toHaveLength(1);
@@ -186,5 +186,31 @@ describe("aiCache.getCachedDemandForecast", () => {
     expect(Number(forecast.forecasts[0].reorderPoint)).toBeGreaterThanOrEqual(
       Number(forecast.forecasts[0].safetyStock)
     );
+  });
+});
+
+describe("demand forecast honesty", () => {
+  it("two allocations made today do not look like a huge daily rate", async () => {
+    const { t, a } = await seedWorld();
+    const wh = await insertWarehouse(t, a.orgId, { name: "W", totalCapacity: 1000, usedCapacity: 0 });
+    const itemId = await insertItem(t, a.orgId, { quantity: 10, name: "Bolts" });
+    const now = Date.now();
+    await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 70, now - 1000);
+    await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 70, now);
+    const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
+    const f = r.forecasts[0] as { baseDailyRate: number };
+    expect(f.baseDailyRate).toBeLessThanOrEqual(20); // 140 units over at least a week, not over one day
+  });
+
+  it("items are not given invented seasonality by their name, and a short history stays neutral", async () => {
+    const { t, a } = await seedWorld();
+    const wh = await insertWarehouse(t, a.orgId, { name: "W", totalCapacity: 1000, usedCapacity: 0 });
+    const itemId = await insertItem(t, a.orgId, { quantity: 10, name: "Wheat" });
+    const day = 86400000;
+    const now = Date.now();
+    for (const d of [90, 60, 30, 5]) await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 40, now - d * day);
+    const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
+    const months = (r.forecasts[0] as { forecast: { seasonalMultiplier: number }[] }).forecast;
+    expect(months.every((m) => m.seasonalMultiplier === 1)).toBe(true);
   });
 });

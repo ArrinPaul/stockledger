@@ -4,6 +4,18 @@ Inventory and warehouse software for small operators. Organizations pick an indu
 
 **Stack:** React 19, Vite, Tailwind 4 (`frontend/`) · Convex backend (`convex/`) · built-in email and password sign-in with short-lived JWTs · Vitest and convex-test for the backend · Playwright for end-to-end tests · a static marketing site (`marketing-site/`).
 
+## What it does
+
+- **Workspace templates and modules.** Start from a ready-made template (industry vocabulary, dashboard and suggested brand colour), then switch whole modules on or off for the organization. A template can be reverted.
+- **Gated first-run setup.** A new organization stays on a setup flow (template, modules, branding) until an admin finishes it. Members see a waiting screen that opens by itself when setup is done.
+- **Dashboard builder.** Admins add, remove, resize, reorder and colour widgets, with undo and redo. Layouts can be exported and imported.
+- **Branding.** Logo, brand colour (eight presets or any hex) and default theme per organization, light or dark per person.
+- **Announcements.** Admins post a message for everyone or only for managers, with an importance level and an optional expiry. It shows as a banner on each person's dashboard until they dismiss it, and read state is kept per person. Posting and deleting are audit-logged.
+- **Alerts and notifications.** The bell shows capacity, low-stock, expiry and overdue alerts, with email delivery when Resend is set.
+- **Insights.** Capacity balance, depletion timelines and a six-month demand estimate worked out from your own allocations. This is arithmetic, not an AI model; [METHODOLOGY.md](METHODOLOGY.md) lists every rule and limit.
+- **Undo for settings.** Changes to modules, branding and similar settings offer an undo toast.
+- **English and Hindi**, including built-in statuses and terms. PDF reports stay English.
+
 ## Quick start
 
 You need Node 22 and a Convex account.
@@ -35,7 +47,8 @@ cd frontend && npm run demo      # http://localhost:5190/demo/index.html?path=/i
 
 - `?path=/route` opens any page, for example `?path=/settings`.
 - `?empty=1` shows a brand-new workspace (empty lists and the get-started checklist).
-- Fixtures live in `frontend/demo/fixtures.ts`; unknown queries return empty lists. Saving does nothing.
+- Fixtures live in `frontend/demo/fixtures.ts`; unknown queries return empty lists. Most saving does nothing; module switches, finishing setup and announcements are kept in a small in-page store so those screens react.
+- Switches in the URL: `?modules=items,reports` (enabled modules), `?brand=C8442B` (brand colour), `?empty=1` (a brand-new empty workspace), `?onboarding=1` (first-run setup not finished), `?signedout=1` (the sign-in screens), `?announce=0` (no announcements posted).
 - It is a development tool: it is not part of the production build.
 
 ## Everyday commands

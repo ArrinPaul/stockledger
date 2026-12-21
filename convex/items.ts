@@ -5,7 +5,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { itemInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { invalidateAiCache, logAudit } from "./lib/activity";
+import { logAudit } from "./lib/activity";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
 import { applyItemQuantityChange, recordStockMovement } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
@@ -149,7 +149,6 @@ export const createItem = orgMutation({
       organizationId: args.organizationId,
       details: { name, quantity: args.quantity },
     });
-    await invalidateAiCache(ctx, args.organizationId);
     return itemId;
   },
 });
@@ -310,7 +309,6 @@ export const updateItem = orgMutation({
       organizationId: item.organizationId,
       details: { name: updates.name, quantity: args.quantity, status: updates.status, previousStatus: item.status },
     });
-    await invalidateAiCache(ctx, item.organizationId);
     return args.id;
   },
 });
@@ -368,7 +366,6 @@ export const deleteItem = orgMutation({
       organizationId: item.organizationId,
       details: { name: item.name },
     });
-    await invalidateAiCache(ctx, item.organizationId);
     return args.id;
   },
 });

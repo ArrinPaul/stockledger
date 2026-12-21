@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import AnnouncementBanner from "../components/AnnouncementBanner";
 import { SkeletonBlock } from "../components/Skeleton";
 import { useNavigate } from "react-router-dom";
 import {
@@ -868,6 +869,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <AnnouncementBanner />
       <PageHeader
         title={t("dashboard.title")}
         description={`Real-time overview of ${domain.terms.warehouses.toLowerCase()}, ${domain.terms.items.toLowerCase()}, and ${domain.terms.resources.toLowerCase()}.`}

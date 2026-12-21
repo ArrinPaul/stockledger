@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkResourceAlert, logAudit } from "./lib/activity";
 import { recordStockMovement } from "./lib/stockLedger";
 import { itemStatusValidator, resourceTypeValidator } from "./lib/domain";
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
@@ -70,7 +70,6 @@ export const bulkImportWarehouses = orgMutation({
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });
-      await invalidateAiCache(ctx, args.organizationId);
     }
 
     return { imported, skipped: errors.length, errors };
@@ -171,7 +170,6 @@ export const bulkImportItems = orgMutation({
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });
-      await invalidateAiCache(ctx, args.organizationId);
     }
 
     return { imported, skipped: errors.length, errors };
@@ -251,7 +249,6 @@ export const bulkImportResources = orgMutation({
         organizationId: args.organizationId,
         details: { imported, skipped: errors.length },
       });
-      await invalidateAiCache(ctx, args.organizationId);
     }
 
     return { imported, skipped: errors.length, errors };

@@ -142,7 +142,7 @@ export const WIDGET_CATALOG: WidgetDefinition[] = [
   },
   {
     type: "ai_recommendations",
-    title: "AI recommendations",
+    title: "Recommendations",
     description: "Prioritized capacity, reorder, and risk suggestions",
     defaultW: 2,
     defaultH: 2,

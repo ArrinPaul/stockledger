@@ -35,7 +35,7 @@ const TYPE_ICONS: Record<string, typeof Info> = {
   FORECAST: TrendingUp,
 };
 
-// AI insight query shapes are inferred directly from Convex `api.aiCache.*` return types.
+// AI insight query shapes are inferred directly from Convex `api.insights.*` return types.
 
 function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: string }; onDismiss: (id: string) => void; onAction: (type: string) => void }) {
   const cfg = SEV_CONFIG[s.severity] ?? SEV_CONFIG.info;
@@ -76,7 +76,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
   );
 }
 
-export default function AIInsightsPage() {
+export default function InsightsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { suggestions, isLoading } = useData();
@@ -87,17 +87,17 @@ export default function AIInsightsPage() {
   const [sevFilter, setSevFilter] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<"insights" | "warehouse" | "resource" | "demand">("insights");
 
-  // Advanced AI queries
+  // Estimates from the organization's own data
   const warehouseOpt = useQuery(
-    api.aiCache.getCachedWarehouseOptimization,
+    api.insights.getWarehouseOptimization,
     selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
   );
   const resourceForecast = useQuery(
-    api.aiCache.getCachedResourceForecast,
+    api.insights.getResourceForecast,
     selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
   );
   const demandForecast = useQuery(
-    api.aiCache.getCachedDemandForecast,
+    api.insights.getDemandForecast,
     selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
   );
 
@@ -136,6 +136,9 @@ export default function AIInsightsPage() {
           ) : undefined
         }
       />
+      <p className="text-xs text-[var(--text-muted)] max-w-3xl">
+        <strong className="font-medium text-[var(--text-secondary)]">{t("insightsNote.howTitle")}</strong> {t("insightsNote.how")}
+      </p>
 
       {/* Tabs */}
       <Tabs

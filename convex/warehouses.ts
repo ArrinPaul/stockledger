@@ -7,7 +7,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { warehouseInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 function cleanText(value: string, label: string, max: number) {
@@ -51,7 +51,6 @@ export const createWarehouse = orgMutation({
       performedBy: ctx.user._id, organizationId: args.organizationId,
       details: { name, location, totalCapacity: args.totalCapacity },
     });
-    await invalidateAiCache(ctx, args.organizationId);
     return warehouseId;
   },
 });
@@ -128,7 +127,6 @@ export const updateWarehouse = orgMutation({
       details: { name: updates.name, location: updates.location, totalCapacity: updates.totalCapacity },
     });
     await checkWarehouseAlert(ctx, args.id);
-    await invalidateAiCache(ctx, warehouse.organizationId);
     return args.id;
   },
 });
@@ -156,7 +154,6 @@ export const deleteWarehouse = orgMutation({
       action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
       performedBy: ctx.user._id, organizationId: warehouse.organizationId, details: { name: warehouse.name },
     });
-    await invalidateAiCache(ctx, warehouse.organizationId);
     return args.id;
   },
 });
@@ -248,7 +245,6 @@ export const reconcileOrgCapacity = orgMutation({
       results.push(await reconcileSingleWarehouse(ctx, wh, now, ctx.user._id));
     }
     if (results.some((r) => r.corrected)) {
-      await invalidateAiCache(ctx, args.organizationId);
     }
     return results;
   },
@@ -266,16 +262,11 @@ export const reconcileWarehouseCapacity = internalMutation({
     const warehouses = page.page;
     const now = Date.now();
     let corrected = 0;
-    const touchedOrgs = new Set<Id<"organizations">>();
     for (const wh of warehouses) {
       const res = await reconcileSingleWarehouse(ctx, wh, now);
       if (res.corrected) {
         corrected++;
-        touchedOrgs.add(wh.organizationId);
       }
-    }
-    for (const orgId of touchedOrgs) {
-      await invalidateAiCache(ctx, orgId);
     }
     if (!page.isDone) {
       await ctx.scheduler.runAfter(0, internal.warehouses.reconcileWarehouseCapacity, { cursor: page.continueCursor });

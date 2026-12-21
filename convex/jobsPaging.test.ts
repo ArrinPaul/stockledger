@@ -44,23 +44,3 @@ describe("scanExpiringAllocations", () => {
     await expect(t.finishAllScheduledFunctions(vi.runAllTimers)).resolves.toBeUndefined();
   });
 });
-
-describe("cleanupExpiredCache", () => {
-  it("removes only expired rows, and keeps going past one batch of 500", async () => {
-    const { t, a } = await seedWorld();
-    const now = Date.now();
-    await t.run(async (ctx) => {
-      for (let i = 0; i < 620; i++) {
-        await ctx.db.insert("aiCache", {
-          organizationId: a.orgId, cacheKey: `old-${i}`, result: {}, computedAt: now - 10_000, expiresAt: now - 1000 - i,
-        } as never);
-      }
-      await ctx.db.insert("aiCache", { organizationId: a.orgId, cacheKey: "fresh", result: {}, computedAt: now, expiresAt: now + 60_000 } as never);
-    });
-    const deleted = await t.mutation(internal.aiCache.cleanupExpiredCache, {});
-    expect(deleted).toBe(500);
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
-    const left = await t.run((ctx) => ctx.db.query("aiCache").collect());
-    expect(left.map((r) => r.cacheKey)).toEqual(["fresh"]);
-  });
-});
