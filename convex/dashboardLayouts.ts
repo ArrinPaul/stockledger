@@ -1,3 +1,4 @@
+import { isWidgetAccent } from "./lib/widgetAccents";
 import { ConvexError, v } from "convex/values";
 import { ALL_ROLES, MANAGE_ROLES, type Role } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
@@ -168,6 +169,10 @@ export const saveDashboardLayout = orgMutation({
         const title = (w.config as Record<string, unknown>).title;
         if (title !== undefined && (typeof title !== "string" || title.length > 60)) {
           throw new ConvexError("Widget title must be text of at most 60 characters");
+        }
+        const accent = (w.config as Record<string, unknown>).accent;
+        if (accent !== undefined && !isWidgetAccent(accent)) {
+          throw new ConvexError("Widget colour must be one of the offered colours");
         }
       }
     }
