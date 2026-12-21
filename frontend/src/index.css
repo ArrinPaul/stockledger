@@ -307,8 +307,9 @@ tbody tr:hover td { background: var(--surface-hover); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--ink);
-  color: var(--surface);
+  /* an organization's brand colour (Settings, Branding) sets these two; otherwise the ink look stays */
+  background: var(--brand-btn, var(--ink));
+  color: var(--brand-btn-fg, var(--surface));
 }
 .btn-primary:hover:not(:disabled) { opacity: 0.88; }
 

@@ -30,6 +30,7 @@ import {
 } from "../components/AccessibilityUI";
 
 import { useModules, ROUTE_MODULE } from "../hooks/useModules";
+import { useApplyBranding } from "../hooks/useBranding";
 
 const NAV = [
   { to: "/", get label() { return i18n.t("nav.dashboard"); }, icon: LayoutDashboard, section: "Overview" },
@@ -135,6 +136,7 @@ export default function MainLayout() {
   }
 
   const { isEnabled: moduleOn } = useModules();
+  const branding = useApplyBranding();
   const navItems = NAV.filter((item) => !ROUTE_MODULE[item.to] || moduleOn(ROUTE_MODULE[item.to])).map((item) => {
     if (item.to === "/") return { ...item, label: t("nav.dashboard") };
     if (item.to === "/warehouses") return { ...item, label: domain.terms.warehouses };
@@ -194,7 +196,11 @@ export default function MainLayout() {
             style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
             aria-hidden="true"
           >
-            <BrandIcon size={17} />
+            {branding?.logoUrl ? (
+              <img src={branding.logoUrl} alt="" className="h-full w-full rounded-lg bg-white object-contain p-0.5" />
+            ) : (
+              <BrandIcon size={17} />
+            )}
           </div>
           {expanded && (
             <div className="overflow-hidden min-w-0">

@@ -85,6 +85,10 @@ export default defineSchema({
     notificationEmail: v.optional(v.string()),
     emailNotificationsEnabled: v.optional(v.boolean()),
     retentionDays: v.optional(v.number()),
+    // Branding: logo file in Convex storage, brand colour (#RRGGBB), default theme for people who have not chosen
+    logoStorageId: v.optional(v.id("_storage")),
+    brandColor: v.optional(v.string()),
+    defaultTheme: v.optional(v.union(v.literal("light"), v.literal("dark"))),
     // Optional modules that are switched on. Missing means all of them (see convex/lib/modules.ts).
     enabledModules: v.optional(v.array(v.string())),
     customDomainConfig: v.optional(

@@ -5,6 +5,8 @@ type Theme = "light" | "dark";
 interface ThemeContextType {
     theme: Theme;
     toggleTheme: () => void;
+    /** Use the organization's default theme, unless the person has chosen one themselves. */
+    applyDefaultTheme: (theme: Theme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
@@ -35,10 +37,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("agrotech-theme", theme);
     }, [theme]);
 
-    const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    const toggleTheme = () => {
+        try { localStorage.setItem("agrotech-theme-chosen", "1"); } catch { /* ignore */ }
+        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    };
+    const applyDefaultTheme = (next: Theme) => {
+        try { if (localStorage.getItem("agrotech-theme-chosen")) return; } catch { /* ignore */ }
+        setTheme(next);
+    };
 
     return (
-        <ThemeContext.Provider value={{ theme, toggleTheme }}>
+        <ThemeContext.Provider value={{ theme, toggleTheme, applyDefaultTheme }}>
             {children}
         </ThemeContext.Provider>
     );
