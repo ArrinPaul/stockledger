@@ -16,7 +16,7 @@ import { getFriendlyErrorMessage } from "../../utils/errors";
 type ThemeChoice = "" | BrandTheme;
 
 /** Settings, Branding: logo, brand colour and default theme for the whole organization. */
-export default function BrandingSection() {
+export default function BrandingSection({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
@@ -78,14 +78,14 @@ export default function BrandingSection() {
 
   return (
     <div className="space-y-5">
-      <div className="card p-5">
+      {!embedded && <div className="card p-5">
         <div className="flex items-center gap-2">
           <Palette size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">{t("branding.title")}</h2>
         </div>
         <p className="mt-2 text-xs text-[var(--text-secondary)] max-w-2xl">{t("branding.intro")}</p>
         {!isAdmin && <p className="mt-2 text-xs text-[var(--text-muted)]">{t("branding.adminOnly")}</p>}
-      </div>
+      </div>}
 
       <div className="card p-5 space-y-3">
         <h3 className="text-sm font-medium text-[var(--text-primary)]">{t("branding.logo")}</h3>

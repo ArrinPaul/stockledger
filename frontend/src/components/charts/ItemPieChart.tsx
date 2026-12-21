@@ -1,3 +1,6 @@
+import i18n from "../../i18n";
+import { getStatusMeta } from "../../config/domain";
+import type { ItemStatus } from "../../types";
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
 } from "recharts";
@@ -16,6 +19,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 /** "QA_HOLD" -> "QA hold" */
 function readable(code: string) {
+  if (i18n.language.startsWith("hi")) return getStatusMeta(code as ItemStatus).label;
   const words = code.toLowerCase().split("_");
   return words.map((w, i) => (w === "qa" ? "QA" : i === 0 ? w[0].toUpperCase() + w.slice(1) : w)).join(" ");
 }

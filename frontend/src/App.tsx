@@ -3,14 +3,17 @@ import ModuleRoute from "./components/ModuleRoute";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
-import { lazy, Suspense, useEffect, useState, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
-import { OrganizationProvider } from "./contexts/OrganizationContext";
+import { OrganizationProvider, useOrganization } from "./contexts/OrganizationContext";
+import { usePermissions } from "./hooks/usePermissions";
 import { DataProvider } from "./contexts/ConvexDataContext";
 import { ToastProvider } from "./components/Toast";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { BRAND } from "./config/brand";
 import MainLayout from "./layouts/MainLayout";
+const OnboardingPage = lazy(() => import("./pages/OnboardingPage"));
+const OnboardingWaiting = lazy(() => import("./pages/OnboardingPage").then((m) => ({ default: m.OnboardingWaiting })));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const WarehousesPage = lazy(() => import("./pages/WarehousesPage"));
 const ItemsPage = lazy(() => import("./pages/ItemsPage"));
@@ -85,6 +88,15 @@ function AuthSetupError() {
   );
 }
 
+/** A new workspace stays on first-run setup until an admin finishes it; nobody sees the dashboard before that. */
+function OnboardingGate({ children }: { children: ReactNode }) {
+  const { selectedOrganization, isLoading } = useOrganization();
+  const { isAdmin, isLoading: roleLoading } = usePermissions();
+  if (isLoading || roleLoading) return <LoadingFallback />;
+  if (selectedOrganization?.onboardingStatus !== "PENDING") return <>{children}</>;
+  return <Suspense fallback={<LoadingFallback />}>{isAdmin ? <OnboardingPage /> : <OnboardingWaiting />}</Suspense>;
+}
+
 function ProtectedRoute() {
   const { isLoaded, isSignedIn } = useAuth();
   const { isLoading: convexLoading, isAuthenticated } = useConvexAuth();
@@ -124,9 +136,11 @@ function ProtectedRoute() {
 
   return (
     <OrganizationProvider>
-      <DataProvider>
-        <Outlet />
-      </DataProvider>
+      <OnboardingGate>
+        <DataProvider>
+          <Outlet />
+        </DataProvider>
+      </OnboardingGate>
     </OrganizationProvider>
   );
 }

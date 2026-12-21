@@ -32,9 +32,9 @@ export default function WarehouseUtilChart({ data }: { data: WarehouseUtilData[]
         </BarChart>
       </ResponsiveContainer>
       <div className="flex items-center justify-center gap-4 text-[11px] text-[var(--text-muted)]">
-        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-1)" }} />Normal (&le;80%)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-3)" }} />High (81–95%)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-danger)" }} />Critical (&gt;95%)</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-1)" }} />{t("listCommon.utilNormal")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-3)" }} />{t("listCommon.utilHigh")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-danger)" }} />{t("listCommon.utilCritical")}</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "var(--chart-track)" }} />{t("charts.freeCapacity")}</span>
       </div>
     </div>

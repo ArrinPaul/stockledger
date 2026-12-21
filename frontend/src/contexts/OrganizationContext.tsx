@@ -18,6 +18,8 @@ interface OrgSummary {
   notificationEmail?: string;
   emailNotificationsEnabled?: boolean;
   enabledModules?: string[];
+  /** PENDING until an admin finishes first-run setup. Missing means done (older workspaces). */
+  onboardingStatus?: "PENDING" | "DONE";
 }
 
 interface OrganizationContextType {

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Search } from "lucide-react";
 import { Button, Card } from "../ui";
-import type { WidgetDefinition } from "../../config/dashboardTemplates";
+import { widgetDescription, widgetTitle, type WidgetDefinition } from "../../config/dashboardTemplates";
 
 const CATEGORIES: WidgetDefinition["category"][] = ["Overview", "Charts", "Operations", "Alerts"];
 
@@ -23,7 +23,7 @@ export default function AddWidgetPanel({
     return catalog.filter(
       (d) =>
         (category === "all" || d.category === category) &&
-        (!q || d.title.toLowerCase().includes(q) || d.description.toLowerCase().includes(q))
+        (!q || widgetTitle(d.type).toLowerCase().includes(q) || widgetDescription(d.type).toLowerCase().includes(q))
     );
   }, [catalog, query, category]);
 
@@ -63,10 +63,10 @@ export default function AddWidgetPanel({
           {shown.map((d) => (
             <li key={d.type} className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border)] p-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[var(--text-primary)]">{d.title}</p>
-                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{d.description}</p>
+                <p className="text-sm font-medium text-[var(--text-primary)]">{widgetTitle(d.type)}</p>
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{widgetDescription(d.type)}</p>
               </div>
-              <Button type="button" variant="secondary" size="sm" onClick={() => onAdd(d)} aria-label={t("dashboard.addNamed", { name: d.title })}>
+              <Button type="button" variant="secondary" size="sm" onClick={() => onAdd(d)} aria-label={t("dashboard.addNamed", { name: widgetTitle(d.type) })}>
                 <Plus size={14} aria-hidden="true" />
               </Button>
             </li>

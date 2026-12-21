@@ -343,7 +343,7 @@ export default function LotsPage() {
         <EmptyState
           icon={<Layers size={36} />}
           title={t("lots.noLotsFound")}
-          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first lot to track batch numbers, serials, and QA holds."}
+          description={searchQuery || statusFilter !== "ALL" ? t("listCommon.clearFilters") : t("listCommon.emptyLots")}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>

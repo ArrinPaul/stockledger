@@ -238,7 +238,7 @@ export default function CycleCountsPage() {
         <EmptyState
           icon={<ClipboardCheck size={36} />}
           title={t("cycleCounts.noCycleCountsFound")}
-          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Start a cycle count to reconcile physical stock with ledger expectations."}
+          description={searchQuery || statusFilter !== "ALL" ? t("listCommon.clearFilters") : t("listCommon.emptyCounts")}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>

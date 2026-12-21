@@ -66,6 +66,7 @@ import type * as suppliers from "../suppliers.js";
 import type * as templates from "../templates.js";
 import type * as modules from "../modules.js";
 import type * as branding from "../branding.js";
+import type * as onboarding from "../onboarding.js";
 import type * as transfers from "../transfers.js";
 import type * as units from "../units.js";
 import type * as users from "../users.js";
@@ -136,6 +137,7 @@ declare const fullApi: ApiFromModules<{
   suppliers: typeof suppliers;
   templates: typeof templates;
   modules: typeof modules;
+  onboarding: typeof onboarding;
   branding: typeof branding;
   transfers: typeof transfers;
   units: typeof units;

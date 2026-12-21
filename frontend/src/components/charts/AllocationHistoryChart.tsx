@@ -27,8 +27,8 @@ export default function AllocationHistoryChart({ data }: { data: AllocationHisto
         <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
         <Tooltip />
         <Legend wrapperStyle={{ fontSize: "11px", paddingTop: "6px" }} />
-        <Line type="monotone" dataKey="cumulative" name="Cumulative volume" stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
-        <Line type="monotone" dataKey="daily" name="Daily volume" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line type="monotone" dataKey="cumulative" name={t("listCommon.cumulativeVolume")} stroke="var(--chart-2)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line type="monotone" dataKey="daily" name={t("listCommon.dailyVolume")} stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer>
   );

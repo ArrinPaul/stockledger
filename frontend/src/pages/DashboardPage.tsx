@@ -23,6 +23,7 @@ import { getFriendlyErrorMessage } from "../utils/errors";
 import { getDomainConfig } from "../config/domain";
 import {
   WIDGET_CATALOG,
+  widgetTitle,
   getDefaultDashboardWidgets,
   type DashboardWidgetInstance,
   type DashboardWidgetType,
@@ -442,25 +443,25 @@ export default function DashboardPage() {
             <KPI
               label={`Total ${domain.terms.warehouses.toLowerCase()}`}
               value={warehouses.length}
-              meta={totalCapacity > 0 ? `${avgUtil}% overall utilization` : "No capacity configured"}
+              meta={totalCapacity > 0 ? t("listCommon.overallUtilization", { pct: avgUtil }) : t("listCommon.noCapacity")}
               icon={<Warehouse size={18} />}
             />
             <KPI
               label={`Total ${domain.terms.items.toLowerCase()}`}
               value={items.length}
-              meta={`${items.filter((c) => c.status === "STORED").length} stored`}
+              meta={t("listCommon.storedCount", { count: items.filter((c) => c.status === "STORED").length })}
               icon={<BookOpen size={18} />}
             />
             <KPI
               label={domain.terms.resources}
               value={resources.length}
-              meta={`${lowStockResources.length} low stock`}
+              meta={t("listCommon.lowStockCount", { count: lowStockResources.length })}
               icon={<FlaskConical size={18} />}
             />
             <KPI
               label={`Active ${domain.terms.allocations.toLowerCase()}`}
               value={allocations.length}
-              meta={`${usedCapacity.toLocaleString()} units stored`}
+              meta={t("listCommon.unitsStored", { n: usedCapacity.toLocaleString() })}
               icon={<GitMerge size={18} />}
             />
           </div>
@@ -948,7 +949,7 @@ export default function DashboardPage() {
           catalog={permittedCatalog}
           onAdd={(def) => {
             addWidget(def.type);
-            addToast(t("dashboard.widgetAdded", { name: def.title }), "success");
+            addToast(t("dashboard.widgetAdded", { name: widgetTitle(def.type) }), "success");
           }}
         />
       )}
@@ -983,7 +984,7 @@ export default function DashboardPage() {
                 <span className="flex items-center gap-1.5 font-medium text-[var(--text-secondary)]">
                   <button
                     type="button"
-                    aria-label={t("dashboard.dragHandle", { name: WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type })}
+                    aria-label={t("dashboard.dragHandle", { name: widgetTitle(w.type) })}
                     onPointerDown={(e) => {
                       e.preventDefault();
                       markDraft(); // the whole drag becomes one undo step
@@ -995,7 +996,7 @@ export default function DashboardPage() {
                   >
                     <GripVertical size={14} aria-hidden="true" />
                   </button>
-                  {WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type}
+                  {widgetTitle(w.type)}
                   {hiddenForPreview(w.type) && (
                     <span className="rounded bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[11px] text-[var(--status-warning-text)]">
                       {t("dashboard.hiddenFor", { role: previewRole ? previewRoleName[previewRole] : "" })}

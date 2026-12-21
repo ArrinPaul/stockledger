@@ -1,4 +1,5 @@
 import type { IndustryProfile, Role } from "../types";
+import i18n from "../i18n";
 
 export type DashboardWidgetType =
   | "kpi_strip"
@@ -210,4 +211,14 @@ export function getDefaultDashboardWidgets(industry?: IndustryProfile): Dashboar
   return (INDUSTRY_DEFAULT_LAYOUTS[industry ?? "AGRICULTURE"] ?? DEFAULT_CORE_WIDGETS).map((w) => ({
     ...w,
   }));
+}
+
+/** Widget name and one-line description in the current language (the catalog text is the English fallback). */
+export function widgetTitle(type: string): string {
+  const def = WIDGET_CATALOG.find((d) => d.type === type);
+  return i18n.t(`dashboard.widgetCatalog.${type}.title`, { defaultValue: def?.title ?? type });
+}
+export function widgetDescription(type: string): string {
+  const def = WIDGET_CATALOG.find((d) => d.type === type);
+  return i18n.t(`dashboard.widgetCatalog.${type}.description`, { defaultValue: def?.description ?? "" });
 }

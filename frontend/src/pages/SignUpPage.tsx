@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AuthShell, FormMessage } from "../components/auth/AuthShell";
+import { AuthShell, FormMessage, PasswordInput } from "../components/auth/AuthShell";
 import { Button, Input } from "../components/ui";
 import { errorMessage, signUp } from "../auth/authClient";
 import { useAuth } from "../auth/authContext";
@@ -63,9 +63,8 @@ export default function SignUpPage() {
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <Input label={t("auth.fields.fullName")} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />
           <Input label={t("auth.fields.email")} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input
+          <PasswordInput
             label={t("auth.fields.password")}
-            type="password"
             autoComplete="new-password"
             required
             value={password}
