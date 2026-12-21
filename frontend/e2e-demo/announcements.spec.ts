@@ -20,3 +20,13 @@ test("an admin posts an announcement, everyone sees it on the dashboard, and dis
   await page.getByRole("button", { name: "Delete New dock hours" }).click();
   await expect(page.getByText("Nothing posted yet")).toBeVisible();
 });
+
+test("the bell counts an unread announcement, shows it, and clears when it is read", async ({ page }) => {
+  await page.goto("/demo/index.html?path=/items");
+  const bell = page.getByRole("button", { name: /Notifications, \d+ unread/ });
+  await expect(bell).toBeVisible();
+  await bell.click();
+  await expect(page.getByText("Stocktake on Friday")).toBeVisible();
+  await page.getByRole("button", { name: "Mark as read" }).first().click();
+  await expect(page.getByRole("button", { name: /Notifications, \d+ unread/ })).toHaveCount(0);
+});

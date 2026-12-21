@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, useCallback } from "react";
-import { Bell, X, Check, AlertTriangle, Info, CheckCircle, XCircle, Trash2, RefreshCw } from "lucide-react";
+import { Bell, Megaphone, X, Check, AlertTriangle, Info, CheckCircle, XCircle, Trash2, RefreshCw } from "lucide-react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -62,6 +62,14 @@ export default function ConvexNotificationPanel() {
     selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
   );
 
+  // Announcements from an admin sit at the top of the panel and count toward the badge
+  const announcements = useQuery(
+    api.announcements.listForMe,
+    selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
+  );
+  const markAnnouncementRead = useMutation(api.announcements.markRead);
+  const unreadAnnouncements = (announcements ?? []).filter((a) => !a.read);
+
   // Mutations
   const markAsRead = useMutation(api.alerts.markAsRead);
   const markAllAsRead = useMutation(api.alerts.markAllAsRead);
@@ -85,8 +93,11 @@ export default function ConvexNotificationPanel() {
 
   const handleMarkAllAsRead = useCallback(() => {
     if (!selectedOrganization) return;
-    return attempt(() => markAllAsRead({ organizationId: selectedOrganization._id }));
-  }, [attempt, markAllAsRead, selectedOrganization]);
+    return attempt(async () => {
+      await markAllAsRead({ organizationId: selectedOrganization._id });
+      await markAnnouncementRead({ organizationId: selectedOrganization._id });
+    });
+  }, [attempt, markAllAsRead, markAnnouncementRead, selectedOrganization]);
 
   const handleClearDismissed = useCallback(() => {
     if (!selectedOrganization) return;
@@ -106,7 +117,7 @@ export default function ConvexNotificationPanel() {
     }
   }, [addToast, scanAlerts, selectedOrganization]);
 
-  const displayCount = unreadCount ?? 0;
+  const displayCount = (unreadCount ?? 0) + unreadAnnouncements.length;
   const alertList: ConvexAlert[] = (alerts ?? []) as ConvexAlert[];
 
   return (
@@ -188,7 +199,33 @@ export default function ConvexNotificationPanel() {
 
             {/* Alert List */}
             <div className="flex-1 overflow-y-auto">
-              {alertList.length === 0 ? (
+              {(announcements ?? []).slice(0, 5).map((a) => (
+                <div
+                  key={a._id}
+                  className={`px-4 py-3 flex items-start gap-3 ${a.read ? "" : "bg-[var(--status-info-bg)]"}`}
+                  style={{ borderBottom: "1px solid var(--border)" }}
+                >
+                  <div className="flex-shrink-0 p-1.5 rounded-lg" style={{ color: a.severity === "important" ? "var(--status-warning-text)" : "var(--accent)" }}>
+                    <Megaphone size={14} aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{a.title}</h4>
+                    {a.body && <p className="text-xs mt-0.5 line-clamp-3 whitespace-pre-line" style={{ color: "var(--text-muted)" }}>{a.body}</p>}
+                  </div>
+                  {!a.read && selectedOrganization && (
+                    <button
+                      type="button"
+                      onClick={() => void attempt(() => markAnnouncementRead({ organizationId: selectedOrganization._id, id: a._id }))}
+                      className="p-1 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] rounded"
+                      title={t("notifications.markRead")}
+                      aria-label={t("notifications.markRead")}
+                    >
+                      <Check size={12} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {alertList.length === 0 && (announcements ?? []).length === 0 ? (
                 <div className="p-8 text-center" style={{ color: "var(--text-muted)" }}>
                   <Bell size={28} className="mx-auto mb-2 opacity-30" />
                   <p className="text-sm font-medium">{t("notifications.allClear")}</p>

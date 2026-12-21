@@ -112,21 +112,22 @@ Items with fewer than 2 allocations get `insufficient_data` and no forecast.
 
 ## 6. Alert thresholds
 
-`checkAndGenerateAlerts` defines these rules per organization:
+Alerts are raised from the write paths themselves (`checkWarehouseAlert` and `checkResourceAlert` in `convex/lib/activity.ts`), so a change that fills a warehouse or empties a resource raises the alert in the same transaction. The "check now" button in the bell and a daily job for expiring allocations cover what a write cannot see.
 
 | Condition | Alert |
 | :--- | :--- |
-| Warehouse utilization $\ge 95\%$ | Capacity warning, critical |
-| Warehouse utilization $\ge 85\%$ | Capacity warning, warning |
+| Warehouse utilization at or above the organization's critical % (default 95) | Capacity warning, critical |
+| Warehouse utilization at or above its warning % (default 85) | Capacity warning, warning |
 | Resource stock $\le 0$ | Depletion alert, critical |
-| Resource stock $< 50$ units | Low-stock alert, warning |
+| Resource stock below its own minimum (default 50) | Low-stock alert, warning |
 
-An identical alert is not created again within one hour (two hours for low stock). **Nothing currently runs this function**: it is not scheduled and no code calls it, so these alerts are never produced automatically.
+The two capacity percentages are set per organization in Settings. A resource can have its own minimum and a reorder quantity, which is added to the message. An identical alert is not raised again within one hour (two hours for stock) while an earlier one has not been dismissed. When the organization turned on email notifications and gave an address, every alert is also emailed.
 
-## 7. Caching and rate limiting
+## 7. Rate limiting
 
-- **No cache.** The insight queries compute on every request from the organization's own rows. The old cache table was never written to, so it was removed along with the hourly job that cleaned it.
-- **Rate limits.** `checkRateLimit` is a fixed-window counter per operation and user (for example 10 allocations per minute, 5 warehouse creations per minute, and 1 seed run per 10 minutes). It is not called by any mutation, so it has no effect.
+- **Writes.** `enforceRateLimit` (`convex/lib/rateLimit.ts`) is a fixed-window counter per operation and signed-in user: for example 60 allocations or item creations per minute and 30 warehouse creations or deletions per minute, 120 for anything not listed. A mutation that throws rolls back, so only successful operations use up the quota.
+- **Sign-in and public forms** have their own per-address limits.
+- **No cache.** The insight queries compute on every request from the organization's own rows. The old cache table was never written to, so it was removed along with the job that cleaned it.
 
 ## 8. Limitations
 
