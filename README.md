@@ -89,6 +89,11 @@ Preview shows exactly what a template changes before you apply it.
 | Manufacturing | Raw materials, work in progress and finished goods, with supply levels and work orders in view. |
 | Cold chain and perishables | Temperature-sensitive stock with expiry dates, cold rooms and lot tracking. |
 | Pharmacy and clinic | Medicines and consumables with batches, expiry tracking and early low-stock warnings. |
+| Restaurant and cloud kitchen | Ingredients with short shelf lives, par levels and waste, with expiry and low stock up front. |
+| Spare-parts garage | Parts, consumables and suppliers, with work orders and open orders in view. |
+| Construction site store | Materials and tools issued to crews and returned, with a record of who took what. |
+| School, lab or office supplies | Simple consumables in one store room: paper, stationery, cleaning and lab supplies. |
+| E-commerce seller | Products sold on several channels, with open orders, returns to inspect and a small warehouse. |
 
 Each template sets the names for things, the dashboard, starter categories, units, item fields, alert rules and a suggested brand colour. Templates are data: they live in `convex/lib/templates.ts` (what the server applies) and `frontend/src/config/dashboardTemplates.ts` (widget titles and descriptions).
 
