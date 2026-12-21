@@ -34,6 +34,7 @@ export const ORG_TABLES = [
   "orgInvites",
   "aiCache",
   "dashboardLayouts",
+  "templateApplications",
   "savedViews",
   "auditLogs",
 ] as const;

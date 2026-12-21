@@ -736,6 +736,23 @@ export default defineSchema({
     .index("by_organization", ["organizationId"]),
 
   // Configurable dashboard layouts (org default, role, user)
+  // One row per template application: what the look was before, so it can be put back
+  templateApplications: defineTable({
+    organizationId: v.id("organizations"),
+    templateId: v.string(),
+    appliedBy: v.id("users"),
+    appliedAt: v.number(),
+    replacedDashboard: v.boolean(),
+    previous: v.object({
+      industry: v.optional(industryValidator),
+      customDomainConfig: v.optional(v.any()),
+      hadDashboard: v.boolean(),
+      dashboard: v.optional(v.any()),
+    }),
+    added: v.object({ categories: v.number(), units: v.number(), fields: v.number(), rules: v.number() }),
+    revertedAt: v.optional(v.number()),
+  }).index("by_organization", ["organizationId"]),
+
   dashboardLayouts: defineTable({
     organizationId: v.id("organizations"),
     scope: v.union(v.literal("org"), v.literal("role"), v.literal("user")),
