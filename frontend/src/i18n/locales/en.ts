@@ -165,6 +165,7 @@ export const en = {
     teamEmpty: "Members of this organization will appear here.",
   },
   settings: {
+    templates: "Templates",
     general: "General",
     regional: "Regional",
     terminology: "Terminology",
@@ -1084,6 +1085,25 @@ export const en = {
     typeName: "Type the organization name ({{name}}) to confirm",
     password: "Your password",
     deleteForever: "Delete forever",
+  },
+  templates: {
+    title: "Templates",
+    intro: "A template sets up your workspace in one step: names for things, the dashboard, starter categories, units, item fields and alert rules. Pick one, see what it changes, then apply it. You can undo it.",
+    adminOnly: "Only an admin can apply a template.",
+    lastApplied: "Last applied: {{name}}.",
+    undo: "Undo",
+    undone: "Template undone",
+    applied: "{{name}} applied: {{count}} things added",
+    counts: "Widgets {{widgets}} · Fields {{fields}} · Categories {{categories}}",
+    inUse: "In use",
+    preview: "Preview",
+    sets: "Sets",
+    setsDetail: "Industry profile {{industry}}, items called {{terms}}",
+    adds: "Adds, only if missing",
+    dashboardWidgets: "Dashboard widgets",
+    safe: "Nothing you already have is deleted or changed. Undo puts back the industry, names and dashboard; added categories, units, fields and rules stay.",
+    replaceDashboard: "Also replace the dashboard layout for everyone who has not made their own",
+    apply: "Apply template",
   },
 } as const;
 

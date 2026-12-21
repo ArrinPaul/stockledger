@@ -6,6 +6,7 @@ import { PageHeader, Tabs } from "../components/ui";
 import MembersSection from "./team/MembersSection";
 import AccessSection from "./team/AccessSection";
 import GeneralSection from "./team/GeneralSection";
+import TemplatesSection from "./team/TemplatesSection";
 import RegionalSection from "./team/RegionalSection";
 import TerminologySection from "./team/TerminologySection";
 import CategoriesSection from "./team/CategoriesSection";
@@ -26,6 +27,7 @@ export default function TeamPage({
     | "members"
     | "access"
     | "general"
+    | "templates"
     | "regional"
     | "terminology"
     | "categories"
@@ -76,6 +78,14 @@ export default function TeamPage({
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "general" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
             >
               {t("settings.general")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("templates")}
+              aria-current={tab === "templates" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "templates" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
+            >
+              {t("settings.templates")}
             </button>
             <button
               type="button"
@@ -136,6 +146,7 @@ export default function TeamPage({
           </nav>
           <div className="space-y-5 min-w-0">
             {tab === "general" && <GeneralSection />}
+            {tab === "templates" && <TemplatesSection />}
             {tab === "regional" && <RegionalSection />}
             {tab === "terminology" && <TerminologySection />}
             {tab === "categories" && <CategoriesSection />}
