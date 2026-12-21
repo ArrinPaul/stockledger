@@ -1,4 +1,33 @@
 import type { ItemStatus, CustomDomainConfig, IndustryProfile, ResourceType } from "../types";
+import i18n from "../i18n";
+
+// Hindi for the built-in default names. Names an admin typed themselves are never translated.
+const HI: Record<string, string> = {
+  "Allocation": "आवंटन", "Allocations": "आवंटन", "Lot allocation": "लॉट आवंटन", "Lot allocations": "लॉट आवंटन",
+  "Reservation": "आरक्षण", "Reservations": "आरक्षण", "Work allocation": "कार्य आवंटन", "Work allocations": "कार्य आवंटन",
+  "Assembly / good": "असेंबली / माल", "Batch / lot": "बैच / लॉट", "Crop": "फ़सल", "Crops": "फ़सलें", "Item": "वस्तु",
+  "Inventory items": "इन्वेंट्री वस्तुएँ", "Product / SKU": "उत्पाद / SKU", "Products & sKUs": "उत्पाद और SKU",
+  "Batches & lots": "बैच और लॉट", "Goods & assemblies": "माल और असेंबली",
+  "Material": "सामग्री", "Materials & components": "सामग्री और पुर्ज़े", "Reagent / supply": "अभिकर्मक / आपूर्ति",
+  "Reagents & supplies": "अभिकर्मक और आपूर्ति", "Resource": "संसाधन", "Resources": "संसाधन", "Supply": "आपूर्ति",
+  "Supplies": "आपूर्तियाँ", "Packaging & supplies": "पैकेजिंग और आपूर्ति",
+  "Cold facility": "कोल्ड सुविधा", "Cold facilities": "कोल्ड सुविधाएँ", "Facility / store": "सुविधा / भंडार",
+  "Facilities & stores": "सुविधाएँ और भंडार", "Fulfillment center": "फ़ुलफ़िलमेंट सेंटर", "Fulfillment centers": "फ़ुलफ़िलमेंट सेंटर",
+  "Warehouse": "गोदाम", "Warehouses": "गोदाम",
+  "Dispatched": "भेजा गया", "Shipped": "भेजा गया", "Growing": "उग रहा", "Harvested": "कटाई हुई", "Inbound": "आने वाला",
+  "In progress": "जारी", "Planted": "बोया गया", "QA hold": "QA होल्ड", "Ready": "तैयार", "Stored": "भंडारित",
+  "Planned": "नियोजित", "Received": "प्राप्त", "Receiving": "प्राप्त हो रहा", "In production": "उत्पादन में",
+  "Processing": "प्रक्रिया में", "Inspection": "निरीक्षण", "Quarantine": "क्वारंटीन", "Released": "जारी किया गया", "Sellable": "बिक्री योग्य",
+  "Component": "पुर्ज़ा", "Consumable": "उपभोग्य", "Lab consumable": "प्रयोगशाला उपभोग्य", "Shipping consumable": "शिपिंग उपभोग्य",
+  "Equipment": "उपकरण", "Handling equipment": "हैंडलिंग उपकरण", "Monitoring equipment": "निगरानी उपकरण",
+  "Tooling / equipment": "टूलिंग / उपकरण", "Fertilizer": "उर्वरक", "Pesticide": "कीटनाशक", "Other": "अन्य",
+  "Insulated packaging": "इंसुलेटेड पैकेजिंग", "Packaging": "पैकेजिंग", "Raw material": "कच्चा माल", "Raw Material": "कच्चा माल", "Reagent": "अभिकर्मक",
+  "Agriculture & agribusiness": "कृषि और कृषि-व्यवसाय", "Cold chain & pharma": "कोल्ड चेन और फ़ार्मा",
+  "General logistics & warehousing": "सामान्य लॉजिस्टिक्स और भंडारण", "Manufacturing & assembly": "विनिर्माण और असेंबली",
+  "Retail & e-Commerce": "रिटेल और ई-कॉमर्स",
+};
+const inHindi = () => (i18n.language ?? "").startsWith("hi");
+const hi = (s: string) => (inHindi() ? (HI[s] ?? s) : s);
 
 export interface StatusOption {
   value: ItemStatus;
@@ -178,26 +207,27 @@ export const INDUSTRY_PRESETS: Record<IndustryProfile, DomainConfig> = {
 
 export function getDomainConfig(industry?: IndustryProfile, custom?: CustomDomainConfig): DomainConfig {
   const base = INDUSTRY_PRESETS[industry ?? "AGRICULTURE"] ?? INDUSTRY_PRESETS.AGRICULTURE;
-  if (!custom) return base;
+  const t = base.terms;
   return {
     ...base,
+    label: hi(base.label),
     terms: {
-      item: custom.terms?.item?.trim() || base.terms.item,
-      items: custom.terms?.items?.trim() || base.terms.items,
-      resource: custom.terms?.resource?.trim() || base.terms.resource,
-      resources: custom.terms?.resources?.trim() || base.terms.resources,
-      warehouse: custom.terms?.warehouse?.trim() || base.terms.warehouse,
-      warehouses: custom.terms?.warehouses?.trim() || base.terms.warehouses,
-      allocation: custom.terms?.allocation?.trim() || base.terms.allocation,
-      allocations: custom.terms?.allocations?.trim() || base.terms.allocations,
+      item: custom?.terms?.item?.trim() || hi(t.item),
+      items: custom?.terms?.items?.trim() || hi(t.items),
+      resource: custom?.terms?.resource?.trim() || hi(t.resource),
+      resources: custom?.terms?.resources?.trim() || hi(t.resources),
+      warehouse: custom?.terms?.warehouse?.trim() || hi(t.warehouse),
+      warehouses: custom?.terms?.warehouses?.trim() || hi(t.warehouses),
+      allocation: custom?.terms?.allocation?.trim() || hi(t.allocation),
+      allocations: custom?.terms?.allocations?.trim() || hi(t.allocations),
     },
     statuses: base.statuses.map((s) => ({
       ...s,
-      label: custom.statusLabels?.[s.value]?.trim() || s.label,
+      label: custom?.statusLabels?.[s.value]?.trim() || hi(s.label),
     })),
     resourceTypes: base.resourceTypes.map((r) => ({
       ...r,
-      label: custom.resourceTypeLabels?.[r.value]?.trim() || r.label,
+      label: custom?.resourceTypeLabels?.[r.value]?.trim() || hi(r.label),
     })),
   };
 }
@@ -216,7 +246,7 @@ const ALL_STATUS_LABELS: Record<ItemStatus, StatusOption> = {
 
 export function getStatusMeta(status: ItemStatus, industry?: IndustryProfile): StatusOption {
   const cfg = getDomainConfig(industry);
-  return cfg.statuses.find((s) => s.value === status) ?? ALL_STATUS_LABELS[status] ?? { value: status, label: status, tone: "info" };
+  return cfg.statuses.find((s) => s.value === status) ?? (ALL_STATUS_LABELS[status] ? { ...ALL_STATUS_LABELS[status], label: hi(ALL_STATUS_LABELS[status].label) } : { value: status, label: status, tone: "info" as const });
 }
 
 const ALL_RESOURCE_LABELS: Record<ResourceType, string> = {
@@ -233,5 +263,5 @@ const ALL_RESOURCE_LABELS: Record<ResourceType, string> = {
 
 export function getResourceTypeLabel(type: ResourceType, industry?: IndustryProfile): string {
   const cfg = getDomainConfig(industry);
-  return cfg.resourceTypes.find((r) => r.value === type)?.label ?? ALL_RESOURCE_LABELS[type] ?? type;
+  return cfg.resourceTypes.find((r) => r.value === type)?.label ?? hi(ALL_RESOURCE_LABELS[type] ?? type);
 }

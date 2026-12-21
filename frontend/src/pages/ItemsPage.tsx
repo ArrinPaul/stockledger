@@ -259,7 +259,7 @@ export default function ItemsPage() {
     <div className="space-y-5">
       <PageHeader
         title={domain.terms.items}
-        description={`${filtered.length} of ${items.length} ${domain.terms.items.toLowerCase()}${bulkSelectMode && selectedItems.size > 0 ? ` — ${selectedItems.size} selected` : ""}`}
+        description={`${t("listCommon.shownOf", { shown: filtered.length, total: items.length, name: domain.terms.items.toLowerCase() })}${bulkSelectMode && selectedItems.size > 0 ? ` — ${t("listCommon.selected", { count: selectedItems.size })}` : ""}`}
         actions={
           <>
             <ActionMenu label={t("common.more")}>
@@ -313,7 +313,7 @@ export default function ItemsPage() {
               onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedItems(new Set()); }}
             >
               <CheckSquare size={14} aria-hidden="true" />
-              {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+              {bulkSelectMode ? t("listCommon.cancelSelection") : t("listCommon.bulkSelect")}
             </Button>
             {canManage && (
               <Button variant="primary" onClick={() => setCreateOpen(true)}>
@@ -362,9 +362,9 @@ export default function ItemsPage() {
         const readyQty = items.filter((c) => c.status === "HARVESTED" || c.status === "STORED" || c.status === "READY").reduce((s, c) => s + (c.quantity ?? 0), 0);
         return (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-            <KPI label={t("items.trackedVarieties")} value={items.length} meta={`${itemResources.length} resource links`} icon={<BookOpen size={17} />} />
-            <KPI label={t("items.totalVolume")} value={`${totalQty.toLocaleString()} units`} meta="Across all stages" icon={<Package size={17} />} />
-            <KPI label={t("items.harvestedStored")} value={`${readyQty.toLocaleString()} units`} meta={`${readyCount} batches in stock`} icon={<Warehouse size={17} />} />
+            <KPI label={t("items.trackedVarieties")} value={items.length} meta={t("listCommon.resourceLinks", { count: itemResources.length })} icon={<BookOpen size={17} />} />
+            <KPI label={t("items.totalVolume")} value={t("listCommon.units", { count: totalQty, n: totalQty.toLocaleString() })} meta={t("listCommon.acrossStages")} icon={<Package size={17} />} />
+            <KPI label={t("items.harvestedStored")} value={t("listCommon.units", { count: readyQty, n: readyQty.toLocaleString() })} meta={t("listCommon.batchesInStock", { count: readyCount })} icon={<Warehouse size={17} />} />
           </div>
         );
       })()}
@@ -372,7 +372,7 @@ export default function ItemsPage() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <SearchBar
-          placeholder={`Search ${domain.terms.items.toLowerCase()} by name...`}
+          placeholder={t("listCommon.searchByName", { name: domain.terms.items.toLowerCase() })}
           onSearch={setSearchQuery}
           value={searchQuery}
           delay={300}
@@ -466,7 +466,7 @@ export default function ItemsPage() {
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
                     <button onClick={() => navigate(`/items/${c._id}`)} className="text-[var(--text-primary)] font-medium hover:underline">{c.name}</button>
                   </td>
-                  <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{(c.quantity ?? 0).toLocaleString()} units</td>
+                  <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{t("listCommon.units", { count: c.quantity ?? 0, n: (c.quantity ?? 0).toLocaleString() })}</td>
                   <td className="px-5 py-4">
                     <div className="relative inline-block">
                       <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
@@ -496,7 +496,7 @@ export default function ItemsPage() {
                           : "text-[var(--text-muted)]"
                       }`}
                     >
-                      {linkedCount} linked
+                      {t("listCommon.linked", { count: linkedCount })}
                     </button>
                   </td>
                   {listCustomFields.map((f) => (

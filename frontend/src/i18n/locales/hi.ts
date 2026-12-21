@@ -1198,4 +1198,16 @@ export const hi: DeepStrings<Messages> = {
     save: "ब्रांडिंग सहेजें",
     saved: "ब्रांडिंग सहेजी गई",
   },
+  listCommon: {
+    shownOf: "{{total}} में से {{shown}} {{name}}",
+    selected: "{{count}} चुने गए",
+    bulkSelect: "एक साथ चुनें",
+    cancelSelection: "चयन रद्द करें",
+    searchByName: "{{name}} नाम से खोजें...",
+    units: "{{n}} इकाइयाँ",
+    linked: "{{count}} जुड़े",
+    resourceLinks: "{{count}} संसाधन लिंक",
+    acrossStages: "सभी चरणों में",
+    batchesInStock: "स्टॉक में {{count}} बैच",
+  },
 };

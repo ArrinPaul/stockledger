@@ -163,7 +163,7 @@ export default function AllocationsPage() {
     <div className="space-y-5">
       <PageHeader
         title={domain.terms.allocations}
-        description={`${sorted.length} of ${allocations.length} ${domain.terms.allocations.toLowerCase()}${bulkSelectMode && selectedAllocations.size > 0 ? ` — ${selectedAllocations.size} selected` : ""}`}
+        description={`${t("listCommon.shownOf", { shown: sorted.length, total: allocations.length, name: domain.terms.allocations.toLowerCase() })}${bulkSelectMode && selectedAllocations.size > 0 ? ` — ${t("listCommon.selected", { count: selectedAllocations.size })}` : ""}`}
         actions={
           <>
             <ActionMenu label={t("common.more")}>
@@ -185,7 +185,7 @@ export default function AllocationsPage() {
               onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedAllocations(new Set()); }}
             >
               <CheckSquare size={14} aria-hidden="true" />
-              {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+              {bulkSelectMode ? t("listCommon.cancelSelection") : t("listCommon.bulkSelect")}
             </Button>
             <Button variant="primary" onClick={() => setCreateOpen(true)}>
               <Plus size={14} aria-hidden="true" />

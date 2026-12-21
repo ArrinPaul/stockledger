@@ -105,10 +105,10 @@
 
   --shadow-xs: none;
   --shadow-sm: none;
-  --shadow-md: 3px 3px 0 #1D1A14;
-  --shadow-lg: 5px 5px 0 #1D1A14;
+  --shadow-md: 0 6px 20px rgba(29, 26, 20, 0.14);
+  --shadow-lg: 0 16px 40px rgba(29, 26, 20, 0.22);
   --shadow-card: none;
-  --shadow-card-hover: 3px 3px 0 #1D1A14;
+  --shadow-card-hover: 0 4px 14px rgba(29, 26, 20, 0.10);
 
   --radius-sm: 2px;
   --radius-md: 2px;
@@ -515,4 +515,10 @@ tbody tr:hover td { background: var(--surface-hover); }
   .rail-scroll { padding-top: 8px; row-gap: 0; }
   .rail-scroll > * + * { margin-top: 12px; }
   .rail-scroll .sidebar-nav-item { padding-top: 6px; padding-bottom: 6px; }
+}
+
+/* Touch targets: on phones and touch screens every button is at least 40px, so row icons are easy to hit */
+@media (max-width: 767px), (pointer: coarse) {
+  .btn-ghost, .btn-secondary, .btn-danger, .btn-primary { min-height: 40px; min-width: 40px; }
+  .btn-ghost.p-1\.5, .btn-ghost.p-1 { display: inline-flex; align-items: center; justify-content: center; }
 }
