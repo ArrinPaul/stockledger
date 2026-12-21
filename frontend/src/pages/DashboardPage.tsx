@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
   BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
-  SlidersHorizontal, GripVertical, Trash2, RotateCcw, Save, Columns2,
+  SlidersHorizontal, GripVertical, Trash2, RotateCcw, Save, Columns2, Undo2, Redo2, Pencil,
 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,8 @@ import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { FirstRunChecklist, type ChecklistStep } from "../components/FirstRunChecklist";
 import { usePermissions } from "../hooks/usePermissions";
+import { useDraftHistory } from "../hooks/useDraftHistory";
+import AddWidgetPanel from "../components/dashboard/AddWidgetPanel";
 import { useModules, WIDGET_MODULE } from "../hooks/useModules";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
@@ -98,7 +100,19 @@ export default function DashboardPage() {
     [selectedOrganization?.industry]
   );
 
-  const [draftWidgets, setDraftWidgets] = useState<DashboardWidgetInstance[] | null>(null);
+  const {
+    draft: draftWidgets,
+    set: setDraftWidgets,
+    mark: markDraft,
+    undo: undoDraft,
+    redo: redoDraft,
+    reset: resetDraft,
+    canUndo,
+    canRedo,
+  } = useDraftHistory<DashboardWidgetInstance[]>();
+  const [showAdd, setShowAdd] = useState(false);
+  const [titleEditId, setTitleEditId] = useState<string | null>(null);
+  const [previewRole, setPreviewRole] = useState<"" | "ADMIN" | "MANAGER" | "OPERATOR">("");
   const [savingLayout, setSavingLayout] = useState(false);
 
   const serverWidgets: DashboardWidgetInstance[] = useMemo(() => {
@@ -274,7 +288,7 @@ export default function DashboardPage() {
       const [item] = list.splice(from, 1);
       list.splice(toIdx, 0, item);
       return list;
-    });
+    }, { track: false });
   }
 
   // While dragging, follow the pointer on the whole window. The grip itself is moved in the
@@ -317,6 +331,34 @@ export default function DashboardPage() {
       (prev ?? serverWidgets).map((w, i) => (i === idx ? { ...w, w: w.w === 2 ? 1 : 2 } : w))
     );
   }
+
+  function setWidgetTitle(idx: number, title: string) {
+    setDraftWidgets((prev) =>
+      (prev ?? serverWidgets).map((w, i) => {
+        if (i !== idx) return w;
+        const { title: _old, ...rest } = (w.config ?? {}) as Record<string, unknown>;
+        void _old;
+        const config = title.trim() ? { ...rest, title: title.slice(0, 60) } : rest;
+        return { ...w, config: Object.keys(config).length ? config : undefined };
+      }),
+      { track: false } // opening the title box already made one undo step
+    );
+  }
+
+  // Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) while editing, unless the person is typing in a field
+  useEffect(() => {
+    if (!editMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undoDraft(); }
+      else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redoDraft(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editMode, undoDraft, redoDraft]);
 
   function removeWidget(idx: number) {
     setDraftWidgets((prev) => (prev ?? serverWidgets).filter((_, i) => i !== idx));
@@ -362,6 +404,15 @@ export default function DashboardPage() {
   const recentAllocations = [...allocations].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
   const topSuggestions = suggestions.slice(0, 5);
   const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50));
+
+  const previewRoleName = {
+    ADMIN: t("dashboard.previewRoles.ADMIN"),
+    MANAGER: t("dashboard.previewRoles.MANAGER"),
+    OPERATOR: t("dashboard.previewRoles.OPERATOR"),
+  };
+  // "Preview as": in edit mode, widgets the chosen role may not see are dimmed and tagged
+  const hiddenForPreview = (type: string) =>
+    previewRole !== "" && !(WIDGET_CATALOG.find((d) => d.type === type)?.requiredRoles ?? []).includes(previewRole);
 
   const permittedCatalog = WIDGET_CATALOG.filter((d) =>
     (role ? d.requiredRoles.includes(role) : true) && widgetOn(d.type)
@@ -779,7 +830,7 @@ export default function DashboardPage() {
               <Button
                 variant={editMode ? "primary" : "secondary"}
                 onClick={() => {
-                  setDraftWidgets(null);
+                  resetDraft();
                   setEditMode((v) => !v);
                 }}
               >
@@ -811,7 +862,7 @@ export default function DashboardPage() {
                   aria-label={t("dashboard.layoutScope")}
                   value={editScopeKey}
                   onChange={(e) => {
-                    setDraftWidgets(null);
+                    resetDraft();
                     setEditScopeKey(e.target.value as EditScopeKey);
                   }}
                   className="input text-xs ml-2 w-48 py-1"
@@ -824,21 +875,28 @@ export default function DashboardPage() {
                 </select>
               </label>
 
-              <select
-                aria-label={t("dashboard.addWidget")}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addWidget(e.target.value as DashboardWidgetType);
-                }}
-                className="input text-xs w-52 py-1"
-              >
-                <option value="">+ Add widget...</option>
-                {permittedCatalog.map((d) => (
-                  <option key={d.type} value={d.type}>
-                    {d.title}
-                  </option>
-                ))}
-              </select>
+              <Button variant="secondary" size="sm" onClick={() => setShowAdd((v) => !v)} aria-expanded={showAdd}>
+                <Plus size={13} aria-hidden="true" /> {t("dashboard.addWidget")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={undoDraft} disabled={!canUndo} aria-label={t("dashboard.undo")} title={t("dashboard.undo")}>
+                <Undo2 size={14} aria-hidden="true" />
+              </Button>
+              <Button variant="ghost" size="sm" onClick={redoDraft} disabled={!canRedo} aria-label={t("dashboard.redo")} title={t("dashboard.redo")}>
+                <Redo2 size={14} aria-hidden="true" />
+              </Button>
+              <label className="text-xs font-medium text-[var(--text-secondary)]">
+                {t("dashboard.previewAs")}
+                <select
+                  value={previewRole}
+                  onChange={(e) => setPreviewRole(e.target.value as typeof previewRole)}
+                  className="input text-xs ml-2 w-32 py-1"
+                >
+                  <option value="">{t("dashboard.previewMe")}</option>
+                  <option value="ADMIN">{previewRoleName.ADMIN}</option>
+                  <option value="MANAGER">{previewRoleName.MANAGER}</option>
+                  <option value="OPERATOR">{previewRoleName.OPERATOR}</option>
+                </select>
+              </label>
             </div>
 
             <div className="flex items-center gap-2">
@@ -851,6 +909,16 @@ export default function DashboardPage() {
             </div>
           </div>
         </Card>
+      )}
+
+      {editMode && canManage && showAdd && (
+        <AddWidgetPanel
+          catalog={permittedCatalog}
+          onAdd={(def) => {
+            addWidget(def.type);
+            addToast(t("dashboard.widgetAdded", { name: def.title }), "success");
+          }}
+        />
       )}
 
       {showChecklist && (
@@ -876,7 +944,7 @@ export default function DashboardPage() {
           <div
             key={w.id}
             data-widget-id={w.id}
-            className={`${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""}`}
+            className={`${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""} ${editMode && hiddenForPreview(w.type) ? "opacity-40" : ""}`}
           >
             {editMode && (
               <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">
@@ -886,6 +954,7 @@ export default function DashboardPage() {
                     aria-label={t("dashboard.dragHandle", { name: WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type })}
                     onPointerDown={(e) => {
                       e.preventDefault();
+                      markDraft(); // the whole drag becomes one undo step
                       setDraggingId(w.id);
                     }}
                     onKeyDown={(e) => handleGripKey(e, idx)}
@@ -895,8 +964,26 @@ export default function DashboardPage() {
                     <GripVertical size={14} aria-hidden="true" />
                   </button>
                   {WIDGET_CATALOG.find((d) => d.type === w.type)?.title ?? w.type}
+                  {hiddenForPreview(w.type) && (
+                    <span className="rounded bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[11px] text-[var(--status-warning-text)]">
+                      {t("dashboard.hiddenFor", { role: previewRole ? previewRoleName[previewRole] : "" })}
+                    </span>
+                  )}
                 </span>
                 <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (titleEditId !== w.id) markDraft();
+                      setTitleEditId((cur) => (cur === w.id ? null : w.id));
+                    }}
+                    title={t("dashboard.customTitle")}
+                    aria-label={t("dashboard.customTitle")}
+                    aria-expanded={titleEditId === w.id}
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)]"
+                  >
+                    <Pencil size={13} />
+                  </button>
                   <button
                     type="button"
                     onClick={() => toggleWidth(idx)}
@@ -917,6 +1004,21 @@ export default function DashboardPage() {
                   </button>
                 </div>
               </div>
+            )}
+            {editMode && titleEditId === w.id && (
+              <input
+                type="text"
+                autoFocus
+                maxLength={60}
+                value={typeof w.config?.title === "string" ? w.config.title : ""}
+                onChange={(e) => setWidgetTitle(idx, e.target.value)}
+                placeholder={t("dashboard.customTitlePlaceholder")}
+                aria-label={t("dashboard.customTitle")}
+                className="input text-xs w-full mb-1.5"
+              />
+            )}
+            {typeof w.config?.title === "string" && w.config.title && (
+              <h2 className="mb-2 font-display text-lg text-[var(--text-primary)]">{w.config.title}</h2>
             )}
             {renderWidget(w)}
           </div>

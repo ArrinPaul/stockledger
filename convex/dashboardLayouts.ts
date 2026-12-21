@@ -156,6 +156,19 @@ export const saveDashboardLayout = orgMutation({
       if (!Number.isFinite(w.x) || w.x < 0 || !Number.isFinite(w.y) || w.y < 0) {
         throw new ConvexError("Widget coordinates must be non-negative");
       }
+      if (w.config !== undefined) {
+        // config is free-form (saved reports keep an id there, any widget can keep a custom title), so bound it
+        if (typeof w.config !== "object" || w.config === null || Array.isArray(w.config)) {
+          throw new ConvexError("Widget settings must be an object");
+        }
+        if (JSON.stringify(w.config).length > 2000) {
+          throw new ConvexError("Widget settings are too large");
+        }
+        const title = (w.config as Record<string, unknown>).title;
+        if (title !== undefined && (typeof title !== "string" || title.length > 60)) {
+          throw new ConvexError("Widget title must be text of at most 60 characters");
+        }
+      }
     }
 
     const existing = await ctx.db
