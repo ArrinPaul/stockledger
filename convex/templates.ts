@@ -1,7 +1,9 @@
 import { ConvexError, v } from "convex/values";
-import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { orgMutation, orgQuery, type OrgMutationCtx } from "./lib/orgFunctions";
+import type { Id } from "./_generated/dataModel";
+import { parseSetup, SETUP_FORMAT, SETUP_MAX_BYTES, SETUP_VERSION } from "./lib/setupFile";
 import { logAudit } from "./lib/activity";
-import { getTemplate } from "./lib/templates";
+import { getTemplate, type WorkspaceTemplate } from "./lib/templates";
 import { WIDGET_REQUIRED_ROLES } from "./dashboardLayouts";
 
 // Workspace templates (see convex/lib/templates.ts for the data). Admin only: a template changes how the whole
@@ -29,30 +31,27 @@ export const getTemplateState = orgQuery({
   },
 });
 
-export const applyTemplate = orgMutation({
-  args: {
-    organizationId: v.id("organizations"),
-    templateId: v.string(),
-    replaceDashboard: v.boolean(),
-    setModules: v.optional(v.boolean()),
-  },
-  roles: ["ADMIN"],
-  handler: async (ctx, args) => {
-    const template = getTemplate(args.templateId);
-    if (!template) throw new ConvexError("Unknown template");
+/** Applies a template (built in or imported) to the caller's organization. Adds what is missing, never deletes. */
+async function applyTemplateData(
+  ctx: OrgMutationCtx,
+  organizationId: Id<"organizations">,
+  template: WorkspaceTemplate,
+  replaceDashboard: boolean,
+  setModules: boolean | undefined
+) {
     for (const w of template.dashboard) {
       if (!WIDGET_REQUIRED_ROLES[w.type]) throw new ConvexError(`Template uses an unknown widget "${w.type}"`);
     }
 
-    // orgMutation has already checked that args.organizationId is the caller's own organization.
-    const org = await ctx.db.get(args.organizationId);
+    // orgMutation has already checked that organizationId is the caller's own organization.
+    const org = await ctx.db.get(organizationId);
     if (!org) throw new ConvexError("Organization not found");
     const now = Date.now();
 
     // The org-wide dashboard layout, which is the one a template replaces.
     const layout = await ctx.db
       .query("dashboardLayouts")
-      .withIndex("by_org_scope", (q) => q.eq("organizationId", args.organizationId).eq("scope", "org").eq("scopeId", "default"))
+      .withIndex("by_org_scope", (q) => q.eq("organizationId", organizationId).eq("scope", "org").eq("scopeId", "default"))
       .first();
 
     const previous = {
@@ -60,23 +59,23 @@ export const applyTemplate = orgMutation({
       customDomainConfig: org.customDomainConfig,
       hadDashboard: layout !== null,
       dashboard: layout?.widgets,
-      modulesReplaced: args.setModules === true,
+      modulesReplaced: setModules === true,
       enabledModules: org.enabledModules,
     };
 
-    await ctx.db.patch(args.organizationId, {
+    await ctx.db.patch(organizationId, {
       industry: template.industry,
       customDomainConfig: { ...(org.customDomainConfig ?? {}), terms: template.terms },
-      ...(args.setModules ? { enabledModules: template.modules } : {}),
+      ...(setModules ? { enabledModules: template.modules } : {}),
       updatedAt: now,
     });
 
-    if (args.replaceDashboard) {
+    if (replaceDashboard) {
       if (layout) {
         await ctx.db.patch(layout._id, { widgets: template.dashboard, templateId: template.id, version: layout.version + 1, updatedAt: now });
       } else {
         await ctx.db.insert("dashboardLayouts", {
-          organizationId: args.organizationId,
+          organizationId: organizationId,
           scope: "org",
           scopeId: "default",
           templateId: template.id,
@@ -92,33 +91,33 @@ export const applyTemplate = orgMutation({
 
     const categories = await ctx.db
       .query("itemCategories")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
       .take(1000);
     const haveCategory = new Set(categories.map((c) => c.name.trim().toLowerCase()));
     for (const name of template.categories) {
       if (haveCategory.has(name.toLowerCase())) continue;
-      await ctx.db.insert("itemCategories", { organizationId: args.organizationId, name, createdAt: now, updatedAt: now });
+      await ctx.db.insert("itemCategories", { organizationId: organizationId, name, createdAt: now, updatedAt: now });
       added.categories++;
     }
 
     for (const u of template.units) {
       const exists = await ctx.db
         .query("unitDefinitions")
-        .withIndex("by_org_symbol", (q) => q.eq("organizationId", args.organizationId).eq("symbol", u.symbol))
+        .withIndex("by_org_symbol", (q) => q.eq("organizationId", organizationId).eq("symbol", u.symbol))
         .first();
       if (exists) continue;
-      await ctx.db.insert("unitDefinitions", { organizationId: args.organizationId, ...u, createdAt: now, updatedAt: now });
+      await ctx.db.insert("unitDefinitions", { organizationId: organizationId, ...u, createdAt: now, updatedAt: now });
       added.units++;
     }
 
     for (const f of template.customFields) {
       const same = await ctx.db
         .query("customFieldDefinitions")
-        .withIndex("by_org_key", (q) => q.eq("organizationId", args.organizationId).eq("key", f.key))
+        .withIndex("by_org_key", (q) => q.eq("organizationId", organizationId).eq("key", f.key))
         .collect();
       if (same.some((d) => (d.entityType ?? "item") === "item")) continue;
       await ctx.db.insert("customFieldDefinitions", {
-        organizationId: args.organizationId,
+        organizationId: organizationId,
         entityType: "item",
         name: f.name,
         key: f.key,
@@ -136,31 +135,45 @@ export const applyTemplate = orgMutation({
     for (const r of template.alertRules) {
       const exists = await ctx.db
         .query("alertRules")
-        .withIndex("by_org_type", (q) => q.eq("organizationId", args.organizationId).eq("ruleType", r.ruleType))
+        .withIndex("by_org_type", (q) => q.eq("organizationId", organizationId).eq("ruleType", r.ruleType))
         .first();
       if (exists) continue;
-      await ctx.db.insert("alertRules", { organizationId: args.organizationId, ruleType: r.ruleType, enabled: true, thresholdValue: r.thresholdValue, createdAt: now, updatedAt: now });
+      await ctx.db.insert("alertRules", { organizationId: organizationId, ruleType: r.ruleType, enabled: true, thresholdValue: r.thresholdValue, createdAt: now, updatedAt: now });
       added.rules++;
     }
 
     const id = await ctx.db.insert("templateApplications", {
-      organizationId: args.organizationId,
+      organizationId: organizationId,
       templateId: template.id,
       appliedBy: ctx.user._id,
       appliedAt: now,
-      replacedDashboard: args.replaceDashboard,
+      replacedDashboard: replaceDashboard,
       previous,
       added,
     });
     await logAudit(ctx, {
       action: "APPLY_WORKSPACE_TEMPLATE",
       entityType: "organization",
-      entityId: args.organizationId,
+      entityId: organizationId,
       performedBy: ctx.user._id,
-      organizationId: args.organizationId,
-      details: { templateId: template.id, replaceDashboard: args.replaceDashboard, setModules: args.setModules === true, added },
+      organizationId: organizationId,
+      details: { templateId: template.id, replaceDashboard: replaceDashboard, setModules: setModules === true, added },
     });
     return { applicationId: id, added };
+}
+
+export const applyTemplate = orgMutation({
+  args: {
+    organizationId: v.id("organizations"),
+    templateId: v.string(),
+    replaceDashboard: v.boolean(),
+    setModules: v.optional(v.boolean()),
+  },
+  roles: ["ADMIN"],
+  handler: async (ctx, args) => {
+    const template = getTemplate(args.templateId);
+    if (!template) throw new ConvexError("Unknown template");
+    return applyTemplateData(ctx, args.organizationId, template, args.replaceDashboard, args.setModules);
   },
 });
 
@@ -208,5 +221,60 @@ export const revertTemplate = orgMutation({
       details: { templateId: latest.templateId },
     });
     return true;
+  },
+});
+
+/** Admin only: this organization's setup as a shareable file. Look and starter content only; never people, keys, hooks or secrets. */
+export const exportSetup = orgQuery({
+  args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
+  handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.organizationId);
+    if (!org) throw new ConvexError("Organization not found");
+    const layout = await ctx.db
+      .query("dashboardLayouts")
+      .withIndex("by_org_scope", (q) => q.eq("organizationId", args.organizationId).eq("scope", "org").eq("scopeId", "default"))
+      .first();
+    const categories = await ctx.db.query("itemCategories").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(100);
+    const units = await ctx.db.query("unitDefinitions").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(50);
+    const fields = await ctx.db.query("customFieldDefinitions").withIndex("by_org_entity", (q) => q.eq("organizationId", args.organizationId).eq("entityType", "item")).take(100);
+    const rules = await ctx.db.query("alertRules").withIndex("by_org_type", (q) => q.eq("organizationId", args.organizationId)).take(10);
+
+    const terms = org.customDomainConfig?.terms;
+    return {
+      format: SETUP_FORMAT,
+      version: SETUP_VERSION,
+      name: `${org.name} setup`.slice(0, 60),
+      industry: org.industry ?? "GENERAL",
+      ...(terms && Object.keys(terms).length ? { terms } : {}),
+      dashboard: (layout?.widgets ?? []).map((w) => ({
+        id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h,
+        ...(typeof w.config?.title === "string" ? { config: { title: w.config.title } } : {}),
+      })),
+      ...(org.enabledModules ? { modules: org.enabledModules } : {}),
+      categories: categories.map((c) => c.name),
+      units: units.map((u) => ({ name: u.name, symbol: u.symbol, baseUnitSymbol: u.baseUnitSymbol, conversionFactor: u.conversionFactor })),
+      customFields: fields
+        .filter((f) => !f.archived && f.fieldType !== "reference")
+        .map((f) => ({ name: f.name, key: f.key, fieldType: f.fieldType, ...(f.options?.length ? { options: f.options } : {}) })),
+      alertRules: rules.filter((r) => r.enabled).map((r) => ({ ruleType: r.ruleType, thresholdValue: r.thresholdValue })),
+    };
+  },
+});
+
+/** Admin only: apply a setup file. The text is checked strictly (see lib/setupFile.ts) and handled as data only. */
+export const importSetup = orgMutation({
+  args: {
+    organizationId: v.id("organizations"),
+    setup: v.string(),
+    replaceDashboard: v.boolean(),
+    setModules: v.optional(v.boolean()),
+  },
+  roles: ["ADMIN"],
+  handler: async (ctx, args) => {
+    if (args.setup.length > SETUP_MAX_BYTES) throw new ConvexError("The setup file is too large");
+    const parsed = parseSetup(args.setup, Object.keys(WIDGET_REQUIRED_ROLES));
+    if (!parsed.ok) throw new ConvexError(parsed.error);
+    return applyTemplateData(ctx, args.organizationId, parsed.template, args.replaceDashboard, args.setModules);
   },
 });
