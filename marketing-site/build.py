@@ -34,6 +34,12 @@ home='''
    <span class="stamp" aria-hidden="true">Bay B full · blocked</span></div></div>
 </section></div>
 
+<div class="wrap"><section class="show"><span class="eyebrow">The real app</span><h2>Set it up like your own.</h2>
+ <p class="lead">Pick a ready setup for your kind of stockroom, switch off what you do not use, add your logo and colour, and arrange the dashboard by dragging. No code.</p>
+ <div class="shots"><figure class="shot"><img src="img/dashboard.jpg" width="1360" height="820" loading="lazy" alt="The StockLedger dashboard with warehouse capacity, item status and stock charts"><figcaption>The dashboard. Drag widgets, add or remove them, keep one layout for everyone or one of your own.</figcaption></figure>
+ <figure class="shot"><img src="img/templates.jpg" width="1360" height="820" loading="lazy" alt="The Templates screen with six ready setups: general, agriculture, retail, manufacturing, cold chain and pharmacy"><figcaption>Six ready setups. See what each one changes, apply it, undo it.</figcaption></figure></div>
+</section></div>
+
 <section class="band"><div class="wrap"><div class="split">
  <div><span class="eyebrow">The idea</span><h2>Written down once.</h2>
  <p class="lead">A spreadsheet lets anyone overwrite last week. A ledger does not. StockLedger keeps stock as a list of movements, so the number on screen can always be explained.</p></div>

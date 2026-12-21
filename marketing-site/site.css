@@ -189,3 +189,11 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
 .form-status.ok{color:#2B6E57}.form-status.err{color:var(--red)}
 html[data-theme=dark] .form-status.ok{color:#7FD3AE}
 .btn:disabled{opacity:.6;cursor:wait}
+
+/* real product screenshots */
+.show{padding-top:8px}.show .lead{max-width:60ch}
+.shots{display:grid;grid-template-columns:1.35fr 1fr;gap:34px;margin-top:28px;align-items:start}
+.shot{margin:0}
+.shot img{display:block;width:100%;height:auto;border:2px solid var(--edge);box-shadow:8px 8px 0 var(--sh);background:var(--paper2)}
+.shot figcaption{font:13px/1.5 var(--mono);color:var(--muted);margin-top:16px;max-width:52ch}
+@media(max-width:1000px){.shots{grid-template-columns:1fr;gap:30px}}
