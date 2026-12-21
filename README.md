@@ -1,20 +1,133 @@
+<div align="center">
+
 # StockLedger
 
-Inventory and warehouse software for small operators. Organizations pick an industry profile and track items, warehouses and bins, allocations, lots and serials, sales and purchase orders, cycle counts and work orders. Every record belongs to one organization, and nobody can see another organization's data.
+**Inventory and warehouse software for small operators.**
+Pick a template, switch on the modules you need, shape the dashboard, and give every organization its own look. Every record belongs to one organization, and nobody can see another organization's data.
+
+![A tour of StockLedger: dashboard, customize mode, templates, modules, branding, announcements, insights, dark theme and Hindi](docs/img/tour.gif)
+
+<sub>The tour above is made from the screenshots below. Click any image to see it full size.</sub>
+
+</div>
 
 **Stack:** React 19, Vite, Tailwind 4 (`frontend/`) · Convex backend (`convex/`) · built-in email and password sign-in with short-lived JWTs · Vitest and convex-test for the backend · Playwright for end-to-end tests · a static marketing site (`marketing-site/`).
 
+## Contents
+
+[What it does](#what-it-does) · [See it](#see-it) · [Templates](#templates) · [How it fits together](#how-it-fits-together) · [Who can do what](#who-can-do-what) · [Quick start](#quick-start) · [Demo mode](#demo-mode-no-backend) · [Everyday commands](#everyday-commands) · [How changes are checked](#how-changes-are-checked) · [Configuration](#configuration) · [Layout](#layout) · [Deploying](#deploying)
+
 ## What it does
 
-- **Workspace templates and modules.** Start from a ready-made template (industry vocabulary, dashboard and suggested brand colour), then switch whole modules on or off for the organization. A template can be reverted.
-- **Gated first-run setup.** A new organization stays on a setup flow (template, modules, branding) until an admin finishes it. Members see a waiting screen that opens by itself when setup is done, and the app opens for everyone anyway after 3 days so an absent admin cannot lock the team out.
-- **Dashboard builder.** Admins add, remove, resize, reorder and colour widgets, with undo and redo. Layouts can be exported and imported.
-- **Branding.** Logo, brand colour (eight presets or any hex) and default theme per organization, light or dark per person.
-- **Announcements.** Admins post a message for everyone or only for managers, with an importance level and an optional expiry. It shows as a banner on each person's dashboard until they dismiss it, and read state is kept per person. Posting and deleting are audit-logged.
-- **Alerts and notifications.** The bell shows capacity, low-stock, expiry and overdue alerts, with email delivery when Resend is set.
-- **Insights.** Capacity balance, depletion timelines and a six-month demand estimate worked out from your own allocations. This is arithmetic, not an AI model; [METHODOLOGY.md](METHODOLOGY.md) lists every rule and limit.
-- **Undo for settings.** Changes to modules, branding and similar settings offer an undo toast.
-- **English and Hindi**, including built-in statuses and terms. PDF reports stay English.
+| | |
+| --- | --- |
+| **Operations** | Items, warehouses and bins, allocations, transfers, lots and serials, sales and purchase orders, cycle counts and work orders, with an audit log of every change. |
+| **Templates and modules** | Start from a ready-made template, then switch whole modules (lots, sales orders, work orders, cycle counts, insights, webhooks) on or off. A template can be reverted. |
+| **First-run setup** | A new organization stays on a five-step setup (name, template, modules, branding, finish) until an admin completes it. Members wait on a screen that opens by itself, and the app opens for everyone after 3 days so an absent admin cannot lock the team out. |
+| **Dashboard builder** | Admins add, remove, resize, reorder and colour widgets, with undo and redo. Layouts can be exported and imported. |
+| **Branding** | Logo, brand colour (eight presets or any hex) and default theme per organization. Light or dark per person. |
+| **Announcements** | Admins post a message for everyone or only managers, with an importance level and an optional expiry. It shows as a dashboard banner and in the bell, and each person dismisses it for themselves. |
+| **Alerts** | Capacity, low-stock, expiry and overdue-order alerts in the bell, with email delivery when Resend is set. |
+| **Insights** | Capacity balance, depletion timelines and a six-month demand estimate worked out from your own allocations. This is plain arithmetic, not an AI model: [METHODOLOGY.md](METHODOLOGY.md) lists every rule and its limits. |
+| **Undo** | Changes to modules, branding and similar settings offer an undo toast. |
+| **Languages** | English and Hindi, including the built-in statuses and terms. PDF reports stay English. |
+| **Integrations** | API keys and signed webhooks ([docs/WEBHOOKS.md](docs/WEBHOOKS.md)). |
+
+## See it
+
+Everything below comes from [demo mode](#demo-mode-no-backend), so you can reproduce each screen yourself.
+
+[![Dashboard](docs/img/dashboard.jpg)](docs/img/dashboard.jpg)
+
+<details>
+<summary><b>Customize the dashboard</b>: drag, resize, colour, undo</summary>
+
+[![Dashboard in customize mode](docs/img/customize.jpg)](docs/img/customize.jpg)
+
+Admins edit the organization default; anyone can preview as another role before saving.
+</details>
+
+<details>
+<summary><b>Templates and modules</b>: set up a workspace in one step</summary>
+
+[![Template gallery](docs/img/templates.jpg)](docs/img/templates.jpg)
+[![Modules](docs/img/modules.jpg)](docs/img/modules.jpg)
+
+Preview shows exactly what a template changes before you apply it.
+</details>
+
+<details>
+<summary><b>First-run setup</b>: nothing opens until the admin finishes</summary>
+
+[![First-run setup](docs/img/onboarding.jpg)](docs/img/onboarding.jpg)
+</details>
+
+<details>
+<summary><b>Branding, announcements and insights</b></summary>
+
+[![Branding](docs/img/branding.jpg)](docs/img/branding.jpg)
+[![Announcements](docs/img/announcements.jpg)](docs/img/announcements.jpg)
+[![Insights](docs/img/insights.jpg)](docs/img/insights.jpg)
+</details>
+
+<details>
+<summary><b>Dark theme, Hindi and phones</b></summary>
+
+[![Dark theme](docs/img/dashboard-dark.jpg)](docs/img/dashboard-dark.jpg)
+[![Hindi interface](docs/img/hindi.jpg)](docs/img/hindi.jpg)
+
+<img src="docs/img/mobile.jpg" alt="Phone layout" width="280">
+</details>
+
+## Templates
+
+| Template | For |
+| --- | --- |
+| General warehouse | A neutral start for any stock: items, supplies, orders and a balanced dashboard. |
+| Agriculture and agribusiness | Crops from planting to storage, silos and cold stores, fertilizer and pesticide supplies. |
+| Retail and distribution | Products, customer orders and fast restocking, with open orders front and centre. |
+| Manufacturing | Raw materials, work in progress and finished goods, with supply levels and work orders in view. |
+| Cold chain and perishables | Temperature-sensitive stock with expiry dates, cold rooms and lot tracking. |
+| Pharmacy and clinic | Medicines and consumables with batches, expiry tracking and early low-stock warnings. |
+
+Each template sets the names for things, the dashboard, starter categories, units, item fields, alert rules and a suggested brand colour. Templates are data: they live in `convex/lib/templates.ts` (what the server applies) and `frontend/src/config/dashboardTemplates.ts` (widget titles and descriptions).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    App["React app<br/>(frontend/)"]
+    Demo["Demo mode<br/>fixtures, no backend"]
+  end
+  subgraph Convex["Convex deployment (convex/)"]
+    Auth["Sign-in<br/>JWT sessions"]
+    Fn["Queries and mutations<br/>org-scoped wrappers"]
+    Http["HTTP routes<br/>/contact, /errors, webhooks"]
+    DB[("Tables<br/>every row has organizationId")]
+    Jobs["Scheduled jobs<br/>cleanup, alerts, reconcile"]
+  end
+  Site["Marketing site<br/>(static)"] --> Http
+  App --> Auth
+  App --> Fn
+  Fn --> DB
+  Jobs --> DB
+  Fn -- "alert emails" --> Resend["Resend"]
+  Fn -- "signed events" --> Hooks["Customer webhooks"]
+  Demo -. "replaces convex/react" .-> App
+```
+
+Every business table has an `organizationId`, and every function checks it through the helpers in `convex/lib/orgFunctions.ts`. People join an organization only by invitation. More detail: [docs/TENANCY.md](docs/TENANCY.md), [docs/DESIGN.md](docs/DESIGN.md), [METHODOLOGY.md](METHODOLOGY.md).
+
+## Who can do what
+
+| Role | Can |
+| --- | --- |
+| **Admin** | Everything, including settings, templates, modules, branding, dashboard defaults, announcements, members and roles, and API keys and webhooks. |
+| **Manager** | Everything an operator can, plus the actions marked manage-only in the code. Sees manager-only announcements. |
+| **Operator** | Day-to-day recording of stock, orders and counts. |
+
+Each function states which roles may call it (`convex/lib/orgFunctions.ts`). Custom roles and per-warehouse permissions narrow this further.
 
 ## Quick start
 
@@ -70,6 +183,24 @@ cd frontend && npm run demo      # http://localhost:5190/demo/index.html?path=/i
 
 `marketing-site/` is plain HTML generated by `cd marketing-site && python build.py` (edit `build.py` and `site.css`, not the `.html` files). Serve it from any static host. The contact form posts to your Convex deployment (`/contact`); the build reads the URL from `frontend/.env.local`, or set `CONTACT_ENDPOINT` to override it.
 
+## How changes are checked
+
+Nothing goes straight to `master`: every change is a branch, a pull request and green checks. [CONTRIBUTING.md](CONTRIBUTING.md) has the full flow.
+
+```mermaid
+flowchart LR
+  PR["Pull request"] --> V["verify<br/>types, lint, i18n, palette,<br/>tests, build"]
+  PR --> D["demo browser tests<br/>every page, light and dark,<br/>desktop and phone"]
+  PR --> S["dependency audit<br/>secret scan<br/>new-dependency review"]
+  PR --> C["CodeQL"]
+  V --> G{"CI gate"}
+  D --> G
+  S --> G
+  C --> G
+  G --> M["Merge to master"]
+  B["backend browser tests<br/>(advisory)"] -.-> G
+```
+
 ## Configuration
 
 Set deployment variables with `npx convex env set NAME value` (they are per deployment). No real values belong in the repository; `.env.example` and `frontend/.env.example` list the names.
@@ -100,14 +231,8 @@ frontend/e2e*/   Playwright tests (e2e = real deployment, e2e-demo = demo mode)
 marketing-site/  Public site, generated by build.py
 design/          palette.json, the shared colours
 scripts/         i18n check, palette sync, auth key generator
-docs/            Design, tenancy and extension notes
+docs/            Design, tenancy, webhooks and extension notes, plus docs/img (README images)
 ```
-
-Every business table has an `organizationId`, and every function checks it through the helpers in `convex/lib/auth.ts`. People join an organization only by invitation. Roles are `ADMIN`, `MANAGER` and `OPERATOR`. More detail: [docs/TENANCY.md](docs/TENANCY.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/EXTENDING.md](docs/EXTENDING.md), [METHODOLOGY.md](METHODOLOGY.md).
-
-## Contributing and checks
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the branch and pull request flow and what each check does.
 
 ## Deploying
 
