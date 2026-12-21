@@ -12,10 +12,10 @@ export function KPI({
   icon?: ReactNode;
 }) {
   return (
-    <div className="card p-4 sm:p-5 flex items-start justify-between gap-3">
+    <div className="card px-4 py-3 sm:px-5 sm:py-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="text-xs font-medium text-[var(--text-muted)]">{label}</p>
-        <p className="font-display text-3xl font-semibold text-[var(--text-primary)] tabular-nums mt-2">
+        <p className="font-display text-2xl font-semibold text-[var(--text-primary)] tabular-nums mt-1">
           {value}
         </p>
         {meta && (
