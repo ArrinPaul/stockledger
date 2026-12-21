@@ -37,6 +37,8 @@ export function PurchaseOrdersModal({
     organizationId,
   });
   const createPO = useMutation(api.purchaseOrders.createPurchaseOrder);
+  const draftAll = useMutation(api.purchaseOrders.createReorderDrafts);
+  const [drafting, setDrafting] = useState(false);
   const markOrdered = useMutation(api.purchaseOrders.markOrdered);
   const receivePO = useMutation(api.purchaseOrders.receivePurchaseOrder);
   const cancelPO = useMutation(api.purchaseOrders.cancelPurchaseOrder);
@@ -48,6 +50,21 @@ export function PurchaseOrdersModal({
   const poFieldDefs = useCustomFieldsForEntity("purchaseOrder");
   const [partialQty, setPartialQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  async function handleDraftAll() {
+    setDrafting(true);
+    try {
+      const r = await draftAll({ organizationId });
+      addToast(
+        r.created === 0 ? t("resources.draftAllNone") : t("resources.draftAllDone", { count: r.created, suppliers: r.bySupplier.length }),
+        r.created === 0 ? "info" : "success",
+      );
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -79,6 +96,11 @@ export function PurchaseOrdersModal({
           <p className="text-xs font-semibold text-[var(--status-warning-text)] ">
             {t("resources.reorderSuggestions")} ({suggestions.length})
           </p>
+          {canManage && suggestions.some((s) => !s.hasOpenOrder) && (
+            <Button type="button" variant="primary" loading={drafting} onClick={() => void handleDraftAll()}>
+              {t("resources.draftAll", { count: suggestions.filter((s) => !s.hasOpenOrder).length })}
+            </Button>
+          )}
           <div className="space-y-1.5">
             {suggestions.map((s) => (
               <div

@@ -47,6 +47,10 @@ export const byFunction: Record<string, unknown> = {
   "warehouses:listWarehouses": warehouses,
   "items:listItems": items,
   "resources:listResources": resources,
+  "purchaseOrders:getReorderSuggestions": [
+    { resourceId: "r1", resourceName: "Hydraulic oil", currentStock: 12, pendingOnOrder: 0, hasOpenOrder: false, minStockThreshold: 40, suggestedQuantity: 60, supplierId: "s1", supplierName: "Kaveri Industrial", estimatedCost: 5400 },
+    { resourceId: "r2", resourceName: "Packing tape", currentStock: 0, pendingOnOrder: 0, hasOpenOrder: false, minStockThreshold: 50, suggestedQuantity: 100, estimatedCost: 1800 },
+  ],
   "resources:listItemResources": itemResources,
   "allocations:listAllocations": allocations,
   "auditLogs:listAuditLogs": auditLogs,

@@ -45,6 +45,7 @@ export function useMutation(ref?: unknown) {
   return async (args?: { modules?: string[]; id?: string; title?: string; body?: string; severity?: "info" | "important"; audience?: "ALL" | "MANAGERS" }) => {
     const name = ref ? getFunctionName(ref as never) : "";
     if (name === "onboarding:completeOnboarding") { state.onboarded = true; bump(); }
+    if (name === "purchaseOrders:createReorderDrafts") return { created: 2, remaining: 0, bySupplier: [{ supplierId: "s1", supplierName: "Kaveri Industrial", count: 1 }, { supplierId: null, supplierName: null, count: 1 }] };
     if (name === "announcements:create" && args?.title) {
       announcements.unshift({ _id: `an${Date.now()}`, title: args.title, body: args.body ?? "", severity: args.severity ?? "info", audience: args.audience ?? "ALL", createdAt: Date.now(), expiresAt: null, read: false });
       bump();
