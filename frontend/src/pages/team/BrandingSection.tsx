@@ -9,6 +9,7 @@ import {
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useBranding } from "../../hooks/useBranding";
+import { useUndoableChange } from "../../hooks/useUndoableChange";
 import { useToast } from "../../components/Toast";
 import { Button } from "../../components/ui";
 import { getFriendlyErrorMessage } from "../../utils/errors";
@@ -24,6 +25,7 @@ export default function BrandingSection({ embedded = false, onDirtyChange }: { e
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
   const { addToast } = useToast();
+  const undoable = useUndoableChange();
   const saved = useBranding();
   const makeUploadUrl = useMutation(api.branding.generateLogoUploadUrl);
   const save = useMutation(api.branding.setBranding);
@@ -58,9 +60,14 @@ export default function BrandingSection({ embedded = false, onDirtyChange }: { e
   const saveLook = () =>
     run(async () => {
       if (!currentOrgId) return;
-      await save({ organizationId: currentOrgId, brandColor: color ? color.toUpperCase() : null, defaultTheme: theme || null });
+      const prev = { brandColor: saved?.brandColor ?? null, defaultTheme: saved?.defaultTheme ?? null };
+      const nextValues = { brandColor: color ? color.toUpperCase() : null, defaultTheme: theme || null };
+      await undoable({
+        apply: () => save({ organizationId: currentOrgId, ...nextValues }),
+        revert: () => save({ organizationId: currentOrgId, ...prev }),
+        message: t("branding.saved"),
+      });
       setDraft({});
-      addToast(t("branding.saved"), "success");
     });
 
   const uploadLogo = (file: File) =>

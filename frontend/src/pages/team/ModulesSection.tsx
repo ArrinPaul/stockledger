@@ -7,8 +7,7 @@ import { MODULE_IDS, type ModuleId } from "../../../../convex/lib/modules";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useModules } from "../../hooks/useModules";
-import { useToast } from "../../components/Toast";
-import { getFriendlyErrorMessage } from "../../utils/errors";
+import { useUndoableChange } from "../../hooks/useUndoableChange";
 
 /** Settings, Modules: switch optional parts of the product on or off. Nothing is deleted. */
 export default function ModulesSection({ embedded = false }: { embedded?: boolean } = {}) {
@@ -16,21 +15,21 @@ export default function ModulesSection({ embedded = false }: { embedded?: boolea
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
   const { isEnabled } = useModules();
-  const { addToast } = useToast();
+  const undoable = useUndoableChange();
   const save = useMutation(api.modules.setEnabledModules);
   const [busy, setBusy] = useState<ModuleId | null>(null);
 
   async function toggle(id: ModuleId) {
     if (!currentOrgId) return;
     const next = MODULE_IDS.filter((m) => (m === id ? !isEnabled(id) : isEnabled(m)));
+    const before = MODULE_IDS.filter((m) => isEnabled(m));
     setBusy(id);
-    try {
-      await save({ organizationId: currentOrgId, modules: next });
-    } catch (err) {
-      addToast(getFriendlyErrorMessage(err), "error");
-    } finally {
-      setBusy(null);
-    }
+    await undoable({
+      apply: () => save({ organizationId: currentOrgId, modules: next }),
+      revert: () => save({ organizationId: currentOrgId, modules: before }),
+      message: t("undoable.moduleSaved", { name: t(`modules.items.${id}.name`), state: t(next.includes(id) ? "undoable.on" : "undoable.off") }),
+    });
+    setBusy(null);
   }
 
   return (

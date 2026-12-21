@@ -281,6 +281,14 @@ label { font-weight: 500; }
 .page-enter > *:nth-child(3) { animation-delay: 80ms; }
 .page-enter > *:nth-child(4) { animation-delay: 120ms; }
 .page-enter > *:nth-child(n+5) { animation-delay: 160ms; }
+/* Dashboard widgets and onboarding steps arrive one after the other; the delay comes from --i (set in the page) */
+.stagger-in { animation: riseIn 360ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 45ms); }
+.step-in { animation: stepIn 260ms var(--ease-out) both; }
+@keyframes stepIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+/* Menu groups fold with a short slide instead of snapping */
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 220ms var(--ease-out), opacity 180ms var(--ease-out), visibility 0s; }
+.fold > div { overflow: hidden; min-height: 0; }
+.fold[data-open="false"] { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows 220ms var(--ease-out), opacity 150ms var(--ease-out), visibility 0s 220ms; }
 @keyframes riseIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .table-row { cursor: default; }
 tbody tr:hover td { background: var(--surface-hover); }
