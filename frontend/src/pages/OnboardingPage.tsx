@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { onboardingOpensAt } from "../utils/onboardingGate";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "convex/react";
 import { BookOpen, Check, LogOut } from "lucide-react";
@@ -134,11 +135,14 @@ export default function OnboardingPage() {
 export function OnboardingWaiting() {
   const { t } = useTranslation();
   const { signOut } = useAuth();
+  const { selectedOrganization } = useOrganization();
+  const opens = onboardingOpensAt(selectedOrganization);
   return (
     <div className="min-h-screen flex items-center justify-center p-6" style={{ background: "var(--bg-primary)" }}>
       <div className="card p-8 max-w-md text-center space-y-3">
         <h1 className="font-display text-2xl text-[var(--text-primary)]">{t("onboarding.waitingTitle")}</h1>
         <p className="text-sm text-[var(--text-secondary)]">{t("onboarding.waitingBody")}</p>
+        {opens !== null && <p className="text-xs text-[var(--text-muted)]">{t("onboarding.waitingOpens", { date: new Date(opens).toLocaleDateString() })}</p>}
         <Button type="button" variant="secondary" onClick={() => void signOut()}>{t("common.signOut")}</Button>
       </div>
     </div>

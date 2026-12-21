@@ -20,6 +20,7 @@ interface OrgSummary {
   enabledModules?: string[];
   /** PENDING until an admin finishes first-run setup. Missing means done (older workspaces). */
   onboardingStatus?: "PENDING" | "DONE";
+  _creationTime?: number;
 }
 
 interface OrganizationContextType {
