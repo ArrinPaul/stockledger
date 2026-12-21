@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { Download, LayoutTemplate, RotateCcw, Upload } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
-import { WORKSPACE_TEMPLATES, type WorkspaceTemplate } from "../../../../convex/lib/templates";
+import { TEMPLATE_COLOURS, WORKSPACE_TEMPLATES, type WorkspaceTemplate } from "../../../../convex/lib/templates";
 import { parseSetup, SETUP_MAX_BYTES } from "../../../../convex/lib/setupFile";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -32,6 +32,8 @@ export default function TemplatesSection({ embedded = false }: { embedded?: bool
   const [preview, setPreview] = useState<WorkspaceTemplate | null>(null);
   const [replaceDashboard, setReplaceDashboard] = useState(false);
   const [setModules, setSetModules] = useState(false);
+  const [useColour, setUseColour] = useState(false);
+  const setBranding = useMutation(api.branding.setBranding);
   const [busy, setBusy] = useState(false);
 
   async function confirmApply() {
@@ -41,6 +43,8 @@ export default function TemplatesSection({ embedded = false }: { embedded?: bool
       const res = fileText !== null
         ? await importSetup({ organizationId: currentOrgId, setup: fileText, replaceDashboard, setModules })
         : await apply({ organizationId: currentOrgId, templateId: preview.id, replaceDashboard, setModules });
+      const colour = fileText === null ? TEMPLATE_COLOURS[preview.id] : undefined;
+      if (useColour && colour) await setBranding({ organizationId: currentOrgId, brandColor: colour });
       addToast(t("templates.applied", { name: preview.name, count: res ? res.added.categories + res.added.units + res.added.fields + res.added.rules : 0 }), "success");
       setPreview(null);
     } catch (err) {
@@ -138,6 +142,7 @@ export default function TemplatesSection({ embedded = false }: { embedded?: bool
                     setFileText(null);
                     setReplaceDashboard(false);
                     setSetModules(false);
+                    setUseColour(false);
                     setPreview(tpl);
                   }}
                 >
@@ -203,6 +208,16 @@ export default function TemplatesSection({ embedded = false }: { embedded?: bool
               <input type="checkbox" className="mt-0.5" checked={setModules} onChange={(e) => setSetModules(e.target.checked)} />
               <span>{t("templates.setModules", { list: preview.modules.map((m) => t(`modules.items.${m}.name`)).join(", ") })}</span>
             </label>
+            {fileText === null && TEMPLATE_COLOURS[preview.id] && (
+              <label className="flex items-start gap-2 text-[var(--text-primary)]">
+                <input type="checkbox" className="mt-0.5" checked={useColour} onChange={(e) => setUseColour(e.target.checked)} />
+                <span className="inline-flex items-center gap-2">
+                  {t("templates.useColour")}
+                  <span aria-hidden="true" className="inline-block h-4 w-4 rounded-full border border-[var(--border)]" style={{ background: TEMPLATE_COLOURS[preview.id] }} />
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">{TEMPLATE_COLOURS[preview.id]}</span>
+                </span>
+              </label>
+            )}
             <div className="flex justify-end gap-2 pt-1">
               <Button type="button" variant="secondary" onClick={() => setPreview(null)}>
                 {t("common.cancel")}

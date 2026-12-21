@@ -211,7 +211,7 @@ export default function MainLayout() {
     return (
       <>
         {/* Brand */}
-        <div className="flex items-center gap-3 px-4 py-4 min-h-[60px]">
+        <div className="flex items-center gap-3 px-4 py-3 min-h-[52px]">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
             style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
@@ -247,7 +247,7 @@ export default function MainLayout() {
         </div>
 
         {/* Navigation */}
-        <nav aria-label={t("nav.primary")} className="rail-scroll flex-1 px-3 py-3 overflow-y-auto space-y-5 border-t" style={{ borderColor: "var(--rail-border)" }}>
+        <nav aria-label={t("nav.primary")} className="rail-scroll flex-1 px-3 py-2 overflow-y-auto space-y-3 border-t" style={{ borderColor: "var(--rail-border)" }}>
           {SECTIONS.map((section) => {
             const items = navItems.filter((n) => n.section === section);
             if (items.length === 0) return null;
@@ -291,9 +291,9 @@ export default function MainLayout() {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 space-y-2 border-t" style={{ borderColor: "var(--rail-border)" }}>
+        <div className="p-2 space-y-1 border-t" style={{ borderColor: "var(--rail-border)" }}>
           {expanded ? (
-            <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg" style={{ background: "var(--rail-surface)" }}>
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg" style={{ background: "var(--rail-surface)" }}>
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-semibold"
                 style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
@@ -336,7 +336,7 @@ export default function MainLayout() {
               onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
               aria-label={t("common.language")}
               title={(i18n.language as SupportedLocale) === "hi" ? "हिन्दी (HI)" : "English (EN)"}
-              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
               style={{ color: "var(--rail-text-muted)" }}
             >
               <Globe size={15} aria-hidden="true" />
@@ -347,7 +347,7 @@ export default function MainLayout() {
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Light mode" : "Dark mode"}
-              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
+              className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
               style={{ color: "var(--rail-text-muted)" }}
             >
               {theme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}

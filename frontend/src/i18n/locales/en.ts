@@ -97,6 +97,9 @@ export const en = {
     sectionSettings: "Settings",
   },
   dashboard: {
+    widgetColour: "Widget colour",
+    colourDefault: "Default",
+    colours: { green: "Green", red: "Red", blue: "Blue", amber: "Amber", purple: "Purple", grey: "Grey" },
     widgetCatalog: {
       kpi_strip: { title: "KPI summary strip", description: "Warehouses, tracked items, resource supplies, and total allocations" },
       warehouse_util_chart: { title: "Warehouse utilization", description: "Capacity used vs. available across all facilities" },
@@ -1157,6 +1160,7 @@ export const en = {
     safe: "Nothing you already have is deleted or changed. Undo puts back the industry, names and dashboard; added categories, units, fields and rules stay.",
     replaceDashboard: "Also replace the dashboard layout for everyone who has not made their own",
     setModules: "Also set the modules: {{list}}",
+    useColour: "Also use this template's brand colour",
     apply: "Apply template",
     shareTitle: "Share your setup",
     shareIntro: "Save this organization's names, dashboard, categories, units, item fields, alert rules and modules as a file, or load a file from someone else. The file holds settings only, never people, keys, webhooks or stock. You see what it changes before anything is applied.",
@@ -1183,6 +1187,7 @@ export const en = {
     },
   },
   branding: {
+    presets: "Ready colours",
     title: "Branding",
     intro: "Give your workspace its own look: your logo, your colour, and the theme people start with. Everyone in your organization sees it.",
     adminOnly: "Only an admin can change branding.",

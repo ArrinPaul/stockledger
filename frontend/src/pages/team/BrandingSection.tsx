@@ -15,6 +15,9 @@ import { getFriendlyErrorMessage } from "../../utils/errors";
 
 type ThemeChoice = "" | BrandTheme;
 
+/** Ready colours to pick from; any other colour can still be typed or chosen with the picker. */
+const BRAND_PRESETS = ["#2B6E57", "#4F7A28", "#C8442B", "#B7791F", "#2F5D8A", "#2A7F8E", "#6B5B95", "#8A3B5C"];
+
 /** Settings, Branding: logo, brand colour and default theme for the whole organization. */
 export default function BrandingSection({ embedded = false, onDirtyChange }: { embedded?: boolean; onDirtyChange?: (dirty: boolean) => void } = {}) {
   const { t } = useTranslation();
@@ -132,6 +135,21 @@ export default function BrandingSection({ embedded = false, onDirtyChange }: { e
       <div className="card p-5 space-y-4">
         <h3 className="text-sm font-medium text-[var(--text-primary)]">{t("branding.color")}</h3>
         <p className="text-xs text-[var(--text-secondary)] max-w-2xl">{t("branding.colorHint")}</p>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("branding.presets")}>
+          {BRAND_PRESETS.map((hex) => (
+            <button
+              key={hex}
+              type="button"
+              disabled={!isAdmin}
+              onClick={() => setColor(hex)}
+              aria-label={hex}
+              aria-pressed={color.toUpperCase() === hex}
+              title={hex}
+              className={`h-7 w-7 rounded-full border-2 ${color.toUpperCase() === hex ? "border-[var(--text-primary)]" : "border-transparent"}`}
+              style={{ background: hex }}
+            />
+          ))}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="color"

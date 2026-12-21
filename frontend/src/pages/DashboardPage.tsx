@@ -8,6 +8,7 @@ import {
   LayoutTemplate, Blocks, Palette, Users, FileUp,
 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
+import { isWidgetAccent, WIDGET_ACCENTS, type WidgetAccent } from "../../../convex/lib/widgetAccents";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatNumber } from "../i18n";
 import { api } from "../../../convex/_generated/api";
@@ -122,6 +123,7 @@ export default function DashboardPage() {
   } = useDraftHistory<DashboardWidgetInstance[]>();
   const [showAdd, setShowAdd] = useState(false);
   const [titleEditId, setTitleEditId] = useState<string | null>(null);
+  const [colourEditId, setColourEditId] = useState<string | null>(null);
   const [previewRole, setPreviewRole] = useState<"" | "ADMIN" | "MANAGER" | "OPERATOR">("");
   const [savingLayout, setSavingLayout] = useState(false);
 
@@ -339,6 +341,18 @@ export default function DashboardPage() {
   function toggleWidth(idx: number) {
     setDraftWidgets((prev) =>
       (prev ?? serverWidgets).map((w, i) => (i === idx ? { ...w, w: w.w === 2 ? 1 : 2 } : w))
+    );
+  }
+
+  function setWidgetAccent(idx: number, accent: WidgetAccent | null) {
+    setDraftWidgets((prev) =>
+      (prev ?? serverWidgets).map((w, i) => {
+        if (i !== idx) return w;
+        const { accent: _old, ...rest } = (w.config ?? {}) as Record<string, unknown>;
+        void _old;
+        const config = accent ? { ...rest, accent } : rest;
+        return { ...w, config: Object.keys(config).length ? config : undefined };
+      })
     );
   }
 
@@ -978,6 +992,7 @@ export default function DashboardPage() {
             key={w.id}
             data-widget-id={w.id}
             className={`${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""} ${editMode && hiddenForPreview(w.type) ? "opacity-40" : ""}`}
+            style={isWidgetAccent(w.config?.accent) ? ({ "--chart-1": WIDGET_ACCENTS[w.config.accent], "--accent": WIDGET_ACCENTS[w.config.accent] } as React.CSSProperties) : undefined}
           >
             {editMode && (
               <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">
@@ -1019,6 +1034,16 @@ export default function DashboardPage() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setColourEditId((cur) => (cur === w.id ? null : w.id))}
+                    title={t("dashboard.widgetColour")}
+                    aria-label={t("dashboard.widgetColour")}
+                    aria-expanded={colourEditId === w.id}
+                    className="p-1 rounded hover:bg-[var(--surface-hover)] text-[var(--text-secondary)]"
+                  >
+                    <Palette size={13} />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => toggleWidth(idx)}
                     title={t("dashboard.toggleWidth1Or2")}
                     aria-label={t("dashboard.toggleWidth1Or2")}
@@ -1036,6 +1061,25 @@ export default function DashboardPage() {
                     <Trash2 size={13} />
                   </button>
                 </div>
+              </div>
+            )}
+            {editMode && colourEditId === w.id && (
+              <div role="group" aria-label={t("dashboard.widgetColour")} className="mb-1.5 flex flex-wrap items-center gap-2 rounded border border-[var(--border)] px-2 py-1.5">
+                <button type="button" onClick={() => setWidgetAccent(idx, null)} aria-pressed={!isWidgetAccent(w.config?.accent)} className={`rounded-full border px-2 py-0.5 text-[11px] ${!isWidgetAccent(w.config?.accent) ? "border-[var(--text-primary)] text-[var(--text-primary)]" : "border-[var(--border)] text-[var(--text-secondary)]"}`}>
+                  {t("dashboard.colourDefault")}
+                </button>
+                {(Object.keys(WIDGET_ACCENTS) as WidgetAccent[]).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setWidgetAccent(idx, id)}
+                    aria-label={t(`dashboard.colours.${id}`)}
+                    aria-pressed={w.config?.accent === id}
+                    title={t(`dashboard.colours.${id}`)}
+                    className={`h-6 w-6 rounded-full border-2 ${w.config?.accent === id ? "border-[var(--text-primary)]" : "border-transparent"}`}
+                    style={{ background: WIDGET_ACCENTS[id] }}
+                  />
+                ))}
               </div>
             )}
             {editMode && titleEditId === w.id && (

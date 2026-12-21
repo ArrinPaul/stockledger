@@ -156,3 +156,19 @@ describe("widget settings", () => {
     await expectConvexError(save(a, ["nope"]), /must be an object/);
   });
 });
+
+describe("widget colour", () => {
+  it("accepts an offered colour and refuses anything else", async () => {
+    const { a } = await seedWorld();
+    const save = (accent: unknown) =>
+      a.as.ADMIN.mutation(api.dashboardLayouts.saveDashboardLayout, {
+        organizationId: a.orgId,
+        scope: "org",
+        widgets: [{ id: "w1", type: "kpi_strip", x: 0, y: 0, w: 2, h: 1, config: { accent } }],
+      });
+    await save("blue");
+    await expectConvexError(save("#ff0000"), /offered colours/);
+    await expectConvexError(save("constructor"), /offered colours/);
+    await expectConvexError(save(7), /offered colours/);
+  });
+});

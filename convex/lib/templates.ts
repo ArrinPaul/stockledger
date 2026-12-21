@@ -241,3 +241,13 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
 export function getTemplate(id: string): WorkspaceTemplate | undefined {
   return WORKSPACE_TEMPLATES.find((t) => t.id === id);
 }
+
+/** A brand colour that suits each template. Offered, never forced: the admin ticks a box to use it. */
+export const TEMPLATE_COLOURS: Record<string, string> = {
+  general: "#2B6E57",
+  agriculture: "#4F7A28",
+  retail: "#C8442B",
+  manufacturing: "#2F5D8A",
+  "cold-chain": "#2A7F8E",
+  pharmacy: "#6B5B95",
+};
