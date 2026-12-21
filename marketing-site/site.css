@@ -190,10 +190,17 @@ input:user-invalid,textarea:user-invalid{border-color:var(--red)}
 html[data-theme=dark] .form-status.ok{color:#7FD3AE}
 .btn:disabled{opacity:.6;cursor:wait}
 
-/* real product screenshots */
+/* product tour: pill tabs over one large framed screenshot */
 .show{padding-top:8px}.show .lead{max-width:60ch}
-.shots{display:grid;grid-template-columns:1.35fr 1fr;gap:34px;margin-top:28px;align-items:start}
-.shot{margin:0}
-.shot img{display:block;width:100%;height:auto;border:2px solid var(--edge);box-shadow:8px 8px 0 var(--sh);background:var(--paper2)}
-.shot figcaption{font:13px/1.5 var(--mono);color:var(--muted);margin-top:16px;max-width:52ch}
-@media(max-width:1000px){.shots{grid-template-columns:1fr;gap:30px}}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 22px}
+.tabs button{font:600 13px/1 var(--mono);padding:11px 16px;border:2px solid var(--edge);background:transparent;color:var(--ink);border-radius:999px;cursor:pointer;transition:background .18s ease,color .18s ease,transform .18s ease}
+.tabs button:hover{background:var(--paper2)}
+.tabs button[aria-selected="true"]{background:var(--edge);color:var(--paper)}
+.tabs button:active{transform:scale(.97)}
+.stage{position:relative}
+.pan{margin:0}
+.pan img{display:block;width:100%;height:auto;border:2px solid var(--edge);box-shadow:8px 8px 0 var(--sh);background:var(--paper2)}
+.pan figcaption{font:13px/1.5 var(--mono);color:var(--muted);margin-top:16px;max-width:60ch}
+.pan:not([hidden]){animation:panIn .45s cubic-bezier(.16,1,.3,1) both}
+@keyframes panIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.pan:not([hidden]){animation:none}.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{transition:none}}

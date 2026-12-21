@@ -991,8 +991,8 @@ export default function DashboardPage() {
           <div
             key={w.id}
             data-widget-id={w.id}
-            className={`${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""} ${editMode && hiddenForPreview(w.type) ? "opacity-40" : ""}`}
-            style={isWidgetAccent(w.config?.accent) ? ({ "--chart-1": WIDGET_ACCENTS[w.config.accent], "--accent": WIDGET_ACCENTS[w.config.accent] } as React.CSSProperties) : undefined}
+            className={`stagger-in ${span} ${draggingId === w.id ? "opacity-60 ring-2 ring-[var(--highlight)] rounded-xl" : ""} ${editMode && hiddenForPreview(w.type) ? "opacity-40" : ""}`}
+            style={{ "--i": idx, ...(isWidgetAccent(w.config?.accent) ? { "--chart-1": WIDGET_ACCENTS[w.config.accent], "--accent": WIDGET_ACCENTS[w.config.accent] } : {}) } as React.CSSProperties}
           >
             {editMode && (
               <div className="mb-1.5 flex items-center justify-between px-2 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-xs">

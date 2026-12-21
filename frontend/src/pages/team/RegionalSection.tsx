@@ -4,8 +4,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
-import { useToast } from "../../components/Toast";
-import { getFriendlyErrorMessage } from "../../utils/errors";
+import { useUndoableChange } from "../../hooks/useUndoableChange";
 import { Button } from "../../components/ui";
 
 export default function RegionalSection() {
@@ -13,7 +12,7 @@ export default function RegionalSection() {
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { isAdmin } = usePermissions();
   const updateOrganization = useMutation(api.organizations.updateOrganization);
-  const { addToast } = useToast();
+  const undoable = useUndoableChange();
   const [locale, setLocale] = useState(
     () => selectedOrganization?.locale ?? "en",
   );
@@ -36,20 +35,20 @@ export default function RegionalSection() {
             e.preventDefault();
             if (!currentOrgId) return;
             setSavingRegional(true);
-            try {
-              await updateOrganization({
-                id: currentOrgId,
-                locale,
-                currency,
-                timezone,
-                valuationMethod,
-              });
-              addToast(t("team.regionalValuationSettingsSaved"), "success");
-            } catch (err) {
-              addToast(getFriendlyErrorMessage(err), "error");
-            } finally {
-              setSavingRegional(false);
-            }
+            const org = selectedOrganization;
+            await undoable({
+              apply: () => updateOrganization({ id: currentOrgId, locale, currency, timezone, valuationMethod }),
+              revert: () =>
+                updateOrganization({
+                  id: currentOrgId,
+                  locale: org?.locale ?? "en-US",
+                  currency: org?.currency ?? "USD",
+                  timezone: org?.timezone ?? "UTC",
+                  valuationMethod: org?.valuationMethod ?? "FIFO",
+                }),
+              message: t("team.regionalValuationSettingsSaved"),
+            });
+            setSavingRegional(false);
           }}
           className="card p-5 space-y-3"
         >

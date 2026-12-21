@@ -1300,4 +1300,12 @@ export const hi: DeepStrings<Messages> = {
     demand: "माँग का रुझान: {{name}}",
     demandMsg: "औसत आवंटन: {{avg}} इकाइयाँ। अनुमानित 30-दिन की माँग: ~{{forecast}} इकाइयाँ, {{days}} दिनों में {{count}} आवंटनों के आधार पर।",
   },
+  undoable: {
+    undo: "पूर्ववत करें",
+    redo: "फिर करें",
+    undone: "बदलाव वापस लिया गया",
+    on: "चालू",
+    off: "बंद",
+    moduleSaved: "{{name}} अब {{state}} है",
+  },
 };

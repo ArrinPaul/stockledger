@@ -169,12 +169,12 @@ export default function TeamPage({
             </button>
           </nav>
           <div className="space-y-5 min-w-0">
-            {tab === "general" && <GeneralSection />}
+            {tab === "general" && <GeneralSection key={`${selectedOrganization?.industry}-${selectedOrganization?.capacityWarningPct}-${selectedOrganization?.capacityCriticalPct}`} />}
             {tab === "templates" && <TemplatesSection />}
             {tab === "modules" && <ModulesSection />}
             {tab === "branding" && <BrandingSection key={selectedOrganization?._id} />}
-            {tab === "regional" && <RegionalSection />}
-            {tab === "terminology" && <TerminologySection />}
+            {tab === "regional" && <RegionalSection key={`${selectedOrganization?.locale}-${selectedOrganization?.currency}-${selectedOrganization?.timezone}-${selectedOrganization?.valuationMethod}`} />}
+            {tab === "terminology" && <TerminologySection key={JSON.stringify(selectedOrganization?.customDomainConfig ?? null)} />}
             {tab === "categories" && <CategoriesSection />}
             {tab === "units" && <UnitsSection />}
             {tab === "fields" && <CustomFieldsSection />}

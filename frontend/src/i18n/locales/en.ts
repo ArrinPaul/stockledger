@@ -1296,6 +1296,14 @@ export const en = {
     demand: "Demand trend: {{name}}",
     demandMsg: "Avg allocation: {{avg}} units. Estimated 30-day demand: ~{{forecast}} units based on {{count}} allocations over {{days}} days.",
   },
+  undoable: {
+    undo: "Undo",
+    redo: "Redo",
+    undone: "Change undone",
+    on: "on",
+    off: "off",
+    moduleSaved: "{{name}} is now {{state}}",
+  },
 } as const;
 
 export type Messages = typeof en;

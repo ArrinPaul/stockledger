@@ -4,8 +4,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
-import { useToast } from "../../components/Toast";
-import { getFriendlyErrorMessage } from "../../utils/errors";
+import { useUndoableChange } from "../../hooks/useUndoableChange";
 import { Button } from "../../components/ui";
 
 export default function TerminologySection() {
@@ -13,7 +12,7 @@ export default function TerminologySection() {
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { isAdmin } = usePermissions();
   const updateOrganization = useMutation(api.organizations.updateOrganization);
-  const { addToast } = useToast();
+  const undoable = useUndoableChange();
   const [termItem, setTermItem] = useState(
     () => selectedOrganization?.customDomainConfig?.terms?.item ?? "",
   );
@@ -31,25 +30,22 @@ export default function TerminologySection() {
     e.preventDefault();
     if (!currentOrgId) return;
     setSavingTerms(true);
-    try {
-      await updateOrganization({
-        id: currentOrgId,
-        customDomainConfig: {
-          ...selectedOrganization?.customDomainConfig,
-          terms: {
-            item: termItem.trim() || undefined,
-            items: termItems.trim() || undefined,
-            resource: termResource.trim() || undefined,
-            warehouse: termWarehouse.trim() || undefined,
-          },
-        },
-      });
-      addToast(t("team.customTerminologySaved"), "success");
-    } catch (err) {
-      addToast(getFriendlyErrorMessage(err), "error");
-    } finally {
-      setSavingTerms(false);
-    }
+    const before = selectedOrganization?.customDomainConfig ?? {};
+    const next = {
+      ...selectedOrganization?.customDomainConfig,
+      terms: {
+        item: termItem.trim() || undefined,
+        items: termItems.trim() || undefined,
+        resource: termResource.trim() || undefined,
+        warehouse: termWarehouse.trim() || undefined,
+      },
+    };
+    await undoable({
+      apply: () => updateOrganization({ id: currentOrgId, customDomainConfig: next }),
+      revert: () => updateOrganization({ id: currentOrgId, customDomainConfig: before }),
+      message: t("team.customTerminologySaved"),
+    });
+    setSavingTerms(false);
   }
 
   return (

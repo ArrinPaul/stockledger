@@ -74,7 +74,7 @@ export default function OnboardingPage() {
               const active = i === index;
               return (
                 <li key={s} aria-current={active ? "step" : undefined} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm shrink-0 ${active ? "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-primary)] font-medium" : "text-[var(--text-secondary)]"}`}>
-                  <span className={`h-6 w-6 shrink-0 rounded-full border flex items-center justify-center text-xs ${done ? "bg-[var(--accent)] border-[var(--accent)]" : active ? "border-[var(--text-primary)]" : "border-[var(--border)]"}`}>
+                  <span className={`h-6 w-6 shrink-0 rounded-full border flex items-center justify-center text-xs transition-colors duration-200 ${done ? "bg-[var(--accent)] border-[var(--accent)]" : active ? "border-[var(--text-primary)]" : "border-[var(--border)]"}`}>
                     {done ? <Check size={13} aria-hidden="true" /> : i + 1}
                   </span>
                   <span className={active ? "" : "hidden sm:inline"}>{t(`onboarding.steps.${s}.name`)}</span>
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
           </ol>
         </nav>
 
-        <main className="min-w-0 space-y-6">
+        <main key={step} className="min-w-0 space-y-6 step-in">
           <div>
             <p className="text-xs text-[var(--text-muted)]">{t("onboarding.stepOf", { n: index + 1, total: STEPS.length })}</p>
             <h1 className="mt-1 font-display text-2xl sm:text-3xl text-[var(--text-primary)]">{t(`onboarding.steps.${step}.title`)}</h1>

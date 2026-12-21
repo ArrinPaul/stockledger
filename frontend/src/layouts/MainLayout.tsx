@@ -267,7 +267,7 @@ export default function MainLayout() {
                     <ChevronDown size={13} aria-hidden="true" className={`transition-transform ${groupOpen ? "" : "-rotate-90"}`} />
                   </button>
                 )}
-                <div className={`space-y-0.5 ${groupOpen ? "" : "hidden"}`}>
+                <div className="fold" data-open={groupOpen}><div className="space-y-0.5">
                   {items.map(({ to, label, icon: Icon }) => (
                     <NavLink
                       key={to}
@@ -284,6 +284,7 @@ export default function MainLayout() {
                       {expanded && <span className="truncate">{label}</span>}
                     </NavLink>
                   ))}
+                </div>
                 </div>
               </div>
             );

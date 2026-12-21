@@ -25,3 +25,17 @@ test("brand colour presets fill the colour box, and templates offer their own co
   await expect(page.getByText("Also use this template's brand colour")).toBeVisible();
   await expect(page.getByText("#2A7F8E")).toBeVisible();
 });
+
+test("a module switch can be undone and redone from the toast", async ({ page }) => {
+  await page.goto("/demo/index.html?path=/settings");
+  await page.getByRole("button", { name: "Modules", exact: true }).click();
+  const sw = page.getByRole("switch").first();
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+  await expect(page.getByText(/is now off/)).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sw).toBeChecked();
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(sw).not.toBeChecked();
+});

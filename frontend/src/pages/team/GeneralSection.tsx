@@ -5,8 +5,7 @@ import { Building2 } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
-import { useToast } from "../../components/Toast";
-import { getFriendlyErrorMessage } from "../../utils/errors";
+import { useUndoableChange } from "../../hooks/useUndoableChange";
 import { Button } from "../../components/ui";
 import DataCard from "./DataCard";
 import { INDUSTRY_PRESETS } from "../../config/domain";
@@ -17,7 +16,7 @@ export default function GeneralSection() {
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { isAdmin } = usePermissions();
   const updateOrganization = useMutation(api.organizations.updateOrganization);
-  const { addToast } = useToast();
+  const undoable = useUndoableChange();
   const [savingIndustry, setSavingIndustry] = useState(false);
   const [warnPct, setWarnPct] = useState<string>(() =>
     String(selectedOrganization?.capacityWarningPct ?? 85),
@@ -29,31 +28,25 @@ export default function GeneralSection() {
   async function handleIndustryChange(industry: IndustryProfile) {
     if (!currentOrgId) return;
     setSavingIndustry(true);
-    try {
-      await updateOrganization({ id: currentOrgId, industry });
-      addToast(
-        t("team.industryUpdated", { label: INDUSTRY_PRESETS[industry].label }),
-        "success",
-      );
-    } catch (err) {
-      addToast(getFriendlyErrorMessage(err), "error");
-    } finally {
-      setSavingIndustry(false);
-    }
+    const before = selectedOrganization?.industry;
+    await undoable({
+      apply: () => updateOrganization({ id: currentOrgId, industry }),
+      revert: () => updateOrganization({ id: currentOrgId, industry: before ?? "GENERAL" }),
+      message: t("team.industryUpdated", { label: INDUSTRY_PRESETS[industry].label }),
+    });
+    setSavingIndustry(false);
   }
   async function handleSaveThresholds(e: React.FormEvent) {
     e.preventDefault();
     if (!currentOrgId) return;
     setSavingThresholds(true);
+    const org = selectedOrganization;
     try {
-      await updateOrganization({
-        id: currentOrgId,
-        capacityWarningPct: Number(warnPct),
-        capacityCriticalPct: Number(critPct),
+      await undoable({
+        apply: () => updateOrganization({ id: currentOrgId, capacityWarningPct: Number(warnPct), capacityCriticalPct: Number(critPct) }),
+        revert: () => updateOrganization({ id: currentOrgId, capacityWarningPct: org?.capacityWarningPct ?? 75, capacityCriticalPct: org?.capacityCriticalPct ?? 95 }),
+        message: t("team.capacityAlertThresholdsUpdated"),
       });
-      addToast(t("team.capacityAlertThresholdsUpdated"), "success");
-    } catch (err) {
-      addToast(getFriendlyErrorMessage(err), "error");
     } finally {
       setSavingThresholds(false);
     }
