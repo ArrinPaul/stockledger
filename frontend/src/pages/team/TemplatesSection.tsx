@@ -26,13 +26,14 @@ export default function TemplatesSection() {
   const state = useQuery(api.templates.getTemplateState, currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip");
   const [preview, setPreview] = useState<WorkspaceTemplate | null>(null);
   const [replaceDashboard, setReplaceDashboard] = useState(false);
+  const [setModules, setSetModules] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function confirmApply() {
     if (!currentOrgId || !preview) return;
     setBusy(true);
     try {
-      const res = await apply({ organizationId: currentOrgId, templateId: preview.id, replaceDashboard });
+      const res = await apply({ organizationId: currentOrgId, templateId: preview.id, replaceDashboard, setModules });
       addToast(t("templates.applied", { name: preview.name, count: res ? res.added.categories + res.added.units + res.added.fields + res.added.rules : 0 }), "success");
       setPreview(null);
     } catch (err) {
@@ -97,6 +98,7 @@ export default function TemplatesSection() {
                   disabled={!isAdmin}
                   onClick={() => {
                     setReplaceDashboard(false);
+                    setSetModules(false);
                     setPreview(tpl);
                   }}
                 >
@@ -132,6 +134,10 @@ export default function TemplatesSection() {
             <label className="flex items-start gap-2 text-[var(--text-primary)]">
               <input type="checkbox" className="mt-0.5" checked={replaceDashboard} onChange={(e) => setReplaceDashboard(e.target.checked)} />
               <span>{t("templates.replaceDashboard")}</span>
+            </label>
+            <label className="flex items-start gap-2 text-[var(--text-primary)]">
+              <input type="checkbox" className="mt-0.5" checked={setModules} onChange={(e) => setSetModules(e.target.checked)} />
+              <span>{t("templates.setModules", { list: preview.modules.map((m) => t(`modules.items.${m}.name`)).join(", ") })}</span>
             </label>
             <div className="flex justify-end gap-2 pt-1">
               <Button type="button" variant="secondary" onClick={() => setPreview(null)}>

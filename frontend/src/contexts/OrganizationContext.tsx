@@ -17,6 +17,7 @@ interface OrgSummary {
   customDomainConfig?: CustomDomainConfig;
   notificationEmail?: string;
   emailNotificationsEnabled?: boolean;
+  enabledModules?: string[];
 }
 
 interface OrganizationContextType {

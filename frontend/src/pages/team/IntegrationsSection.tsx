@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useModules } from "../../hooks/useModules";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { Trash2, Key, Webhook } from "lucide-react";
@@ -12,6 +13,7 @@ import { Button } from "../../components/ui";
 export default function IntegrationsSection() {
   const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
+  const { isEnabled: moduleOn } = useModules();
   const { isAdmin } = usePermissions();
   const apiKeys = useQuery(
     api.integrations.listApiKeys,
@@ -187,6 +189,7 @@ export default function IntegrationsSection() {
                 {webhooks?.length ?? 0} endpoints
               </span>
             </div>
+            {moduleOn("webhooks") ? (
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -235,6 +238,9 @@ export default function IntegrationsSection() {
                 {t("team.addWebhook")}
               </Button>
             </form>
+            ) : (
+              <p className="px-4 py-3 text-xs text-[var(--text-muted)]">{t("modules.webhooksOff")}</p>
+            )}
             {revealedSecret && (
               <div className="px-4 py-2.5 bg-[var(--status-success-bg)] border-b border-[var(--border)] text-xs space-y-1">
                 <p className="font-medium text-[var(--status-success-text)] ">

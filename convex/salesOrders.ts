@@ -3,6 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { requireModule } from "./lib/moduleGuard";
 import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
 import { consumeAllocations } from "./lib/allocationStock";
@@ -138,6 +139,7 @@ export const createSalesOrder = orgMutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "salesOrders");
     const orderNumber = args.orderNumber.trim();
     const customerName = args.customerName.trim();
     if (!orderNumber || !customerName) {
@@ -223,6 +225,7 @@ export const createSalesOrder = orgMutation({
 export const reserveSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "DRAFT") {
       throw new ConvexError(`Cannot reserve order in ${order.status} status`);
@@ -319,6 +322,7 @@ export const getPickList = orgQuery({
 export const pickSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "RESERVED") {
       throw new ConvexError(`Cannot pick order in ${order.status} status`);
@@ -346,6 +350,7 @@ export const pickSalesOrder = orgMutation({
 export const shipSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status !== "RESERVED" && order.status !== "PICKED") {
       throw new ConvexError(`Cannot ship order in ${order.status} status`);
@@ -422,6 +427,7 @@ export const cancelSalesOrder = orgMutation({
   args: { id: v.id("salesOrders") },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
     if (order.status === "SHIPPED" || order.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel order in ${order.status} status`);

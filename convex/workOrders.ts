@@ -3,6 +3,7 @@ import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { requireModule } from "./lib/moduleGuard";
 import { checkResourceAlert, checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
@@ -122,6 +123,7 @@ export const createWorkOrder = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "workOrders");
     const orderNumber = args.orderNumber.trim();
     if (!orderNumber) throw new ConvexError("Work order number is required");
     const sameNumber = await ctx.db
@@ -173,6 +175,7 @@ export const createWorkOrder = orgMutation({
 export const startWorkOrder = orgMutation({
   args: { id: v.id("workOrders") },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status !== "PLANNED") {
       throw new ConvexError(`Cannot start work order in ${wo.status} status`);
@@ -206,6 +209,7 @@ export const completeWorkOrder = orgMutation({
     producedQuantity: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status !== "PLANNED" && wo.status !== "IN_PROGRESS") {
       throw new ConvexError(`Cannot complete work order in ${wo.status} status`);
@@ -289,6 +293,7 @@ export const cancelWorkOrder = orgMutation({
   args: { id: v.id("workOrders") },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
     if (wo.status === "COMPLETED" || wo.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel work order in ${wo.status} status`);

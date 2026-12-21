@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { requireModule } from "./lib/moduleGuard";
 import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 import { consumeAllocations } from "./lib/allocationStock";
@@ -40,6 +41,7 @@ export const createCycleCount = orgMutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "cycleCounts");
     const wh = await ctx.db.get(args.warehouseId);
     if (!wh || wh.organizationId !== args.organizationId) {
       throw new ConvexError("Warehouse not found");
@@ -118,6 +120,7 @@ export const submitCycleCount = orgMutation({
     ),
   },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "OPEN") {
       throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
@@ -160,6 +163,7 @@ export const approveCycleCount = orgMutation({
   args: { id: v.id("cycleCounts") },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "SUBMITTED") {
       throw new ConvexError(`Cannot approve cycle count in ${doc.status} status`);
@@ -265,6 +269,7 @@ export const rejectCycleCount = orgMutation({
   args: { id: v.id("cycleCounts") },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     if (doc.status !== "SUBMITTED" && doc.status !== "OPEN") {
       throw new ConvexError(`Cannot reject cycle count in ${doc.status} status`);

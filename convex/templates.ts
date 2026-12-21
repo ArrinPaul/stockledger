@@ -34,6 +34,7 @@ export const applyTemplate = orgMutation({
     organizationId: v.id("organizations"),
     templateId: v.string(),
     replaceDashboard: v.boolean(),
+    setModules: v.optional(v.boolean()),
   },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
@@ -59,11 +60,14 @@ export const applyTemplate = orgMutation({
       customDomainConfig: org.customDomainConfig,
       hadDashboard: layout !== null,
       dashboard: layout?.widgets,
+      modulesReplaced: args.setModules === true,
+      enabledModules: org.enabledModules,
     };
 
     await ctx.db.patch(args.organizationId, {
       industry: template.industry,
       customDomainConfig: { ...(org.customDomainConfig ?? {}), terms: template.terms },
+      ...(args.setModules ? { enabledModules: template.modules } : {}),
       updatedAt: now,
     });
 
@@ -154,7 +158,7 @@ export const applyTemplate = orgMutation({
       entityId: args.organizationId,
       performedBy: ctx.user._id,
       organizationId: args.organizationId,
-      details: { templateId: template.id, replaceDashboard: args.replaceDashboard, added },
+      details: { templateId: template.id, replaceDashboard: args.replaceDashboard, setModules: args.setModules === true, added },
     });
     return { applicationId: id, added };
   },
@@ -176,6 +180,7 @@ export const revertTemplate = orgMutation({
     await ctx.db.patch(args.organizationId, {
       industry: latest.previous.industry,
       customDomainConfig: latest.previous.customDomainConfig,
+      ...(latest.previous.modulesReplaced ? { enabledModules: latest.previous.enabledModules } : {}),
       updatedAt: now,
     });
 

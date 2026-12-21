@@ -7,6 +7,7 @@ import MembersSection from "./team/MembersSection";
 import AccessSection from "./team/AccessSection";
 import GeneralSection from "./team/GeneralSection";
 import TemplatesSection from "./team/TemplatesSection";
+import ModulesSection from "./team/ModulesSection";
 import RegionalSection from "./team/RegionalSection";
 import TerminologySection from "./team/TerminologySection";
 import CategoriesSection from "./team/CategoriesSection";
@@ -28,6 +29,7 @@ export default function TeamPage({
     | "access"
     | "general"
     | "templates"
+    | "modules"
     | "regional"
     | "terminology"
     | "categories"
@@ -89,6 +91,14 @@ export default function TeamPage({
             </button>
             <button
               type="button"
+              onClick={() => setTab("modules")}
+              aria-current={tab === "modules" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "modules" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
+            >
+              {t("settings.modules")}
+            </button>
+            <button
+              type="button"
               onClick={() => setTab("regional")}
               aria-current={tab === "regional" ? "page" : undefined}
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "regional" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
@@ -147,6 +157,7 @@ export default function TeamPage({
           <div className="space-y-5 min-w-0">
             {tab === "general" && <GeneralSection />}
             {tab === "templates" && <TemplatesSection />}
+            {tab === "modules" && <ModulesSection />}
             {tab === "regional" && <RegionalSection />}
             {tab === "terminology" && <TerminologySection />}
             {tab === "categories" && <CategoriesSection />}

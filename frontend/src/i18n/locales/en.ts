@@ -166,6 +166,7 @@ export const en = {
   },
   settings: {
     templates: "Templates",
+    modules: "Modules",
     general: "General",
     regional: "Regional",
     terminology: "Terminology",
@@ -1103,7 +1104,23 @@ export const en = {
     dashboardWidgets: "Dashboard widgets",
     safe: "Nothing you already have is deleted or changed. Undo puts back the industry, names and dashboard; added categories, units, fields and rules stay.",
     replaceDashboard: "Also replace the dashboard layout for everyone who has not made their own",
+    setModules: "Also set the modules: {{list}}",
     apply: "Apply template",
+  },
+  modules: {
+    title: "Modules",
+    intro: "Switch off the parts you do not use. They disappear from the menu and the dashboard, and nobody can add new records to them. Your data is kept.",
+    adminOnly: "Only an admin can change modules.",
+    keptNote: "Switching a module back on brings everything back as it was.",
+    webhooksOff: "Webhooks are switched off. An admin can switch them on in Settings, Modules.",
+    items: {
+      lots: { name: "Lots and serials", what: "Batch and serial numbers, expiry dates, recalls" },
+      salesOrders: { name: "Sales orders", what: "Customer orders: reserve, pick and ship stock" },
+      workOrders: { name: "Work orders", what: "Build finished goods from raw materials" },
+      cycleCounts: { name: "Cycle counts", what: "Count stock and approve corrections" },
+      aiInsights: { name: "AI insights", what: "Suggestions and forecasts from your stock data" },
+      webhooks: { name: "Webhooks", what: "Send events to other systems as they happen" },
+    },
   },
 } as const;
 

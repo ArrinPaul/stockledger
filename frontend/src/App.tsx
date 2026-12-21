@@ -1,4 +1,5 @@
 import { SkeletonPage } from "./components/Skeleton";
+import ModuleRoute from "./components/ModuleRoute";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
@@ -184,11 +185,11 @@ function App() {
                 <Route path="resources" element={page(<ResourcesPage />)} />
                 <Route path="allocations" element={page(<AllocationsPage />)} />
                 <Route path="allocations/:id" element={page(<AllocationDetailPage />)} />
-                <Route path="lots" element={page(<LotsPage />)} />
-                <Route path="sales-orders" element={page(<SalesOrdersPage />)} />
-                <Route path="cycle-counts" element={page(<CycleCountsPage />)} />
-                <Route path="work-orders" element={page(<WorkOrdersPage />)} />
-                <Route path="ai-insights" element={page(<AIInsightsPage />)} />
+                <Route path="lots" element={page(<ModuleRoute module="lots"><LotsPage /></ModuleRoute>)} />
+                <Route path="sales-orders" element={page(<ModuleRoute module="salesOrders"><SalesOrdersPage /></ModuleRoute>)} />
+                <Route path="cycle-counts" element={page(<ModuleRoute module="cycleCounts"><CycleCountsPage /></ModuleRoute>)} />
+                <Route path="work-orders" element={page(<ModuleRoute module="workOrders"><WorkOrdersPage /></ModuleRoute>)} />
+                <Route path="ai-insights" element={page(<ModuleRoute module="aiInsights"><AIInsightsPage /></ModuleRoute>)} />
                 <Route path="audit-log" element={page(<AuditLogPage />)} />
                 <Route path="reports" element={page(<ReportsPage />)} />
                 <Route path="team" element={page(<TeamPage />)} />
