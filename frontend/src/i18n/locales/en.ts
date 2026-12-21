@@ -5,7 +5,7 @@ export const en = {
       footerNote: "Admin, Manager, and Operator access · Organization isolated",
       language: "Change language",
       theme: "Switch light or dark theme",
-      showPassword: "Show password",
+      showPassword: "Show characters",
       points: { one: "Pick a ready setup for your kind of stockroom", two: "Every movement is written down, so every number can be explained", three: "Works in English and Hindi, on phone and desktop" },
     },
     fields: { email: "Email", password: "Password", fullName: "Full name", newPassword: "New password", confirmPassword: "Confirm new password" },

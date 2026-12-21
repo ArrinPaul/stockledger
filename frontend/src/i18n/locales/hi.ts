@@ -9,7 +9,7 @@ export const hi: DeepStrings<Messages> = {
       footerNote: "एडमिन, मैनेजर और ऑपरेटर पहुँच · संगठन अलग-थलग",
       language: "भाषा बदलें",
       theme: "लाइट या डार्क थीम बदलें",
-      showPassword: "पासवर्ड दिखाएँ",
+      showPassword: "वर्ण दिखाएँ",
       points: { one: "अपने भंडार के लिए तैयार सेटअप चुनें", two: "हर हलचल दर्ज होती है, इसलिए हर संख्या समझाई जा सकती है", three: "अंग्रेज़ी और हिन्दी में, फ़ोन और डेस्कटॉप पर" },
     },
     fields: { email: "ईमेल", password: "पासवर्ड", fullName: "पूरा नाम", newPassword: "नया पासवर्ड", confirmPassword: "नए पासवर्ड की पुष्टि करें" },
