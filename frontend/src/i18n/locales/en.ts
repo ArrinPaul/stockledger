@@ -1258,6 +1258,7 @@ export const en = {
     back: "Back",
     continue: "Continue",
     skip: "Skip for now",
+    unsavedBranding: "Your colour or theme change is not saved yet. Press Save branding to keep it, or Skip for now to leave it out.",
     open: "Open my dashboard",
     finishNote: "Everything here can be changed later in Settings. Templates can be undone.",
     waitingTitle: "Your workspace is being set up",

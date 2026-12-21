@@ -29,6 +29,7 @@ export default function OnboardingPage() {
   const [index, setIndex] = useState(0);
   const [name, setName] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [brandingUnsaved, setBrandingUnsaved] = useState(false);
   const step: Step = STEPS[index];
   const shownName = name ?? selectedOrganization?.name ?? "";
 
@@ -97,7 +98,7 @@ export default function OnboardingPage() {
           )}
           {step === "template" && <TemplatesSection embedded />}
           {step === "modules" && <ModulesSection embedded />}
-          {step === "branding" && <BrandingSection embedded />}
+          {step === "branding" && <BrandingSection embedded onDirtyChange={setBrandingUnsaved} />}
           {step === "finish" && (
             <div className="card p-5 space-y-2 max-w-xl">
               <p className="text-sm text-[var(--text-primary)] font-medium">{shownName}</p>
@@ -105,6 +106,9 @@ export default function OnboardingPage() {
             </div>
           )}
 
+          {step === "branding" && brandingUnsaved && (
+            <p role="status" className="text-xs rounded-md border border-[var(--border)] p-3 text-[var(--status-warning-text)]">{t("onboarding.unsavedBranding")}</p>
+          )}
           <div className="flex items-center justify-between gap-3 pt-2">
             <Button type="button" variant="secondary" disabled={index === 0 || busy} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
               {t("onboarding.back")}
@@ -115,7 +119,7 @@ export default function OnboardingPage() {
                   {t("onboarding.skip")}
                 </Button>
               )}
-              <Button type="button" variant="primary" loading={busy} disabled={step === "workspace" && !shownName.trim()} onClick={next}>
+              <Button type="button" variant="primary" loading={busy} disabled={(step === "workspace" && !shownName.trim()) || (step === "branding" && brandingUnsaved)} onClick={next}>
                 {step === "finish" ? t("onboarding.open") : t("onboarding.continue")}
               </Button>
             </div>

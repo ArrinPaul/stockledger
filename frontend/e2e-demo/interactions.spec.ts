@@ -150,3 +150,14 @@ test.describe("sidebar groups", () => {
     await expect(nav.getByRole("link", { name: "Audit log" })).toBeVisible();
   });
 });
+
+test("onboarding: an unsaved brand colour blocks Continue instead of being lost", async ({ page }) => {
+  await page.goto("/demo/index.html?path=/&onboarding=1");
+  for (const next of ["Continue", "Skip for now", "Continue"]) await page.getByRole("button", { name: next }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Make it yours" })).toBeVisible();
+  await page.getByPlaceholder("#C8442B").fill("#2B6E57");
+  await expect(page.getByRole("status").filter({ hasText: "not saved yet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "You are ready" })).toBeVisible();
+});
