@@ -256,54 +256,99 @@ export const getSupplierPriceHistory = orgQuery({
   },
 });
 
+/** What is below its minimum, counting stock already on order. Shared so the list and the bulk button agree. */
+async function reorderSuggestions(ctx: QueryCtx, organizationId: Id<"organizations">) {
+  const [resources, pos] = await Promise.all([
+    ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+    ctx.db.query("purchaseOrders").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+  ]);
+
+  const pendingByResource = new Map<string, number>();
+  const openOrderFor = new Set<string>();
+  for (const po of pos) {
+    if (po.status === "DRAFT" || po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED") {
+      const remaining = Math.max(0, po.quantity - (po.receivedQuantity ?? 0));
+      pendingByResource.set(po.resourceId, (pendingByResource.get(po.resourceId) ?? 0) + remaining);
+      openOrderFor.add(po.resourceId);
+    }
+  }
+
+  const suggestions = [];
+  for (const res of resources) {
+    const threshold = res.minStockThreshold ?? LOW_STOCK_THRESHOLD;
+    const pending = pendingByResource.get(res._id) ?? 0;
+    const effectiveStock = res.stockQuantity + pending;
+    if (effectiveStock >= threshold) continue;
+
+    const suggestedQuantity =
+      res.reorderQuantity && res.reorderQuantity > 0 ? res.reorderQuantity : Math.max(1, threshold - effectiveStock);
+    const supplier = await getSupplier(ctx, res.supplierId);
+    suggestions.push({
+      resourceId: res._id,
+      resourceName: res.name,
+      currentStock: res.stockQuantity,
+      pendingOnOrder: pending,
+      hasOpenOrder: openOrderFor.has(res._id),
+      minStockThreshold: threshold,
+      suggestedQuantity,
+      supplierId: res.supplierId,
+      supplierName: supplier?.name,
+      unitCost: res.unitCost,
+      estimatedCost: res.unitCost !== undefined ? Math.round(res.unitCost * suggestedQuantity * 100) / 100 : undefined,
+    });
+  }
+  return suggestions;
+}
+
 export const getReorderSuggestions = orgQuery({
   args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => reorderSuggestions(ctx, args.organizationId),
+});
+
+const BULK_DRAFT_LIMIT = 100;
+
+/**
+ * One click: a draft purchase order for every resource that is below its minimum and has no open order yet.
+ * Resources that already have an open order are left alone, so pressing it twice does not double up.
+ * A purchase order covers one resource, so the result is summarised per supplier for the person to review.
+ */
+export const createReorderDrafts = orgMutation({
+  args: { organizationId: v.id("organizations") },
+  roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const [resources, pos] = await Promise.all([
-      ctx.db
-        .query("resources")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-      ctx.db
-        .query("purchaseOrders")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .collect(),
-    ]);
-
-    const pendingByResource = new Map<string, number>();
-    for (const po of pos) {
-      if (po.status === "DRAFT" || po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED") {
-        const remaining = Math.max(0, po.quantity - (po.receivedQuantity ?? 0));
-        pendingByResource.set(po.resourceId, (pendingByResource.get(po.resourceId) ?? 0) + remaining);
-      }
+    const all = await reorderSuggestions(ctx, args.organizationId);
+    const todo = all.filter((s) => !s.hasOpenOrder);
+    const batch = todo.slice(0, BULK_DRAFT_LIMIT);
+    const now = Date.now();
+    const bySupplier = new Map<string, { supplierId: Id<"suppliers"> | null; supplierName: string | null; count: number }>();
+    for (const s of batch) {
+      await ctx.db.insert("purchaseOrders", {
+        organizationId: args.organizationId,
+        resourceId: s.resourceId,
+        supplierId: s.supplierId,
+        quantity: s.suggestedQuantity,
+        receivedQuantity: 0,
+        unitCost: s.unitCost,
+        status: "DRAFT",
+        notes: "Drafted from low stock",
+        createdBy: ctx.user._id,
+        createdAt: now,
+      });
+      const key = s.supplierId ?? "none";
+      const row = bySupplier.get(key) ?? { supplierId: s.supplierId ?? null, supplierName: s.supplierName ?? null, count: 0 };
+      row.count++;
+      bySupplier.set(key, row);
     }
-
-    const suggestions = [];
-    for (const res of resources) {
-      const threshold = res.minStockThreshold ?? LOW_STOCK_THRESHOLD;
-      const pending = pendingByResource.get(res._id) ?? 0;
-      const effectiveStock = res.stockQuantity + pending;
-      if (effectiveStock >= threshold) continue;
-
-      const suggestedQuantity =
-        res.reorderQuantity && res.reorderQuantity > 0
-          ? res.reorderQuantity
-          : Math.max(1, threshold - effectiveStock);
-      const supplier = await getSupplier(ctx, res.supplierId);
-      suggestions.push({
-        resourceId: res._id,
-        resourceName: res.name,
-        currentStock: res.stockQuantity,
-        pendingOnOrder: pending,
-        minStockThreshold: threshold,
-        suggestedQuantity,
-        supplierId: res.supplierId,
-        supplierName: supplier?.name,
-        estimatedCost:
-          res.unitCost !== undefined ? Math.round(res.unitCost * suggestedQuantity * 100) / 100 : undefined,
+    if (batch.length > 0) {
+      await logAudit(ctx, {
+        action: "CREATE_PURCHASE_ORDER",
+        entityType: "purchaseOrder",
+        entityId: "bulk",
+        performedBy: ctx.user._id,
+        organizationId: args.organizationId,
+        details: { drafted: batch.length, skippedHasOpenOrder: all.length - todo.length, stillTodo: todo.length - batch.length },
       });
     }
-
-    return suggestions;
+    return { created: batch.length, remaining: todo.length - batch.length, bySupplier: [...bySupplier.values()] };
   },
 });
