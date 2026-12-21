@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { requireModule } from "./lib/moduleGuard";
 import { logAudit } from "./lib/activity";
 import { ALL_EVENTS, isWebhookEvent, wantsEvent } from "./lib/webhookEvents";
 
@@ -198,6 +199,7 @@ export const createWebhook = orgMutation({
   },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "webhooks");
     const url = validateWebhookUrl(args.url);
     // Free text used to be accepted, and no event name was ever sent, so a typo looked the same as success.
     const events = [...new Set(args.events.map((e) => e.trim().toUpperCase()).filter(Boolean))];

@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { requireModule } from "./lib/moduleGuard";
 import { logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
@@ -51,6 +52,7 @@ export const createLot = orgMutation({
     customFields: v.optional(customFieldValuesValidator),
   },
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "lots");
     const lotNumber = args.lotNumber.trim();
     if (!lotNumber || lotNumber.length > 80) {
       throw new ConvexError("Lot number must be 1–80 characters");
@@ -126,6 +128,7 @@ export const updateLotStatus = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "lots");
     const doc = await ctx.getOrgDoc("lots", args.id, "Lot");
     await ctx.db.patch(args.id, {
       status: args.status,

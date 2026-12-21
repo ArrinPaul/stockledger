@@ -4,12 +4,17 @@ import { getFunctionName } from "convex/server";
 import { byFunction } from "./fixtures";
 
 const EMPTY = new URLSearchParams(window.location.search).has("empty");
+// ?modules=lots,webhooks shows an organization where only those optional modules are switched on (?modules= for none).
+const MODULES = new URLSearchParams(window.location.search).get("modules");
 
 export function useQuery(ref: unknown, args?: unknown): unknown {
   if (args === "skip") return undefined;
   const name = getFunctionName(ref as never);
   if (name in byFunction) {
-    const value = byFunction[name];
+    let value = byFunction[name];
+    if (MODULES !== null && name === "organizations:listOrganizations" && Array.isArray(value)) {
+      value = value.map((o) => ({ ...(o as object), enabledModules: MODULES.split(",").filter(Boolean) }));
+    }
     // ?empty=1 shows a brand-new workspace: every list is empty, accounts and the organization stay.
     if (EMPTY && Array.isArray(value) && name !== "organizations:listOrganizations" && name !== "users:listUsers") return [];
     return value;

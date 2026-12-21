@@ -85,6 +85,8 @@ export default defineSchema({
     notificationEmail: v.optional(v.string()),
     emailNotificationsEnabled: v.optional(v.boolean()),
     retentionDays: v.optional(v.number()),
+    // Optional modules that are switched on. Missing means all of them (see convex/lib/modules.ts).
+    enabledModules: v.optional(v.array(v.string())),
     customDomainConfig: v.optional(
       v.object({
         terms: v.optional(
@@ -748,6 +750,8 @@ export default defineSchema({
       customDomainConfig: v.optional(v.any()),
       hadDashboard: v.boolean(),
       dashboard: v.optional(v.any()),
+      modulesReplaced: v.optional(v.boolean()),
+      enabledModules: v.optional(v.array(v.string())),
     }),
     added: v.object({ categories: v.number(), units: v.number(), fields: v.number(), rules: v.number() }),
     revertedAt: v.optional(v.number()),

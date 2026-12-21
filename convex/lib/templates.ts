@@ -46,6 +46,8 @@ export interface TemplateAlertRule {
   thresholdValue: number;
 }
 
+import type { ModuleId } from "./modules";
+
 export interface WorkspaceTemplate {
   id: string;
   name: string;
@@ -53,6 +55,8 @@ export interface WorkspaceTemplate {
   industry: TemplateIndustry;
   terms?: TemplateTerms;
   dashboard: TemplateWidget[];
+  /** Modules this template starts with. Applied only when the admin chooses to. */
+  modules: ModuleId[];
   categories: string[];
   units: TemplateUnit[];
   customFields: TemplateField[];
@@ -84,6 +88,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-orders", type: "open_orders", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["lots", "salesOrders", "workOrders", "cycleCounts", "aiInsights", "webhooks"],
     categories: ["Raw materials", "Finished goods", "Packaging", "Spare parts"],
     units: [PIECE, BOX, KG],
     customFields: [{ name: "Supplier code", key: "supplier_code", fieldType: "text" }],
@@ -106,6 +111,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-exp", type: "expiring_lots", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["lots", "salesOrders", "cycleCounts", "aiInsights", "webhooks"],
     categories: ["Grains", "Pulses", "Vegetables", "Fruit", "Oilseeds", "Fertilizer", "Pesticide"],
     units: [KG, { name: "Quintal", symbol: "qtl", baseUnitSymbol: "kg", conversionFactor: 100 }, { name: "Tonne", symbol: "t", baseUnitSymbol: "kg", conversionFactor: 1000 }, LITRE],
     customFields: [
@@ -134,6 +140,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-alloc", type: "allocation_history_chart", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["salesOrders", "cycleCounts", "aiInsights", "webhooks"],
     categories: ["Apparel", "Electronics", "Home", "Grocery", "Accessories"],
     units: [PIECE, DOZEN, BOX],
     customFields: [
@@ -160,6 +167,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-orders", type: "open_orders", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["lots", "salesOrders", "workOrders", "cycleCounts", "aiInsights", "webhooks"],
     categories: ["Raw material", "Work in progress", "Finished goods", "Consumables", "Tooling"],
     units: [PIECE, KG, LITRE, { name: "Metre", symbol: "m", baseUnitSymbol: "m", conversionFactor: 1 }],
     customFields: [
@@ -186,6 +194,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-alloc", type: "allocation_history_chart", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["lots", "salesOrders", "cycleCounts", "aiInsights", "webhooks"],
     categories: ["Dairy", "Frozen", "Chilled", "Produce", "Meat and fish"],
     units: [KG, PIECE, LITRE, BOX],
     customFields: [
@@ -212,6 +221,7 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       { id: "w-feed", type: "activity_feed", x: 1, y: 3, w: 1, h: 2 },
       AI,
     ],
+    modules: ["lots", "cycleCounts", "aiInsights"],
     categories: ["Tablets and capsules", "Syrups", "Injectables", "Ointments", "Surgical", "Consumables"],
     units: [PIECE, BOX, ML, GRAM],
     customFields: [

@@ -29,6 +29,8 @@ import {
   KeyboardShortcutsHelp,
 } from "../components/AccessibilityUI";
 
+import { useModules, ROUTE_MODULE } from "../hooks/useModules";
+
 const NAV = [
   { to: "/", get label() { return i18n.t("nav.dashboard"); }, icon: LayoutDashboard, section: "Overview" },
   { to: "/warehouses", get label() { return i18n.t("nav.warehouses"); }, icon: Warehouse, section: "Operations" },
@@ -132,7 +134,8 @@ export default function MainLayout() {
     navigate("/login");
   }
 
-  const navItems = NAV.map((item) => {
+  const { isEnabled: moduleOn } = useModules();
+  const navItems = NAV.filter((item) => !ROUTE_MODULE[item.to] || moduleOn(ROUTE_MODULE[item.to])).map((item) => {
     if (item.to === "/") return { ...item, label: t("nav.dashboard") };
     if (item.to === "/warehouses") return { ...item, label: domain.terms.warehouses };
     if (item.to === "/items") return { ...item, label: domain.terms.items };

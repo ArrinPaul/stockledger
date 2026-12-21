@@ -14,6 +14,7 @@ import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { FirstRunChecklist, type ChecklistStep } from "../components/FirstRunChecklist";
 import { usePermissions } from "../hooks/usePermissions";
+import { useModules, WIDGET_MODULE } from "../hooks/useModules";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { getDomainConfig } from "../config/domain";
@@ -123,6 +124,10 @@ export default function DashboardPage() {
   );
 
   // Conditional widget queries
+  const { isEnabled: moduleOn } = useModules();
+  const widgetOn = (type: string) => !WIDGET_MODULE[type] || moduleOn(WIDGET_MODULE[type]);
+  // While editing, every widget stays in the list so positions match the draft; otherwise hide the ones whose module is off.
+  const displayWidgets = editMode ? activeWidgets : activeWidgets.filter((w) => widgetOn(w.type));
   const hasLotsWidget = activeWidgets.some((w) => w.type === "expiring_lots");
   const hasOrdersWidget = activeWidgets.some((w) => w.type === "open_orders");
   const hasActivityWidget = activeWidgets.some((w) => w.type === "activity_feed");
@@ -359,7 +364,7 @@ export default function DashboardPage() {
   const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50));
 
   const permittedCatalog = WIDGET_CATALOG.filter((d) =>
-    role ? d.requiredRoles.includes(role) : true
+    (role ? d.requiredRoles.includes(role) : true) && widgetOn(d.type)
   );
 
   function renderWidget(w: DashboardWidgetInstance) {
@@ -411,15 +416,21 @@ export default function DashboardPage() {
               <Button variant="secondary" size="sm" onClick={() => navigate("/allocations")}>
                 {t("dashboard.newAllocation")}
               </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate("/sales-orders")}>
-                {t("dashboard.salesOrders")}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate("/cycle-counts")}>
-                {t("dashboard.cycleCounts")}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate("/lots")}>
-                {t("dashboard.lotsRecall")}
-              </Button>
+              {moduleOn("salesOrders") && (
+                <Button variant="secondary" size="sm" onClick={() => navigate("/sales-orders")}>
+                  {t("dashboard.salesOrders")}
+                </Button>
+              )}
+              {moduleOn("cycleCounts") && (
+                <Button variant="secondary" size="sm" onClick={() => navigate("/cycle-counts")}>
+                  {t("dashboard.cycleCounts")}
+                </Button>
+              )}
+              {moduleOn("lots") && (
+                <Button variant="secondary" size="sm" onClick={() => navigate("/lots")}>
+                  {t("dashboard.lotsRecall")}
+                </Button>
+              )}
             </div>
           </Card>
         );
@@ -857,9 +868,9 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-6 gap-6">
-        {activeWidgets.map((w, idx) => {
+        {displayWidgets.map((w, idx) => {
           // Full-width widgets span the row; half-width ones pair up as wide + narrow, alternating.
-          const narrowBefore = activeWidgets.slice(0, idx).filter((x) => x.w !== 2).length;
+          const narrowBefore = displayWidgets.slice(0, idx).filter((x) => x.w !== 2).length;
           const span = w.w === 2 ? "lg:col-span-6" : narrowBefore % 4 === 0 || narrowBefore % 4 === 3 ? "lg:col-span-4" : "lg:col-span-2";
           return (
           <div
