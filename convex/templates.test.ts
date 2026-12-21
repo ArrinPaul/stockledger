@@ -24,6 +24,27 @@ describe("template data", () => {
   });
 });
 
+describe("every template can be applied", () => {
+  it("applies on a fresh organization and adds exactly what it lists", async () => {
+    for (const tpl of WORKSPACE_TEMPLATES) {
+      const { a } = await seedWorld();
+      const res = await a.as.ADMIN.mutation(api.templates.applyTemplate, { organizationId: a.orgId, templateId: tpl.id, replaceDashboard: true, setModules: true });
+      expect(res.added.categories, tpl.id).toBe(tpl.categories.length);
+      expect(res.added.fields, tpl.id).toBe(tpl.customFields.length);
+      expect(res.added.rules, tpl.id).toBe(tpl.alertRules.length);
+    }
+  });
+
+  it("the new templates use their own words", () => {
+    const byId = (id: string) => WORKSPACE_TEMPLATES.find((x) => x.id === id);
+    expect(byId("restaurant")?.terms?.items).toBe("Ingredients");
+    expect(byId("garage")?.terms?.items).toBe("Parts");
+    expect(byId("construction")?.terms?.allocations).toBe("Issues");
+    expect(byId("office-supplies")?.terms?.warehouses).toBe("Store rooms");
+    expect(byId("ecommerce")?.industry).toBe("RETAIL");
+  });
+});
+
 describe("applying a template", () => {
   it("sets the look and adds the starter content", async () => {
     const { t, a } = await seedWorld();
