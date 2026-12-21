@@ -7,10 +7,11 @@ import "../src/i18n";
 import App from "../src/App.tsx";
 
 // The demo page lives at /demo/index.html; the router wants to start at "/" (or ?path=/items).
-const start = new URLSearchParams(location.search).get("path") || "/";
+const query = new URLSearchParams(location.search);
+const start = query.get("path") || "/";
 history.replaceState(null, "", start);
 
-const auth = { isLoaded: true, isSignedIn: true, signIn: async () => {}, signOut: async () => {} };
+const auth = { isLoaded: true, isSignedIn: !query.has("signedout"), signIn: async () => {}, signOut: async () => {} };
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

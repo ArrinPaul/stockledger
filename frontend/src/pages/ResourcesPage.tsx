@@ -193,7 +193,7 @@ export default function ResourcesPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("nav.resources")}
-        description={`${filtered.length} of ${resources.length} resources${bulkSelectMode && selectedResources.size > 0 ? ` — ${selectedResources.size} selected` : ""}`}
+        description={`${t("listCommon.shownOf", { shown: filtered.length, total: resources.length, name: domain.terms.resources.toLowerCase() })}${bulkSelectMode && selectedResources.size > 0 ? ` — ${t("listCommon.selected", { count: selectedResources.size })}` : ""}`}
         actions={
           <>
             <ActionMenu label={t("common.more")}>
@@ -247,7 +247,7 @@ export default function ResourcesPage() {
                   onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedResources(new Set()); }}
                 >
                   <CheckSquare size={14} aria-hidden="true" />
-                  {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+                  {bulkSelectMode ? t("listCommon.cancelSelection") : t("listCommon.bulkSelect")}
                 </Button>
                 <Button variant="primary" onClick={() => setCreateOpen(true)}>
                   <Plus size={14} aria-hidden="true" />
@@ -269,7 +269,7 @@ export default function ResourcesPage() {
           )}
           {lowStock > 0 && (
             <div className="flex items-center gap-2 bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]  rounded-lg px-3 py-2 text-sm text-[var(--status-warning-text)] ">
-              <AlertTriangle size={14} /> {lowStock} {lowStock === 1 ? "resource" : "resources"} running low
+              <AlertTriangle size={14} /> {t("listCommon.runningLow", { count: lowStock })}
             </div>
           )}
         </div>
@@ -401,7 +401,7 @@ export default function ResourcesPage() {
                   </td>
                   <td className="px-5 py-4">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "OUT" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  " : status === "LOW" ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  " : "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "}`}>
-                      {status === "OUT" ? "Out of stock" : status === "LOW" ? "Low stock" : "In stock"}
+                      {status === "OUT" ? t("listCommon.outOfStock") : status === "LOW" ? t("listCommon.lowStock") : t("listCommon.inStock")}
                     </span>
                   </td>
                   <td className="px-5 py-4">

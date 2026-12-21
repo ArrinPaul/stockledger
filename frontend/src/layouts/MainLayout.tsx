@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Warehouse, Package, PackageOpen,
   ArrowRightLeft, ScanBarcode, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
   Settings as SettingsIcon, Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
-  PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe,
+  PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe, ChevronDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import i18n, { setAppLocale, type SupportedLocale } from "../i18n";
@@ -185,6 +185,27 @@ export default function MainLayout() {
   const userRole = currentUser?.role ?? "—";
   const dotColor = ROLE_DOT[userRole] ?? "var(--text-muted)";
 
+  // Menu groups the person has folded away. The group that holds the open page always stays open.
+  const [foldedGroups, setFoldedGroups] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("stockledger_nav_folded") ?? "[]");
+      return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  });
+  function toggleGroup(section: string) {
+    setFoldedGroups((cur) => {
+      const next = cur.includes(section) ? cur.filter((s) => s !== section) : [...cur, section];
+      try {
+        localStorage.setItem("stockledger_nav_folded", JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  }
+
   const sidebarContent = (isDesktop: boolean) => {
     const expanded = isDesktop ? sidebarOpen : true;
     return (
@@ -230,14 +251,23 @@ export default function MainLayout() {
           {SECTIONS.map((section) => {
             const items = navItems.filter((n) => n.section === section);
             if (items.length === 0) return null;
+            const holdsCurrentPage = items.some((n) => (n.to === "/" ? location.pathname === "/" : location.pathname.startsWith(n.to)));
+            const groupOpen = !expanded || holdsCurrentPage || !foldedGroups.includes(section);
             return (
               <div key={section}>
                 {expanded && (
-                  <p className="px-3 pb-1.5 text-xs font-medium" style={{ color: "var(--rail-text-muted)", opacity: 0.8 }}>
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(section)}
+                    aria-expanded={groupOpen}
+                    className="w-full flex items-center justify-between px-3 pb-1.5 text-xs font-medium rounded-md hover:opacity-100"
+                    style={{ color: "var(--rail-text-muted)", opacity: 0.85 }}
+                  >
                     {t(SECTION_KEYS[section])}
-                  </p>
+                    <ChevronDown size={13} aria-hidden="true" className={`transition-transform ${groupOpen ? "" : "-rotate-90"}`} />
+                  </button>
                 )}
-                <div className="space-y-0.5">
+                <div className={`space-y-0.5 ${groupOpen ? "" : "hidden"}`}>
                   {items.map(({ to, label, icon: Icon }) => (
                     <NavLink
                       key={to}
@@ -321,7 +351,7 @@ export default function MainLayout() {
               style={{ color: "var(--rail-text-muted)" }}
             >
               {theme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-              {expanded && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
+              {expanded && <span>{theme === "dark" ? t("listCommon.light") : t("listCommon.dark")}</span>}
             </button>
             <button
               type="button"

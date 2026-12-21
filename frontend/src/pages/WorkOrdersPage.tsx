@@ -293,7 +293,7 @@ export default function WorkOrdersPage() {
         <EmptyState
           icon={<Factory size={36} />}
           title={t("workOrders.noWorkOrdersFound")}
-          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create a work order to consume BOM components and produce finished goods."}
+          description={searchQuery || statusFilter !== "ALL" ? t("listCommon.clearFilters") : t("listCommon.emptyWork")}
           action={
             canManage && !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>

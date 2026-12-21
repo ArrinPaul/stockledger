@@ -22,6 +22,7 @@ export async function createPersonalOrganization(ctx: MutationCtx, displayName: 
   const now = Date.now();
   return await ctx.db.insert("organizations", {
     name: `${first}'s Workspace`,
+    onboardingStatus: "PENDING",
     createdAt: now,
     updatedAt: now,
   });

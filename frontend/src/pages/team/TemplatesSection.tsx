@@ -12,12 +12,11 @@ import Modal from "../../components/Modal";
 import { Button } from "../../components/ui";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 import { INDUSTRY_PRESETS } from "../../config/domain";
-import { WIDGET_CATALOG } from "../../config/dashboardTemplates";
+import { WIDGET_CATALOG, widgetTitle } from "../../config/dashboardTemplates";
 
-const widgetTitle = (type: string) => WIDGET_CATALOG.find((w) => w.type === type)?.title ?? type;
 
 /** Settings, Templates: pick a whole starting setup, see what it changes, apply it, undo it. */
-export default function TemplatesSection() {
+export default function TemplatesSection({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { isAdmin } = usePermissions();
@@ -99,14 +98,14 @@ export default function TemplatesSection() {
 
   return (
     <div className="space-y-5">
-      <div className="card p-5">
+      {!embedded && <div className="card p-5">
         <div className="flex items-center gap-2">
           <LayoutTemplate size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">{t("templates.title")}</h2>
         </div>
         <p className="mt-2 text-xs text-[var(--text-secondary)] max-w-2xl">{t("templates.intro")}</p>
         {!isAdmin && <p className="mt-2 text-xs text-[var(--text-muted)]">{t("templates.adminOnly")}</p>}
-      </div>
+      </div>}
 
       {lastName && (
         <div className="card p-4 flex flex-wrap items-center justify-between gap-3" role="status">
@@ -150,7 +149,7 @@ export default function TemplatesSection() {
         })}
       </div>
 
-      <div className="card p-5 space-y-3">
+      {!embedded && <div className="card p-5 space-y-3">
         <h3 className="text-sm font-medium text-[var(--text-primary)]">{t("templates.shareTitle")}</h3>
         <p className="text-xs text-[var(--text-secondary)] max-w-2xl">{t("templates.shareIntro")}</p>
         <div className="flex flex-wrap gap-2">
@@ -173,7 +172,7 @@ export default function TemplatesSection() {
             <Upload size={13} aria-hidden="true" /> {t("templates.importSetup")}
           </Button>
         </div>
-      </div>
+      </div>}
 
       <Modal open={preview !== null} onClose={() => setPreview(null)} title={preview?.name ?? ""}>
         {preview && (

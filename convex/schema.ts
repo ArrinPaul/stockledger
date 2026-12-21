@@ -89,6 +89,8 @@ export default defineSchema({
     logoStorageId: v.optional(v.id("_storage")),
     brandColor: v.optional(v.string()),
     defaultTheme: v.optional(v.union(v.literal("light"), v.literal("dark"))),
+    // New workspaces start PENDING and must finish onboarding. Missing means DONE (workspaces that existed before onboarding).
+    onboardingStatus: v.optional(v.union(v.literal("PENDING"), v.literal("DONE"))),
     // Optional modules that are switched on. Missing means all of them (see convex/lib/modules.ts).
     enabledModules: v.optional(v.array(v.string())),
     customDomainConfig: v.optional(

@@ -9,6 +9,7 @@ import { getFriendlyErrorMessage } from "../utils/errors";
 import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
+import { getDomainConfig } from "../config/domain";
 import { useToast } from "../components/Toast";
 import { validateStringLength, validateNumberRange } from "../utils/security";
 import Modal from "../components/Modal";
@@ -210,7 +211,8 @@ export default function WarehousesPage() {
   const { warehouses: allWarehouses, createWarehouse, updateWarehouse, deleteWarehouse, isLoading } = useData();
   const { hidden, deleteWithUndo } = useDeferredDelete();
   const warehouses = useMemo(() => allWarehouses.filter((w) => !hidden.has(w._id)), [allWarehouses, hidden]);
-  const { currentOrgId } = useOrganization();
+  const { currentOrgId, selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const bulkImportWarehouses = useMutation(api.imports.bulkImportWarehouses);
   const { canManage } = usePermissions();
   const { addToast } = useToast();
@@ -338,7 +340,7 @@ export default function WarehousesPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("nav.warehouses")}
-        description={`${filtered.length} of ${warehouses.length} facilities${bulkSelectMode && selectedWarehouses.size > 0 ? ` — ${selectedWarehouses.size} selected` : ""}`}
+        description={`${t("listCommon.shownOf", { shown: filtered.length, total: warehouses.length, name: domain.terms.warehouses.toLowerCase() })}${bulkSelectMode && selectedWarehouses.size > 0 ? ` — ${t("listCommon.selected", { count: selectedWarehouses.size })}` : ""}`}
         actions={
           <>
             <Tabs
@@ -373,7 +375,7 @@ export default function WarehousesPage() {
                   onClick={() => { setBulkSelectMode(!bulkSelectMode); setSelectedWarehouses(new Set()); }}
                 >
                   <CheckSquare size={14} aria-hidden="true" />
-                  {bulkSelectMode ? "Cancel selection" : "Bulk select"}
+                  {bulkSelectMode ? t("listCommon.cancelSelection") : t("listCommon.bulkSelect")}
                 </Button>
                 <Button variant="primary" onClick={() => setCreateOpen(true)}>
                   <Plus size={14} aria-hidden="true" />
@@ -393,9 +395,9 @@ export default function WarehousesPage() {
         const nearFull = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) >= 0.85).length;
         return (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
-            <KPI label={t("warehouses.activeFacilities")} value={warehouses.length} meta={`${nearFull} above 85% load`} icon={<WarehouseIcon size={17} />} />
-            <KPI label={t("warehouses.combinedCapacity")} value={`${totalCap.toLocaleString()} units`} meta={`${(totalCap - totalUsed).toLocaleString()} units free`} icon={<Package size={17} />} />
-            <KPI label={t("warehouses.networkUtilization")} value={`${utilPct}%`} meta={`${totalUsed.toLocaleString()} units stored`} icon={<Gauge size={17} />} />
+            <KPI label={t("warehouses.activeFacilities")} value={warehouses.length} meta={t("listCommon.aboveLoad", { count: nearFull })} icon={<WarehouseIcon size={17} />} />
+            <KPI label={t("warehouses.combinedCapacity")} value={t("listCommon.units", { n: totalCap.toLocaleString() })} meta={t("listCommon.unitsFree", { n: (totalCap - totalUsed).toLocaleString() })} icon={<Package size={17} />} />
+            <KPI label={t("warehouses.networkUtilization")} value={`${utilPct}%`} meta={t("listCommon.unitsStored", { n: totalUsed.toLocaleString() })} icon={<Gauge size={17} />} />
           </div>
         );
       })()}

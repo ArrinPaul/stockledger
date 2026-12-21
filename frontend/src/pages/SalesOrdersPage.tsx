@@ -237,7 +237,7 @@ export default function SalesOrdersPage() {
         <EmptyState
           icon={<ShoppingCart size={36} />}
           title={t("salesOrders.noSalesOrdersFound")}
-          description={searchQuery || statusFilter !== "ALL" ? "Try clearing your search or status filter." : "Create your first sales order to reserve stock and generate a pick list."}
+          description={searchQuery || statusFilter !== "ALL" ? t("listCommon.clearFilters") : t("listCommon.emptySales")}
           action={
             !searchQuery && statusFilter === "ALL" ? (
               <Button onClick={() => setCreateOpen(true)}>

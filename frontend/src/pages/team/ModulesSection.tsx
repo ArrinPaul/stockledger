@@ -11,7 +11,7 @@ import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 
 /** Settings, Modules: switch optional parts of the product on or off. Nothing is deleted. */
-export default function ModulesSection() {
+export default function ModulesSection({ embedded = false }: { embedded?: boolean } = {}) {
   const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
@@ -35,14 +35,14 @@ export default function ModulesSection() {
 
   return (
     <div className="space-y-5">
-      <div className="card p-5">
+      {!embedded && <div className="card p-5">
         <div className="flex items-center gap-2">
           <Blocks size={14} style={{ color: "var(--accent)" }} aria-hidden="true" />
           <h2 className="text-xs font-semibold text-[var(--text-muted)]">{t("modules.title")}</h2>
         </div>
         <p className="mt-2 text-xs text-[var(--text-secondary)] max-w-2xl">{t("modules.intro")}</p>
         {!isAdmin && <p className="mt-2 text-xs text-[var(--text-muted)]">{t("modules.adminOnly")}</p>}
-      </div>
+      </div>}
 
       <ul className="card divide-y divide-[var(--border)]">
         {MODULE_IDS.map((id) => {

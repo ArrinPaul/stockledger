@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useCallback, type ReactNode } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import i18n from "../i18n";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "./OrganizationContext";
 import type { 
@@ -292,22 +293,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (util > 95) {
         s.push({
           type: "OPTIMIZATION",
-          title: `Critical: ${wh.name} nearly full`,
-          message: `${wh.name} is at ${util.toFixed(1)}% capacity. Immediate redistribution recommended.`,
+          title: i18n.t("insights.criticalFull", { name: wh.name }),
+          message: i18n.t("insights.criticalFullMsg", { name: wh.name, pct: util.toFixed(1) }),
           severity: "critical",
         });
       } else if (util > 80) {
         s.push({
           type: "OPTIMIZATION",
-          title: `High utilization: ${wh.name}`,
-          message: `${wh.name} is at ${util.toFixed(1)}% capacity. Consider redistributing.`,
+          title: i18n.t("insights.highUtil", { name: wh.name }),
+          message: i18n.t("insights.highUtilMsg", { name: wh.name, pct: util.toFixed(1) }),
           severity: "warning",
         });
       } else if (util < 20 && wh.usedCapacity > 0) {
         s.push({
           type: "OPTIMIZATION",
-          title: `Underutilized: ${wh.name}`,
-          message: `${wh.name} is only at ${util.toFixed(1)}% capacity. Consider consolidating.`,
+          title: i18n.t("insights.underUtil", { name: wh.name }),
+          message: i18n.t("insights.underUtilMsg", { name: wh.name, pct: util.toFixed(1) }),
           severity: "info",
         });
       }
@@ -318,15 +319,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (r.stockQuantity <= 0) {
         s.push({
           type: "DEPLETION_WARNING",
-          title: `Out of stock: ${r.name}`,
-          message: `${r.name} (${r.type}) is completely depleted. Restock immediately.`,
+          title: i18n.t("insights.outOfStock", { name: r.name }),
+          message: i18n.t("insights.outOfStockMsg", { name: r.name, type: r.type }),
           severity: "critical",
         });
       } else if (r.stockQuantity < 50) {
         s.push({
           type: "DEPLETION_WARNING",
-          title: `Low stock: ${r.name}`,
-          message: `${r.name} has only ${r.stockQuantity} units remaining. Consider restocking.`,
+          title: i18n.t("insights.lowStock", { name: r.name }),
+          message: i18n.t("insights.lowStockMsg", { name: r.name, qty: r.stockQuantity }),
           severity: "warning",
         });
       }
@@ -341,8 +342,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (overloaded.length > 0 && underutilized.length > 0) {
       s.push({
         type: "RECOMMENDATION",
-        title: "Redistribution opportunity",
-        message: `Move stock from ${overloaded.map((w) => w.name).join(", ")} to ${underutilized.slice(0, 2).map((w) => `${w.name} (${(w.totalCapacity - w.usedCapacity).toLocaleString()} free)`).join(", ")}.`,
+        title: i18n.t("insights.redistribute"),
+        message: i18n.t("insights.redistributeMsg", { from: overloaded.map((w) => w.name).join(", "), to: underutilized.slice(0, 2).map((w) => i18n.t("insights.nameFree", { name: w.name, n: (w.totalCapacity - w.usedCapacity).toLocaleString() })).join(", ") }),
         severity: "warning",
         data: { overloaded: overloaded.map((w) => w._id), targets: underutilized.slice(0, 2).map((w) => w._id) },
       });
@@ -356,8 +357,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (bestOptions.length > 0) {
       s.push({
         type: "RECOMMENDATION",
-        title: "Best warehouses for new allocations",
-        message: `Top picks: ${bestOptions.map((w) => `${w.name} (${Math.round((w.usedCapacity / w.totalCapacity) * 100)}% used)`).join(", ")}`,
+        title: i18n.t("insights.bestTitle"),
+        message: i18n.t("insights.bestMsg", { list: bestOptions.map((w) => i18n.t("insights.nameUsed", { name: w.name, pct: Math.round((w.usedCapacity / w.totalCapacity) * 100) })).join(", ") }),
         severity: "info",
       });
     }
@@ -374,8 +375,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const forecast30 = Math.round(dailyRate * 30);
         s.push({
           type: "FORECAST",
-          title: `Demand trend: ${item.name}`,
-          message: `Avg allocation: ${avgAllocation.toFixed(0)} units. Estimated 30-day demand: ~${forecast30.toLocaleString()} units based on ${ca.length} allocations over ${Math.round(daySpan)} days.`,
+          title: i18n.t("insights.demand", { name: item.name }),
+          message: i18n.t("insights.demandMsg", { avg: avgAllocation.toFixed(0), forecast: forecast30.toLocaleString(), count: ca.length, days: Math.round(daySpan) }),
           severity: "info",
           data: { itemId: item._id, dailyRate, forecast30 },
         });
