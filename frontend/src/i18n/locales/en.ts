@@ -1194,6 +1194,18 @@ export const en = {
     save: "Save branding",
     saved: "Branding saved",
   },
+  listCommon: {
+    shownOf: "{{shown}} of {{total}} {{name}}",
+    selected: "{{count}} selected",
+    bulkSelect: "Bulk select",
+    cancelSelection: "Cancel selection",
+    searchByName: "Search {{name}} by name...",
+    units: "{{n}} units",
+    linked: "{{count}} linked",
+    resourceLinks: "{{count}} resource links",
+    acrossStages: "Across all stages",
+    batchesInStock: "{{count}} batches in stock",
+  },
 } as const;
 
 export type Messages = typeof en;
