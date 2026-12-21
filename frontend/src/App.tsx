@@ -1,4 +1,5 @@
 import { SkeletonPage } from "./components/Skeleton";
+import { isOnboardingBlocking } from "./utils/onboardingGate";
 import ModuleRoute from "./components/ModuleRoute";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
@@ -92,8 +93,13 @@ function AuthSetupError() {
 function OnboardingGate({ children }: { children: ReactNode }) {
   const { selectedOrganization, isLoading } = useOrganization();
   const { isAdmin, isLoading: roleLoading } = usePermissions();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 3_600_000); // so a waiting screen left open still moves on
+    return () => clearInterval(timer);
+  }, []);
   if (isLoading || roleLoading) return <LoadingFallback />;
-  if (selectedOrganization?.onboardingStatus !== "PENDING") return <>{children}</>;
+  if (!isOnboardingBlocking(selectedOrganization, now)) return <>{children}</>;
   return <Suspense fallback={<LoadingFallback />}>{isAdmin ? <OnboardingPage /> : <OnboardingWaiting />}</Suspense>;
 }
 

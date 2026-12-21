@@ -7,7 +7,7 @@ Inventory and warehouse software for small operators. Organizations pick an indu
 ## What it does
 
 - **Workspace templates and modules.** Start from a ready-made template (industry vocabulary, dashboard and suggested brand colour), then switch whole modules on or off for the organization. A template can be reverted.
-- **Gated first-run setup.** A new organization stays on a setup flow (template, modules, branding) until an admin finishes it. Members see a waiting screen that opens by itself when setup is done.
+- **Gated first-run setup.** A new organization stays on a setup flow (template, modules, branding) until an admin finishes it. Members see a waiting screen that opens by itself when setup is done, and the app opens for everyone anyway after 3 days so an absent admin cannot lock the team out.
 - **Dashboard builder.** Admins add, remove, resize, reorder and colour widgets, with undo and redo. Layouts can be exported and imported.
 - **Branding.** Logo, brand colour (eight presets or any hex) and default theme per organization, light or dark per person.
 - **Announcements.** Admins post a message for everyone or only for managers, with an importance level and an optional expiry. It shows as a banner on each person's dashboard until they dismiss it, and read state is kept per person. Posting and deleting are audit-logged.

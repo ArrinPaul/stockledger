@@ -1269,6 +1269,7 @@ export const en = {
     finishNote: "Everything here can be changed later in Settings. Templates can be undone.",
     waitingTitle: "Your workspace is being set up",
     waitingBody: "An admin is finishing the first-run setup. You can open the app as soon as they are done.",
+    waitingOpens: "If setup is still unfinished on {{date}}, the app opens for everyone anyway.",
     steps: {
       workspace: { name: "Workspace", title: "Name your workspace", intro: "This is the name your team sees. You can change it later." },
       template: { name: "Template", title: "Pick a starting template", intro: "A template sets up names, categories, units, item fields, alert rules and a ready dashboard. Preview one, then apply it, or skip and start from a blank setup." },
