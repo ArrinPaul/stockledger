@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "convex/react";
 import { Palette, Upload, Trash2 } from "lucide-react";
@@ -16,7 +16,7 @@ import { getFriendlyErrorMessage } from "../../utils/errors";
 type ThemeChoice = "" | BrandTheme;
 
 /** Settings, Branding: logo, brand colour and default theme for the whole organization. */
-export default function BrandingSection({ embedded = false }: { embedded?: boolean } = {}) {
+export default function BrandingSection({ embedded = false, onDirtyChange }: { embedded?: boolean; onDirtyChange?: (dirty: boolean) => void } = {}) {
   const { t } = useTranslation();
   const { currentOrgId } = useOrganization();
   const { isAdmin } = usePermissions();
@@ -36,6 +36,10 @@ export default function BrandingSection({ embedded = false }: { embedded?: boole
 
   const valid = color === "" || isHexColor(color);
   const dirty = (color || null) !== (saved?.brandColor ?? null) || (theme || null) !== (saved?.defaultTheme ?? null);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   async function run(work: () => Promise<void>) {
     setBusy(true);
