@@ -8,6 +8,7 @@ import AccessSection from "./team/AccessSection";
 import GeneralSection from "./team/GeneralSection";
 import TemplatesSection from "./team/TemplatesSection";
 import ModulesSection from "./team/ModulesSection";
+import AnnouncementsSection from "./team/AnnouncementsSection";
 import BrandingSection from "./team/BrandingSection";
 import RegionalSection from "./team/RegionalSection";
 import TerminologySection from "./team/TerminologySection";
@@ -32,6 +33,7 @@ export default function TeamPage({
     | "templates"
     | "modules"
     | "branding"
+    | "announcements"
     | "regional"
     | "terminology"
     | "categories"
@@ -41,7 +43,7 @@ export default function TeamPage({
     | "integrations"
   >(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
-    const settingsTabs = ["general", "templates", "modules", "branding", "regional", "terminology", "categories", "units", "fields", "alerts", "integrations"];
+    const settingsTabs = ["general", "templates", "modules", "branding", "announcements", "regional", "terminology", "categories", "units", "fields", "alerts", "integrations"];
     return mode === "settings" ? (wanted && settingsTabs.includes(wanted) ? (wanted as never) : "general") : "members";
   });
 
@@ -113,6 +115,14 @@ export default function TeamPage({
             </button>
             <button
               type="button"
+              onClick={() => setTab("announcements")}
+              aria-current={tab === "announcements" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "announcements" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
+            >
+              {t("settings.announcements")}
+            </button>
+            <button
+              type="button"
               onClick={() => setTab("regional")}
               aria-current={tab === "regional" ? "page" : undefined}
               className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "regional" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
@@ -173,6 +183,7 @@ export default function TeamPage({
             {tab === "templates" && <TemplatesSection />}
             {tab === "modules" && <ModulesSection />}
             {tab === "branding" && <BrandingSection key={selectedOrganization?._id} />}
+            {tab === "announcements" && <AnnouncementsSection />}
             {tab === "regional" && <RegionalSection key={`${selectedOrganization?.locale}-${selectedOrganization?.currency}-${selectedOrganization?.timezone}-${selectedOrganization?.valuationMethod}`} />}
             {tab === "terminology" && <TerminologySection key={JSON.stringify(selectedOrganization?.customDomainConfig ?? null)} />}
             {tab === "categories" && <CategoriesSection />}

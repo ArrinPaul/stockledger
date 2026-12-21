@@ -2,7 +2,7 @@
 
 How StockLedger decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects item demand, and when it raises alerts. Everything here is implemented in `convex/`.
 
-There is no machine learning in this project. The "AI Insights" are simple statistics with fixed constants, and this document says exactly which ones, so you can judge how far to trust them.
+There is no machine learning and no AI model in this project. The Insights page (`convex/insights.ts`) is plain arithmetic on your own records, and this document says exactly which rules it uses, so you can judge how far to trust them.
 
 [← Back to README](./README.md)
 
@@ -84,21 +84,19 @@ A separate query in `resourceTracking.ts` (`predictResourceDepletion`) does a re
 
 For each item with at least two allocations, a six-month demand projection is built in two steps.
 
-**Base daily rate.** Total allocated quantity divided by the days between the first and last allocation (at least 1 day):
+**Base daily rate.** Total allocated quantity divided by the days from the first allocation until today, with a floor of 7 days, so a burst of orders on one day is not read as a huge daily rate:
 
-$$b = \frac{\sum q}{\max\bigl(1,\ \text{days between first and last allocation}\bigr)}$$
+$$b = \frac{\sum q}{\max\bigl(7,\ \text{days since the first allocation}\bigr)}$$
 
-**Seasonal adjustment.** For each of the next six calendar months, the rate is multiplied by a fixed seasonal factor $s_m$ and by the number of days in the month:
+**Seasonal adjustment.** For each of the next six calendar months, the rate is multiplied by a seasonal factor $s_m$ and by the number of days in the month:
 
 $$\text{demand}_m = \mathrm{round}\bigl(b \cdot s_m \cdot \text{days}_m\bigr)$$
 
-The factors are hard-coded for four crops (Wheat, Rice, Corn and Soybean) with a default curve for anything else. They are rough guesses based on Indian cropping seasons, not fitted to data. For example, Rice peaks at 1.5 in July.
+The factors are learned only from the item's own history, and only when that history spans at least 330 days. Each month's share of the average monthly total is used, limited to between 0.4 and 2.0. With less history every month uses 1.0, because a few months of data cannot say what next season looks like. The earlier built-in crop tables (Wheat, Rice, Corn, Soybean) were removed: they were guesses that applied to any item with that name, whatever the industry.
 
 **Trend.** The allocations are split in half by order. The second half is *increasing* if its total exceeds the first by more than 10%, *decreasing* if it is more than 10% lower, otherwise *stable*.
 
-**Two inconsistent seasonal tables.** The demand forecast above (`aiCache.ts`) and the separate seasonal forecast in `resourceTracking.ts` use **different multipliers for the same crops**. For example, Wheat's January factor is 0.3 in one and 0.5 in the other. The two pages can therefore show different seasonal shapes for the same crop. They should be unified.
-
-**Double counting seasonality.** The base rate is measured from past allocations, which already contain whatever seasonality those months had, and then a seasonal factor is applied on top. Treat the projections as illustrative.
+**Double counting seasonality.** The base rate is measured from past allocations, which already contain whatever seasonality those months had, and then a seasonal factor is applied on top. Treat the projections as estimates, not promises.
 
 ## 5. Confidence labels
 
@@ -127,14 +125,14 @@ An identical alert is not created again within one hour (two hours for low stock
 
 ## 7. Caching and rate limiting
 
-- **Insight cache.** Results can be stored per organization with a default time-to-live of 10 minutes, and expired entries can be cleaned up. The "cached" insight queries read this table first. However, Convex queries cannot write, and no code calls the write function, so the table stays empty and every request recomputes.
+- **No cache.** The insight queries compute on every request from the organization's own rows. The old cache table was never written to, so it was removed along with the hourly job that cleaned it.
 - **Rate limits.** `checkRateLimit` is a fixed-window counter per operation and user (for example 10 allocations per minute, 5 warehouse creations per minute, and 1 seed run per 10 minutes). It is not called by any mutation, so it has no effect.
 
 ## 8. Limitations
 
-- **Statistics, not learning.** All constants (weights 0.4/0.3/0.2/0.1, the 90%/20%/95%/85% thresholds, the seasonal tables) are fixed by hand and have never been validated against real farm data.
+- **Statistics, not learning.** All constants (weights 0.4/0.3/0.2/0.1, the 90%/20%/95%/85% thresholds, the 330-day and 7-day limits) are fixed by hand and have never been validated against real farm data.
 - **Short memory.** Forecasts use the last 30 days of allocations. A quiet month produces a flat forecast.
 - **Allocations drive everything.** Usage is inferred from allocations, not from measured consumption.
-- **Inconsistent seasonality** (§4) and **double counting** of seasonal effects.
+- **Double counting** of seasonal effects (§4).
 - **Concurrency.** The allocation mutation is a transaction, but the capacity and stock numbers are plain fields, so the correctness of totals depends on every change going through these mutations.
 - **No access control on the server** means any caller could change stock and capacity. See the README's Security section.

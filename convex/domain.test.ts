@@ -103,7 +103,7 @@ describe("universal domain & industry profiles", () => {
       });
     });
 
-    const fc = await a.as.ADMIN.query(api.aiCache.getCachedDemandForecast, {
+    const fc = await a.as.ADMIN.query(api.insights.getDemandForecast, {
       organizationId: a.orgId,
     });
 

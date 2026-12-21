@@ -8,7 +8,8 @@
  * @module
  */
 
-import type * as aiCache from "../aiCache.js";
+import type * as announcements from "../announcements.js";
+import type * as insights from "../insights.js";
 import type * as alerts from "../alerts.js";
 import type * as allocations from "../allocations.js";
 import type * as auditLogs from "../auditLogs.js";
@@ -80,7 +81,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  aiCache: typeof aiCache;
+  announcements: typeof announcements;
+  insights: typeof insights;
   alerts: typeof alerts;
   allocations: typeof allocations;
   auditLogs: typeof auditLogs;

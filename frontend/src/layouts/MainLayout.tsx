@@ -167,7 +167,7 @@ export default function MainLayout() {
     "sales-orders": "Sales orders",
     "cycle-counts": "Cycle counts",
     "work-orders": "Work orders",
-    "ai-insights": "AI insights",
+    "ai-insights": "Insights",
     "audit-log": "Audit log",
     reports: "Reports",
     team: "Team",

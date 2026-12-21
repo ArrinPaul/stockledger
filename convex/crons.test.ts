@@ -6,7 +6,6 @@ describe("scheduled jobs", () => {
   it("registers every maintenance job", () => {
     expect(Object.keys(crons.crons).sort()).toEqual(
       [
-        "cleanup expired AI cache",
         "cleanup expired auth sessions and tokens",
         "cleanup expired rate limits",
         "delete old error reports",

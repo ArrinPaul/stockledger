@@ -307,17 +307,27 @@ export default defineSchema({
     .index("by_allocation", ["allocationId"])
     .index("by_timestamp", ["timestamp"]),
 
-  // AI calculation cache table
-  aiCache: defineTable({
+  // Messages an admin posts for the whole organization (or its managers). Each person's read state is kept apart.
+  announcements: defineTable({
     organizationId: v.id("organizations"),
-    cacheKey: v.string(),
-    result: v.any(),
-    computedAt: v.number(),
-    expiresAt: v.number(),
+    title: v.string(),
+    body: v.string(),
+    severity: v.union(v.literal("info"), v.literal("important")),
+    audience: v.union(v.literal("ALL"), v.literal("MANAGERS")),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+    expiresAt: v.optional(v.number()),
+  }).index("by_organization", ["organizationId", "createdAt"]),
+
+  announcementReads: defineTable({
+    organizationId: v.id("organizations"),
+    announcementId: v.id("announcements"),
+    userId: v.id("users"),
+    readAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_org_key", ["organizationId", "cacheKey"])
-    .index("by_expiry", ["expiresAt"]),
+    .index("by_user", ["userId", "announcementId"])
+    .index("by_announcement", ["announcementId"]),
 
   // Push notifications / alerts table  
   alerts: defineTable({

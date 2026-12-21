@@ -3,7 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
-import { LOW_STOCK_THRESHOLD, checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
@@ -159,7 +159,6 @@ export const receivePurchaseOrder = orgMutation({
       details: { resourceId: resource._id, quantity: receiveQty, totalReceived: newReceived, newStock },
     });
     await checkResourceAlert(ctx, resource._id);
-    await invalidateAiCache(ctx, po.organizationId);
     return po._id;
   },
 });

@@ -3,7 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkWarehouseAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { assertBinCapacity, recordStockMovement } from "./lib/stockLedger";
 import { consumeAllocations, insertAllocationsFromSlices, mergeSlices } from "./lib/allocationStock";
 
@@ -138,7 +138,6 @@ export const createTransfer = orgMutation({
       },
     });
     await checkWarehouseAlert(ctx, args.fromWarehouseId);
-    await invalidateAiCache(ctx, args.organizationId);
 
     return transferId;
   },
@@ -232,7 +231,6 @@ export const receiveTransfer = orgMutation({
       details: { toWarehouseId: transfer.toWarehouseId, quantity: transfer.quantity },
     });
     await checkWarehouseAlert(ctx, transfer.toWarehouseId);
-    await invalidateAiCache(ctx, transfer.organizationId);
 
     return transfer._id;
   },
@@ -303,7 +301,6 @@ export const cancelTransfer = orgMutation({
       details: { fromWarehouseId: transfer.fromWarehouseId, quantity: transfer.quantity },
     });
     await checkWarehouseAlert(ctx, transfer.fromWarehouseId);
-    await invalidateAiCache(ctx, transfer.organizationId);
 
     return transfer._id;
   },

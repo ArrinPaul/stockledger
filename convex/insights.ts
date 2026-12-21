@@ -1,6 +1,4 @@
 import { v } from "convex/values";
-import { internalMutation } from "./_generated/server";
-import { internal } from "./_generated/api";
 import { orgQuery } from "./lib/orgFunctions";
 import { capped } from "./lib/reportRead";
 
@@ -35,8 +33,6 @@ export interface WarehouseOptimizationResult {
   capacityPlanning: CapacityPlanningEntry[];
   suggestions: Record<string, unknown>[];
   metrics: Record<string, unknown>;
-  fromCache: boolean;
-  cachedAt: number;
 }
 
 export interface ResourceForecastEntry {
@@ -60,8 +56,6 @@ export interface ResourceForecastResult {
   resources: ResourceForecastEntry[];
   forecasts: Record<string, unknown>[];
   summary: { critical: number; warning: number; healthy: number; totalResources: number };
-  fromCache: boolean;
-  cachedAt: number;
 }
 
 export interface DemandForecastResult {
@@ -69,51 +63,12 @@ export interface DemandForecastResult {
   items: DemandItemEntry[];
   forecasts: Record<string, unknown>[];
   generatedAt: number;
-  fromCache: boolean;
 }
 
-// Clean up expired cache entries (run periodically)
-const CACHE_CLEANUP_BATCH = 500;
-
-export const cleanupExpiredCache = internalMutation({
-  handler: async (ctx): Promise<number> => {
-    const now = Date.now();
-    // Only the expired rows, oldest first, 500 at a time. Reading the whole table to find them would
-    // fail once the cache is large; a full batch means there may be more, so run again.
-    const expired = await ctx.db
-      .query("aiCache")
-      .withIndex("by_expiry", (q) => q.lt("expiresAt", now))
-      .take(CACHE_CLEANUP_BATCH);
-
-    let deleted = 0;
-    for (const entry of expired) {
-      await ctx.db.delete(entry._id);
-      deleted++;
-    }
-    if (expired.length === CACHE_CLEANUP_BATCH) {
-      await ctx.scheduler.runAfter(0, internal.aiCache.cleanupExpiredCache, {});
-    }
-
-    return deleted;
-  },
-});
-
-// Cached AI predictions - warehouse optimization
-export const getCachedWarehouseOptimization = orgQuery({
+// Estimates from your own data (no model involved): warehouse optimization
+export const getWarehouseOptimization = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<WarehouseOptimizationResult> => {
-    // Check cache first
-    const cached = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) =>
-        q.eq("organizationId", args.organizationId).eq("cacheKey", "warehouse_optimization")
-      )
-      .unique();
-
-    if (cached && Date.now() < cached.expiresAt) {
-      return { ...cached.result, fromCache: true, cachedAt: cached.computedAt };
-    }
-
     // Compute fresh
     const warehouses = await capped(ctx.db
       .query("warehouses")
@@ -247,30 +202,16 @@ export const getCachedWarehouseOptimization = orgQuery({
         daysUntilFull,
         totalFreeCapacity,
       },
-      fromCache: false,
-      cachedAt: Date.now(),
     };
 
     return result;
   },
 });
 
-// Cached AI predictions - resource depletion forecast
-export const getCachedResourceForecast = orgQuery({
+// Estimates from your own data (no model involved): resource depletion forecast
+export const getResourceForecast = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<ResourceForecastResult> => {
-    // Check cache
-    const cached = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) =>
-        q.eq("organizationId", args.organizationId).eq("cacheKey", "resource_forecast")
-      )
-      .unique();
-
-    if (cached && Date.now() < cached.expiresAt) {
-      return { ...cached.result, fromCache: true, cachedAt: cached.computedAt };
-    }
-
     // Compute resource forecast
     const resources = await capped(ctx.db
       .query("resources")
@@ -380,34 +321,19 @@ export const getCachedResourceForecast = orgQuery({
         healthy: forecasts.filter(f => f.severity === "healthy").length,
         totalResources: forecasts.length,
       },
-      fromCache: false,
-      cachedAt: Date.now(),
     };
 
     return result;
   },
 });
 
-// Cached demand forecast with ML-like seasonal analysis
-export const getCachedDemandForecast = orgQuery({
+// Demand estimate from past allocations and a seasonal weighting
+export const getDemandForecast = orgQuery({
   args: {
     organizationId: v.id("organizations"),
     itemId: v.optional(v.id("items")),
   },
   handler: async (ctx, args): Promise<DemandForecastResult> => {
-    const cacheKey = args.itemId ? `demand_forecast_${args.itemId}` : "demand_forecast_all";
-
-    const cached = await ctx.db
-      .query("aiCache")
-      .withIndex("by_org_key", (q) =>
-        q.eq("organizationId", args.organizationId).eq("cacheKey", cacheKey)
-      )
-      .unique();
-
-    if (cached && Date.now() < cached.expiresAt) {
-      return { ...cached.result, fromCache: true };
-    }
-
     const items = args.itemId
       ? await ctx.db.get(args.itemId).then((c) => (c && c.organizationId === args.organizationId ? [c] : []))
       : await capped(ctx.db
@@ -418,14 +344,10 @@ export const getCachedDemandForecast = orgQuery({
       .query("allocations")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    // Known seasonal profiles for staple items; universal items derive monthly
-    // seasonality from their own allocation history or use a neutral 1.0 baseline.
-    const SEASONAL_MULTIPLIERS: Record<string, Record<number, number>> = {
-      Wheat: { 0: 0.3, 1: 0.2, 2: 0.5, 3: 1.2, 4: 1.5, 5: 0.8, 6: 0.4, 7: 0.3, 8: 0.4, 9: 0.8, 10: 1.2, 11: 0.6 },
-      Rice:  { 0: 0.3, 1: 0.3, 2: 0.4, 3: 0.5, 4: 0.7, 5: 1.2, 6: 1.5, 7: 1.3, 8: 1.0, 9: 0.8, 10: 0.5, 11: 0.3 },
-      Corn:  { 0: 0.4, 1: 0.5, 2: 0.8, 3: 1.0, 4: 1.3, 5: 1.5, 6: 1.2, 7: 0.9, 8: 0.7, 9: 0.5, 10: 0.4, 11: 0.4 },
-      Soybean: { 0: 0.3, 1: 0.3, 2: 0.4, 3: 0.5, 4: 0.8, 5: 1.3, 6: 1.5, 7: 1.4, 8: 1.1, 9: 0.7, 10: 0.4, 11: 0.3 },
-    };
+    // Seasonality is learned from the item's own history, and only when that history covers at least a year.
+    // With less, every month stays neutral (1.0): a few months of data cannot say what next season looks like.
+    const MIN_DAYS_FOR_SEASONALITY = 330;
+    const MIN_DAYS_FOR_RATE = 7; // a burst of orders on one day is not a daily rate
 
     function deriveHistoricalSeasonality(itemAllocs: { createdAt: number; allocatedQuantity: number }[]): Record<number, number> {
       const byMonth = new Map<number, number>();
@@ -461,11 +383,12 @@ export const getCachedDemandForecast = orgQuery({
 
       // Calculate daily rate
       const totalAllocated = itemAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
-      const daySpan = Math.max(1, (itemAllocations[itemAllocations.length - 1].createdAt - itemAllocations[0].createdAt) / 86400000);
+      const historyDays = (Date.now() - itemAllocations[0].createdAt) / 86400000;
+      const daySpan = Math.max(MIN_DAYS_FOR_RATE, historyDays);
       const baseDailyRate = totalAllocated / daySpan;
 
-      // Apply seasonal multipliers (preset if matched, otherwise data-driven or neutral 1.0)
-      const seasonalPattern = SEASONAL_MULTIPLIERS[item.name] ?? deriveHistoricalSeasonality(itemAllocations);
+      // Apply the item's own seasonal pattern when there is a year of history, otherwise neutral 1.0
+      const seasonalPattern = historyDays >= MIN_DAYS_FOR_SEASONALITY ? deriveHistoricalSeasonality(itemAllocations) : {};
       const currentMonth = new Date().getMonth();
 
       const monthlyForecasts = [];
@@ -544,7 +467,6 @@ export const getCachedDemandForecast = orgQuery({
       items: itemRows,
       forecasts,
       generatedAt: Date.now(),
-      fromCache: false,
     };
   },
 });

@@ -3,7 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
-import { checkResourceAlert, invalidateAiCache, logAudit } from "./lib/activity";
+import { checkResourceAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
 import { consumeAllocations } from "./lib/allocationStock";
 
@@ -253,7 +253,6 @@ export const approveCycleCount = orgMutation({
       reviewedAt: now,
       updatedAt: now,
     });
-    await invalidateAiCache(ctx, doc.organizationId);
     await logAudit(ctx, {
       action: "APPROVE_CYCLE_COUNT",
       entityType: "cycleCount",
