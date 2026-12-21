@@ -46,14 +46,15 @@
   --edge-shadow: #1D1A14;
   --highlight: #F2B84B;
 
-  /* Command rail: dark ink */
-  --rail-bg: #1D1A14;
-  --rail-surface: #2A2619;
-  --rail-border: #3B362A;
-  --rail-text: #F3ECD9;
-  --rail-text-muted: #B3AA90;
+  /* Command rail: light, so the page and the menu read as one surface */
+  --rail-bg: #FBF7EA;
+  --rail-surface: #F1EAD3;
+  --rail-border: #E3DAC0;
+  --rail-text: #1D1A14;
+  --rail-text-muted: #5C563F;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
+  --rail-item-active: #F6E7B8;
 
   --border: #D8CFB3;
   --border-light: #E7DFC8;
@@ -92,11 +93,12 @@
   --status-info-bg: #E0EBF1;
   --status-info-border: #AFC9D8;
 
-  --chart-1: #1D1A14;
+  --chart-1: #2B6E57;
   --chart-2: #C8442B;
   --chart-3: #F2B84B;
   --chart-4: #2B6E57;
   --chart-5: #2A5F7E;
+  --chart-6: #6B5CA5;
   --chart-danger: #C8442B;
   --chart-grid: #E3DABF;
   --chart-track: #E9E0C6;
@@ -143,6 +145,7 @@
   --rail-text-muted: #A8A39A;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
+  --rail-item-active: #2A2619;
 
   --border: #2E2D2A;
   --border-light: #252523;
@@ -185,6 +188,7 @@
   --chart-3: #F2B84B;
   --chart-4: #7FD3AE;
   --chart-5: #8FC4DE;
+  --chart-6: #A89BDB;
   --chart-danger: #E0644A;
   --chart-grid: #302F2B;
   --chart-track: #2A2926;
@@ -400,8 +404,9 @@ tbody tr:hover td { background: var(--surface-hover); }
   position: relative;
 }
 .sidebar-nav-item:hover { background: var(--rail-surface); color: var(--rail-text); }
-.sidebar-nav-item.active { background: var(--rail-surface); color: var(--rail-text); }
-.sidebar-nav-item.active svg { color: var(--rail-active-bg); }
+.sidebar-nav-item.active { background: var(--rail-item-active); color: var(--rail-text); font-weight: 600; }
+.sidebar-nav-item.active svg { color: var(--rail-text); }
+.dark .sidebar-nav-item.active svg { color: var(--rail-active-bg); }
 .sidebar-nav-item.active::before {
   content: "";
   position: absolute;

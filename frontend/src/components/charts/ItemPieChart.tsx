@@ -7,9 +7,9 @@ const STATUS_COLORS: Record<string, string> = {
   GROWING: "var(--chart-4)",
   HARVESTED: "var(--chart-3)",
   STORED: "var(--chart-4)",
-  INBOUND: "var(--chart-5)",
+  INBOUND: "var(--chart-6)",
   IN_PROGRESS: "var(--chart-3)",
-  READY: "var(--chart-1)",
+  READY: "var(--chart-5)",
   DISPATCHED: "var(--text-muted)",
   QA_HOLD: "var(--chart-danger)",
 };
