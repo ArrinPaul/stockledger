@@ -39,7 +39,11 @@ export default function TeamPage({
     | "fields"
     | "alerts"
     | "integrations"
-  >(mode === "settings" ? "general" : "members");
+  >(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tab");
+    const settingsTabs = ["general", "templates", "modules", "branding", "regional", "terminology", "categories", "units", "fields", "alerts", "integrations"];
+    return mode === "settings" ? (wanted && settingsTabs.includes(wanted) ? (wanted as never) : "general") : "members";
+  });
 
   return (
     <div className="space-y-5">

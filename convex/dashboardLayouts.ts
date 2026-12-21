@@ -34,6 +34,7 @@ export const WIDGET_REQUIRED_ROLES: Record<string, Role[]> = {
   activity_feed: ALL_ROLES,
   ai_recommendations: ALL_ROLES,
   saved_report: MANAGE_ROLES,
+  setup_hub: ["ADMIN"],
 };
 
 function resolveScopeId(
