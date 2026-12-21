@@ -12,6 +12,7 @@ const MODULES = new URLSearchParams(window.location.search).get("modules");
 export function useQuery(ref: unknown, args?: unknown): unknown {
   if (args === "skip") return undefined;
   const name = getFunctionName(ref as never);
+  if (name === "templates:getTemplateState") return null; // no template applied yet
   if (name === "branding:getBranding") return { brandColor: BRAND ? `#${BRAND.replace("#", "")}` : null, defaultTheme: null, logoUrl: null };
   if (name in byFunction) {
     let value = byFunction[name];

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery } from "convex/react";
-import { LayoutTemplate, RotateCcw } from "lucide-react";
+import { useConvex, useMutation, useQuery } from "convex/react";
+import { Download, LayoutTemplate, RotateCcw, Upload } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
 import { WORKSPACE_TEMPLATES, type WorkspaceTemplate } from "../../../../convex/lib/templates";
+import { parseSetup, SETUP_MAX_BYTES } from "../../../../convex/lib/setupFile";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
@@ -23,6 +24,11 @@ export default function TemplatesSection() {
   const { addToast } = useToast();
   const apply = useMutation(api.templates.applyTemplate);
   const revert = useMutation(api.templates.revertTemplate);
+  const importSetup = useMutation(api.templates.importSetup);
+  const convex = useConvex();
+  const fileRef = useRef<HTMLInputElement>(null);
+  // Text of a setup file waiting in the preview; null when the preview shows a built-in template
+  const [fileText, setFileText] = useState<string | null>(null);
   const state = useQuery(api.templates.getTemplateState, currentOrgId && isAdmin ? { organizationId: currentOrgId } : "skip");
   const [preview, setPreview] = useState<WorkspaceTemplate | null>(null);
   const [replaceDashboard, setReplaceDashboard] = useState(false);
@@ -33,7 +39,9 @@ export default function TemplatesSection() {
     if (!currentOrgId || !preview) return;
     setBusy(true);
     try {
-      const res = await apply({ organizationId: currentOrgId, templateId: preview.id, replaceDashboard, setModules });
+      const res = fileText !== null
+        ? await importSetup({ organizationId: currentOrgId, setup: fileText, replaceDashboard, setModules })
+        : await apply({ organizationId: currentOrgId, templateId: preview.id, replaceDashboard, setModules });
       addToast(t("templates.applied", { name: preview.name, count: res ? res.added.categories + res.added.units + res.added.fields + res.added.rules : 0 }), "success");
       setPreview(null);
     } catch (err) {
@@ -41,6 +49,37 @@ export default function TemplatesSection() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function exportFile() {
+    if (!currentOrgId) return;
+    setBusy(true);
+    try {
+      const data = await convex.query(api.templates.exportSetup, { organizationId: currentOrgId });
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "stockledger-setup.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      addToast(t("templates.exported"), "success");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function chooseFile(file: File) {
+    if (file.size > SETUP_MAX_BYTES) return void addToast(t("templates.fileTooLarge"), "error");
+    const text = await file.text();
+    // the same rules the server applies; nothing in the file is ever run
+    const parsed = parseSetup(text, WIDGET_CATALOG.map((w) => w.type));
+    if (!parsed.ok) return void addToast(t("templates.importFailed", { reason: parsed.error }), "error");
+    setFileText(text);
+    setReplaceDashboard(false);
+    setSetModules(false);
+    setPreview(parsed.template);
   }
 
   async function undo() {
@@ -56,7 +95,7 @@ export default function TemplatesSection() {
     }
   }
 
-  const last = state && !state.reverted ? WORKSPACE_TEMPLATES.find((x) => x.id === state.templateId) : undefined;
+  const lastName = state && !state.reverted ? (WORKSPACE_TEMPLATES.find((x) => x.id === state.templateId)?.name ?? t("templates.importedName")) : undefined;
 
   return (
     <div className="space-y-5">
@@ -69,9 +108,9 @@ export default function TemplatesSection() {
         {!isAdmin && <p className="mt-2 text-xs text-[var(--text-muted)]">{t("templates.adminOnly")}</p>}
       </div>
 
-      {last && (
+      {lastName && (
         <div className="card p-4 flex flex-wrap items-center justify-between gap-3" role="status">
-          <p className="text-xs text-[var(--text-secondary)]">{t("templates.lastApplied", { name: last.name })}</p>
+          <p className="text-xs text-[var(--text-secondary)]">{t("templates.lastApplied", { name: lastName })}</p>
           <Button type="button" variant="secondary" loading={busy} onClick={undo}>
             <RotateCcw size={14} aria-hidden="true" /> {t("templates.undo")}
           </Button>
@@ -97,6 +136,7 @@ export default function TemplatesSection() {
                   variant="secondary"
                   disabled={!isAdmin}
                   onClick={() => {
+                    setFileText(null);
                     setReplaceDashboard(false);
                     setSetModules(false);
                     setPreview(tpl);
@@ -108,6 +148,31 @@ export default function TemplatesSection() {
             </div>
           );
         })}
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h3 className="text-sm font-medium text-[var(--text-primary)]">{t("templates.shareTitle")}</h3>
+        <p className="text-xs text-[var(--text-secondary)] max-w-2xl">{t("templates.shareIntro")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" size="sm" disabled={!isAdmin || busy} onClick={exportFile}>
+            <Download size={13} aria-hidden="true" /> {t("templates.exportSetup")}
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            aria-label={t("templates.importSetup")}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void chooseFile(f);
+            }}
+          />
+          <Button type="button" variant="secondary" size="sm" disabled={!isAdmin || busy} onClick={() => fileRef.current?.click()}>
+            <Upload size={13} aria-hidden="true" /> {t("templates.importSetup")}
+          </Button>
+        </div>
       </div>
 
       <Modal open={preview !== null} onClose={() => setPreview(null)} title={preview?.name ?? ""}>

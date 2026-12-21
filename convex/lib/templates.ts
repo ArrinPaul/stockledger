@@ -25,12 +25,14 @@ export interface TemplateWidget {
   y: number;
   w: 1 | 2;
   h: number;
+  /** Only a custom title is allowed in a shared setup. */
+  config?: { title: string };
 }
 
 export interface TemplateField {
   name: string;
   key: string;
-  fieldType: "text" | "number" | "boolean" | "select" | "date";
+  fieldType: "text" | "longtext" | "number" | "currency" | "boolean" | "select" | "multiselect" | "date";
   options?: string[];
 }
 
