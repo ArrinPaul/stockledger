@@ -282,10 +282,13 @@ export default function LandingPage() {
           >
             {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
-          <Link to="/login" className="px-2 hover:underline">Sign in</Link>
-          <Link to="/sign-up" className="btn btn-primary">Create workspace</Link>
+          <Link to="/login" className="whitespace-nowrap px-2 hover:underline">Sign in</Link>
+          {/* On phones the hero button right below does this job; both do not fit beside the name. */}
+          <Link to="/sign-up" className="btn btn-primary max-sm:hidden">Create workspace</Link>
         </nav>
       </header>
+
+      <main id="main-content">
 
       <section className={`${WRAP} grid items-center gap-12 pb-20 pt-10 lg:pb-32 lg:pt-16 lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
         <div className="lg:pt-6">
@@ -397,6 +400,8 @@ export default function LandingPage() {
           <Link to="/sign-up" className="btn px-5 py-3 text-[15px]" style={{ background: "#F2B84B", color: "#1C1B18" }}>Create workspace</Link>
         </div>
       </section>
+
+      </main>
 
       <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-[var(--text-muted)]`}>
         <span>{BRAND.name} · inventory and warehouse software for small operators</span>

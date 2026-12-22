@@ -273,3 +273,11 @@ footer .fine{width:100%}
 .legal-doc table{width:100%;min-width:560px;border-collapse:collapse;font-size:15px}
 .legal-doc th,.legal-doc td{text-align:left;padding:10px 14px;vertical-align:top;border-top:1px solid var(--line)}
 .legal-doc th{border-top:0;color:var(--muted);font-weight:500}
+/* Policy pop-up */
+.policy{margin:auto;width:min(768px,calc(100vw - 32px));max-height:88vh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--paper2);color:var(--ink);overflow-y:auto}
+.policy::backdrop{background:rgba(0,0,0,.55)}
+.policy article{padding:28px 32px 40px}
+.policy h1{font-size:34px;line-height:1.15}
+.policy-close{position:sticky;top:12px;float:right;margin:12px 12px 0 0;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--paper2);color:var(--ink);font:24px/1 var(--sans);cursor:pointer}
+.policy-close:hover{background:var(--paper)}
+@media(max-width:600px){.policy article{padding:24px 20px 32px}}

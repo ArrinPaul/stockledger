@@ -24,6 +24,23 @@
       t.addEventListener('keydown',function(e){var k=e.key,n=k==='ArrowRight'?i+1:k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?tabs.length-1:-1;if(n<0)return;e.preventDefault();pick(tabs[(n+tabs.length)%tabs.length],true)});
     });
   }
+  // Policies open as a pop-up over the page. Without scripts, or if loading fails, the link opens the policy's own page.
+  d.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[data-policy]');
+    if(!a||!window.HTMLDialogElement||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    e.preventDefault();
+    fetch(a.href).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){
+      var doc=new DOMParser().parseFromString(t,'text/html').querySelector('.legal-doc article');
+      if(!doc)throw new Error('no policy');
+      var box=d.createElement('dialog'),x=d.createElement('button'),h1=doc.querySelector('h1');
+      box.className='policy legal-doc';h1.id='policy-title';box.setAttribute('aria-labelledby','policy-title');
+      x.type='button';x.className='policy-close';x.setAttribute('aria-label','Close');x.textContent='×';
+      x.addEventListener('click',function(){box.close()});
+      box.addEventListener('click',function(ev){if(ev.target===box)box.close()});
+      box.addEventListener('close',function(){box.remove();d.body.style.overflow='';a.focus()});
+      box.append(x,d.importNode(doc,true));d.body.append(box);d.body.style.overflow='hidden';box.showModal();
+    }).catch(function(){location.href=a.href});
+  });
   var els=d.querySelectorAll('.rv,.feat,.split>*,.who>div,.also>div');
   if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12,rootMargin:'0px 0px -40px 0px'});

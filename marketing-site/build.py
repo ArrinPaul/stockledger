@@ -15,7 +15,7 @@ def page(fname,title,body,desc):
 <main id="main">{body}</main>
 <footer><div class="wrap"><span>Stockwell · inventory and warehouse software for small operators</span>
 <span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span>
-<span class="legal">{"".join(f'<a href="{h}">{t}</a>' for h,t in LEGAL_NAV)}</span>
+<span class="legal">{"".join(f'<a href="{h}" data-policy>{t}</a>' for h,t in LEGAL_NAV)}</span>
 <span class="fine">No tracking cookies. This site stores only your light or dark choice.</span></div></footer>
 <script src="site.js"></script></body></html>'''
     io.open(fname,"w",encoding="utf8").write(html)
@@ -169,7 +169,7 @@ contact='''
  <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
  <label for="msg">How do you track it today?</label><textarea id="msg" name="message" required minlength="10" maxlength="4000"></textarea>
  <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
- <p class="fine">We use what you send only to reply to you. See the <a href="privacy-policy">Privacy Policy</a>.</p>
+ <p class="fine">We use what you send only to reply to you. See the <a href="privacy-policy" data-policy>Privacy Policy</a>.</p>
  <button class="btn" type="submit">Send request</button>
  <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
 </form>

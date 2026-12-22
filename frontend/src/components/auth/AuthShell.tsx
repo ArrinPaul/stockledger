@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import BrandMark from "../BrandMark";
+import { LegalLink } from "../LegalLinks";
 import { Check, Languages, Moon, Sun } from "lucide-react";
 import { setAppLocale } from "../../i18n";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -117,11 +117,11 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
           <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
             {t("auth.shell.storage")}{" "}
             <span className="whitespace-nowrap">
-              <Link to="/privacy-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.privacy")}</Link>
+              <LegalLink slug="privacy-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.privacy")}</LegalLink>
               {" · "}
-              <Link to="/terms-of-service" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.terms")}</Link>
+              <LegalLink slug="terms-of-service" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.terms")}</LegalLink>
               {" · "}
-              <Link to="/cookie-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.cookies")}</Link>
+              <LegalLink slug="cookie-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.cookies")}</LegalLink>
             </span>
           </p>
         </div>
