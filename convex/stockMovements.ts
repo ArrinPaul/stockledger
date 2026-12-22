@@ -34,6 +34,7 @@ export const listStockMovements = orgQuery({
 
     // Ensure strict org isolation even when querying by entity/warehouse index
     rows = rows.filter((r) => r.organizationId === args.organizationId);
+    rows = rows.filter((r) => !r.warehouseId || ctx.canAccessWarehouse(r.warehouseId, "read"));
     if (args.entityType) {
       rows = rows.filter((r) => r.entityType === args.entityType);
     }

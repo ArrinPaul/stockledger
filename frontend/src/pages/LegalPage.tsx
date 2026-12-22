@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import BrandMark from "../components/BrandMark";
+import LegalLinks from "../components/LegalLinks";
 import { BRAND } from "../config/brand";
 import legal from "../legal/documents.json";
 
@@ -68,7 +69,7 @@ export default function LegalPage({ slug }: { slug: string }) {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-      <header className="mx-auto flex h-[72px] max-w-[1120px] items-center justify-between px-6 md:px-8">
+      <header className="mx-auto flex h-[72px] max-w-[768px] items-center justify-between px-6">
         <Link to="/home" className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: "#1C1B18", color: "#F2B84B" }} aria-hidden="true">
             <BrandMark size={17} />
@@ -77,35 +78,20 @@ export default function LegalPage({ slug }: { slug: string }) {
         </Link>
         <Link to="/login" className="text-sm hover:underline">Sign in</Link>
       </header>
-      <div className="mx-auto grid max-w-[1120px] gap-10 px-6 pb-24 pt-6 md:grid-cols-[200px_1fr] md:px-8">
-        <nav aria-label="Legal" className="md:sticky md:top-6 md:self-start">
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm md:flex-col md:gap-0.5">
-            {DOCS.map((d) => (
-              <li key={d.slug}>
-                <NavLink
-                  to={`/${d.slug}`}
-                  className={({ isActive }) =>
-                    `block rounded-md py-1.5 md:px-3 ${isActive ? "font-medium text-[var(--text-primary)] md:bg-[var(--surface)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`
-                  }
-                >
-                  {d.title}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <main id="main-content" className="min-w-0 max-w-[720px]">
-          <h1 className="font-display text-4xl font-medium md:text-5xl">{doc.title}</h1>
-          <p className="mt-3 text-lg text-[var(--text-secondary)]">{doc.summary}</p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">Last updated {legal.updated}</p>
-          {!legal.reviewed && (
-            <p className="mt-6 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning-text)]">
-              Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.
-            </p>
-          )}
-          {doc.sections.map((s) => <Block key={s.h} s={s} />)}
-        </main>
-      </div>
+      <main id="main-content" className="mx-auto max-w-[768px] px-6 pb-20 pt-8 md:pt-14">
+        <h1 className="font-display text-4xl font-medium md:text-5xl">{doc.title}</h1>
+        <p className="mt-3 text-lg text-[var(--text-secondary)]">{doc.summary}</p>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">Last updated {legal.updated}</p>
+        {!legal.reviewed && (
+          <p className="mt-6 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning-text)]">
+            Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.
+          </p>
+        )}
+        {doc.sections.map((s) => <Block key={s.h} s={s} />)}
+      </main>
+      <footer className="mx-auto max-w-[768px] border-t border-[var(--border)] px-6 py-8 text-sm text-[var(--text-muted)]">
+        <LegalLinks />
+      </footer>
     </div>
   );
 }

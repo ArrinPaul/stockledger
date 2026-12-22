@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
+import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
@@ -89,11 +90,9 @@ export const getBomForItem = orgQuery({
 export const listWorkOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const orders = await ctx.db
-      .query("workOrders")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
+    const orders = (await openAndRecent(ctx, "workOrders", args.organizationId, ["PLANNED", "IN_PROGRESS"])).filter(
+      (wo) => !wo.warehouseId || ctx.canAccessWarehouse(wo.warehouseId, "read")
+    );
 
     return await Promise.all(
       orders.map(async (wo) => {
@@ -143,6 +142,7 @@ export const createWorkOrder = orgMutation({
       if (!wh || wh.organizationId !== args.organizationId) {
         throw new ConvexError("Warehouse not found");
       }
+      ctx.requireWarehouse(args.warehouseId, "write");
     }
 
     const customFields = await validateCustomFields(ctx, args.organizationId, "workOrder", args.customFields);
@@ -177,6 +177,7 @@ export const startWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
+    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
     if (wo.status !== "PLANNED") {
       throw new ConvexError(`Cannot start work order in ${wo.status} status`);
     }
@@ -210,6 +211,7 @@ export const completeWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
+    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
     if (wo.status !== "PLANNED" && wo.status !== "IN_PROGRESS") {
       throw new ConvexError(`Cannot complete work order in ${wo.status} status`);
     }
@@ -293,6 +295,7 @@ export const cancelWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
+    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
     if (wo.status === "COMPLETED" || wo.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel work order in ${wo.status} status`);
     }

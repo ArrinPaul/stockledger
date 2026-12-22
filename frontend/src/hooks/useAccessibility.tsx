@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Keyboard shortcut definitions for the application
@@ -129,22 +129,4 @@ export function useFocusTrap(isActive: boolean) {
   }, [isActive]);
 
   return containerRef;
-}
-
-/**
- * Live region announcer for screen readers
- */
-export function useAnnouncer() {
-  const announce = useCallback((message: string, priority: "polite" | "assertive" = "polite") => {
-    const region = document.getElementById(`aria-live-${priority}`);
-    if (region) {
-      region.textContent = "";
-      // Force DOM re-render for screen readers
-      requestAnimationFrame(() => {
-        region.textContent = message;
-      });
-    }
-  }, []);
-
-  return { announce };
 }

@@ -1,16 +1,17 @@
 import io
-NAV=[("index.html","Home"),("features.html","Features"),("about.html","About"),("contact.html","Contact")]
+# Links have no .html: vercel.json turns on cleanUrls. Preview locally with: npx serve marketing-site
+NAV=[("/","Home"),("features","Features"),("about","About"),("contact","Contact")]
 import json as _json
 LEGAL=_json.load(open(__import__("os").path.join(__import__("os").path.dirname(__file__),"..","frontend","src","legal","documents.json"),encoding="utf8"))
-LEGAL_NAV=[(d["slug"]+".html",d["title"]) for d in LEGAL["documents"]]
+LEGAL_NAV=[(d["slug"],d["short"]) for d in LEGAL["documents"]]
 def page(fname,title,body,desc):
-    nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
+    nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==("/" if fname=="index.html" else fname[:-5]) else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}}catch(e){{}}</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231d1a14'/%3E%3Cpath%20d='M23.2%208.6H9.6v6.8h12.8v6.8H8.8'%20fill='none'%20stroke='%23f2b84b'%20stroke-width='3.6'%20stroke-linecap='square'%20stroke-linejoin='miter'/%3E%3C/svg%3E"><link rel="stylesheet" href="site.css"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="index.html"><svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18 5.5H6.5v6.5h11v6.5H6"/></svg><span>Stockwell</span></a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
+<div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="/"><svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18 5.5H6.5v6.5h11v6.5H6"/></svg><span>Stockwell</span></a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
 <main id="main">{body}</main>
 <footer><div class="wrap"><span>Stockwell · inventory and warehouse software for small operators</span>
 <span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span>
@@ -25,7 +26,7 @@ home='''
  <div><span class="eyebrow">Inventory software for small warehouses</span>
  <h1>Know what is on every shelf, before you promise it.</h1>
  <p class="lead">Stockwell is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once, and nothing leaves a bay that cannot hold it.</p>
- <div class="actions"><a class="btn" href="contact.html">Request early access</a><a class="link" href="features.html">See what it does</a></div>
+ <div class="actions"><a class="btn" href="contact">Request early access</a><a class="link" href="features">See what it does</a></div>
  <p class="facts">English and Hindi · eleven ready setups · counts on a phone</p></div>
  <div class="hero-visual"><div class="sheet hero-sheet"><h4>Bay B · today</h4>
   <div class="row"><span>Receive · pallet 114</span><b>+240</b></div>
@@ -93,7 +94,7 @@ home='''
 </ol></section></div>
 <section class="band cta-band"><div class="wrap"><span class="eyebrow">Early access</span><h2>Tell us about your stockroom.</h2>
 <p class="lead" style="margin-bottom:30px">A few lines about what you store and how you track it now is enough to start.</p>
-<a class="btn" href="contact.html">Request early access</a></div></section>
+<a class="btn" href="contact">Request early access</a></div></section>
 '''
 page("index.html","Stockwell — inventory software for small warehouses",home,"Stockwell keeps stock as a ledger of movements and refuses allocations a bay cannot hold. For small warehouse operators.")
 
@@ -130,7 +131,7 @@ feat("06","Teams, roles and separate workspaces","Invite people by email and giv
  <div><b>Forecasts, plainly</b><span>Simple statistics with the rules written down. No machine learning claims.</span></div>
  <div><b>Audit log</b><span>Who changed what, and when.</span></div>
 </div></section></div>
-<section class="band cta-band"><div class="wrap"><h2>See it with your own stock.</h2><a class="btn" href="contact.html">Request early access</a></div></section>
+<section class="band cta-band"><div class="wrap"><h2>See it with your own stock.</h2><a class="btn" href="contact">Request early access</a></div></section>
 '''
 page("features.html","Features — Stockwell",features,"Capacity checks, a movement ledger, lots and recall, orders, counts, work orders and team roles.")
 
@@ -152,7 +153,7 @@ about='''
  <li><strong>Honest numbers.</strong>The forecasts are simple statistics and we say so, with the rules written down. They are a prompt to look, not an oracle.</li>
  <li><strong>Your workspace is yours.</strong>Each organization is isolated from every other, and people only join by accepting an invitation.</li>
 </ol></section></div>
-<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" href="contact.html">Talk to us</a></div></section>
+<section class="band cta-band"><div class="wrap"><h2>Run a stockroom? Tell us how you do it today.</h2><a class="btn" href="contact">Talk to us</a></div></section>
 '''
 page("about.html","About — Stockwell",about,"Why Stockwell exists and the principles behind it.")
 
@@ -168,7 +169,7 @@ contact='''
  <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
  <label for="msg">How do you track it today?</label><textarea id="msg" name="message" required minlength="10" maxlength="4000"></textarea>
  <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
- <p class="fine">We use what you send only to reply to you. See the <a href="privacy.html">Privacy Policy</a>.</p>
+ <p class="fine">We use what you send only to reply to you. See the <a href="privacy-policy">Privacy Policy</a>.</p>
  <button class="btn" type="submit">Send request</button>
  <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
 </form>
@@ -223,13 +224,13 @@ def _endpoint():
 contact=contact.replace("__CONTACT_ENDPOINT__",_endpoint())
 page("contact.html","Contact — Stockwell",contact,"Request early access to Stockwell.")
 
-# ---------- LEGAL (same text as the app's /privacy etc., from frontend/src/legal/documents.json) ----------
+# ---------- LEGAL (same text as the app's /privacy-policy etc., from frontend/src/legal/documents.json) ----------
 import html as _h
 def _t(x):
     x=_h.escape(re.sub(r"\{\{(\w+)\}\}",lambda m:LEGAL["entity"].get(m.group(1),"["+m.group(1)+"]"),x))
     return re.sub(r"(\[[^\]]+\])",r'<mark>\1</mark>',x)
 for d in LEGAL["documents"]:
-    out=[f'<div class="wrap legal-doc"><nav aria-label="Legal" class="legal-nav">'+"".join(f'<a href="{h}"{" aria-current=\"page\"" if h==d["slug"]+".html" else ""}>{t}</a>' for h,t in LEGAL_NAV)+'</nav><article>']
+    out=['<div class="wrap legal-doc"><article>']
     out.append(f'<h1>{_h.escape(d["title"])}</h1><p class="lead">{_h.escape(d["summary"])}</p><p class="fine">Last updated {LEGAL["updated"]}</p>')
     if not LEGAL["reviewed"]: out.append('<p class="draft">Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.</p>')
     for sec in d["sections"]:

@@ -634,6 +634,7 @@ export default defineSchema({
     reviewedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])
+    .index("by_status", ["organizationId", "status"])
     .index("by_warehouse", ["warehouseId"]),
 
   cycleCountLines: defineTable({

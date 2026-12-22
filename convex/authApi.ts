@@ -99,6 +99,8 @@ export const signUp = action({
     const policy = passwordPolicyError(args.password);
     if (policy) throw new ConvexError(policy);
     await limit(ctx, `signup:${email}`, 5, HOUR);
+    // Each sign-up creates a workspace and sends an email. This caps what a script with made-up addresses can cost.
+    await limit(ctx, "signup:all", 300, HOUR);
 
     const verified = !verificationRequired();
     const passwordHash = await hashPassword(args.password);

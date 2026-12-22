@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { toPublicUser } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange, assertBinCapacity } from "./lib/stockLedger";
@@ -350,10 +351,12 @@ export const getAllocationsForItem = orgQuery({
   args: { itemId: v.id("items") },
   handler: async (ctx, args) => {
     await ctx.getOrgDoc("items", args.itemId, "Item");
-    const allocations = await ctx.db
-      .query("allocations")
-      .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
-      .collect();
+    const allocations = (
+      await ctx.db
+        .query("allocations")
+        .withIndex("by_item", (q) => q.eq("itemId", args.itemId))
+        .collect()
+    ).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
     return await Promise.all(
       allocations.map(async (allocation) => {
         const warehouse = await getWarehouse(ctx, allocation.warehouseId);
@@ -379,7 +382,7 @@ export const getAllocation = orgQuery({
       getWarehouse(ctx, allocation.warehouseId),
       getUser(ctx, allocation.createdBy),
     ]);
-    return { ...allocation, item: target, warehouse, createdByUser: user };
+    return { ...allocation, item: target, warehouse, createdByUser: user && toPublicUser(user) }; // never the raw record: it holds the password hash
   },
 });
 

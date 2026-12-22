@@ -5,16 +5,15 @@ import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { checkResourceAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
+import { openAndRecent } from "./lib/openAndRecent";
 import { consumeAllocations } from "./lib/allocationStock";
 
 export const listCycleCounts = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const counts = await ctx.db
-      .query("cycleCounts")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
+    const counts = (await openAndRecent(ctx, "cycleCounts", args.organizationId, ["OPEN", "SUBMITTED"])).filter((c) =>
+      ctx.canAccessWarehouse(c.warehouseId, "read")
+    );
 
     return await Promise.all(
       counts.map(async (c) => {
@@ -46,6 +45,7 @@ export const createCycleCount = orgMutation({
     if (!wh || wh.organizationId !== args.organizationId) {
       throw new ConvexError("Warehouse not found");
     }
+    ctx.requireWarehouse(args.warehouseId, "write");
     if (args.targets.length === 0) {
       throw new ConvexError("Select at least one item or resource to count");
     }
@@ -122,6 +122,7 @@ export const saveCountLine = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
+    ctx.requireWarehouse(doc.warehouseId, "write");
     if (doc.status !== "OPEN") throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
     if (!Number.isFinite(args.countedQuantity) || args.countedQuantity < 0) {
       throw new ConvexError("Counted quantity cannot be negative");
@@ -154,6 +155,7 @@ export const submitCycleCount = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
+    ctx.requireWarehouse(doc.warehouseId, "write");
     if (doc.status !== "OPEN") {
       throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
     }
@@ -197,6 +199,7 @@ export const approveCycleCount = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
+    ctx.requireWarehouse(doc.warehouseId, "write");
     if (doc.status !== "SUBMITTED") {
       throw new ConvexError(`Cannot approve cycle count in ${doc.status} status`);
     }
@@ -302,6 +305,7 @@ export const rejectCycleCount = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "cycleCounts");
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
+    ctx.requireWarehouse(doc.warehouseId, "write");
     if (doc.status !== "SUBMITTED" && doc.status !== "OPEN") {
       throw new ConvexError(`Cannot reject cycle count in ${doc.status} status`);
     }

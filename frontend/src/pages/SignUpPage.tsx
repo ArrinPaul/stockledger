@@ -80,8 +80,8 @@ export default function SignUpPage() {
               <Trans
                 i18nKey="auth.signup.agree"
                 components={{
-                  terms: <Link to="/terms" target="_blank" className="text-[var(--accent-text)] underline" />,
-                  privacy: <Link to="/privacy" target="_blank" className="text-[var(--accent-text)] underline" />,
+                  terms: <Link to="/terms-of-service" target="_blank" className="text-[var(--accent-text)] underline" />,
+                  privacy: <Link to="/privacy-policy" target="_blank" className="text-[var(--accent-text)] underline" />,
                 }}
               />
             </span>

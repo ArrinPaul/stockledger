@@ -2,7 +2,9 @@
 // (never by the client), so authorization is decided there, from the verified identity.
 
 import { ConvexError, v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
+import type { QueryCtx } from "./_generated/server";
 import { logAudit } from "./lib/activity";
 import { assertCanMoveIntoOrganization } from "./lib/membership";
 
@@ -72,6 +74,12 @@ export const createInviteRecord = internalMutation({
   },
 });
 
+/** An invite counts only while the person who sent it is still an admin there, so a removed admin cannot get back in through one. */
+async function inviterIsAdmin(ctx: QueryCtx, inv: Doc<"orgInvites">) {
+  const inviter = await ctx.db.get(inv.invitedBy);
+  return inviter?.organizationId === inv.organizationId && inviter.role === "ADMIN";
+}
+
 /** What an invite link is for. Null when the token is unknown, used, revoked or expired. */
 export const getPendingInvite = internalQuery({
   args: { tokenHash: v.string() },
@@ -80,7 +88,7 @@ export const getPendingInvite = internalQuery({
       .query("orgInvites")
       .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
       .first();
-    if (!inv || inv.acceptedAt || inv.revokedAt || inv.expiresAt < Date.now()) return null;
+    if (!inv || inv.acceptedAt || inv.revokedAt || inv.expiresAt < Date.now() || !(await inviterIsAdmin(ctx, inv))) return null;
     const org = await ctx.db.get(inv.organizationId);
     if (!org) return null;
     return { email: inv.email, role: inv.role, organizationName: org.name };
@@ -99,7 +107,7 @@ export const applyInvite = internalMutation({
       .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
       .first();
     const now = Date.now();
-    if (!inv || inv.acceptedAt || inv.revokedAt || inv.expiresAt < now) {
+    if (!inv || inv.acceptedAt || inv.revokedAt || inv.expiresAt < now || !(await inviterIsAdmin(ctx, inv))) {
       throw new ConvexError("This invitation is invalid or has expired.");
     }
     const user = await ctx.db.get(args.userId);

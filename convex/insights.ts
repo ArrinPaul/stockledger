@@ -70,9 +70,11 @@ export const getWarehouseOptimization = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args): Promise<WarehouseOptimizationResult> => {
     // Compute fresh
-    const warehouses = await capped(ctx.db
+    const warehouses = (await capped(ctx.db
       .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState)).filter((w) =>
+      ctx.canAccessWarehouse(w._id, "read")
+    );
 
     const allocations = await capped(ctx.db
       .query("allocations")
