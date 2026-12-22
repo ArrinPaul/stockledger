@@ -1,15 +1,15 @@
 {
   "_note": "The one source for Stockwell's core colours. Edit here, then run `npm run palette`. The app (frontend/src/index.css) and the marketing site (marketing-site/site.css) are generated from this; `npm run verify` fails if they drift.",
   "light": {
-    "paper": "#F3ECD9",
-    "surface": "#FFFDF6",
-    "ink": "#1D1A14",
-    "textSecondary": "#3F3B30",
-    "muted": "#6A6350",
-    "border": "#D8CFB3",
-    "borderStrong": "#B9AE8D",
-    "edge": "#1D1A14",
-    "red": "#C8442B",
+    "paper": "#F7F6F2",
+    "surface": "#FFFFFF",
+    "ink": "#1C1B18",
+    "textSecondary": "#4C4A43",
+    "muted": "#77736A",
+    "border": "#E6E3DA",
+    "borderStrong": "#D3CFC3",
+    "edge": "#CFCBBF",
+    "red": "#B4442F",
     "highlight": "#F2B84B"
   },
   "dark": {

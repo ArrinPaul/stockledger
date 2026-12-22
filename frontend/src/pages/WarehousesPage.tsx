@@ -343,15 +343,6 @@ export default function WarehousesPage() {
         description={`${t("listCommon.shownOf", { shown: filtered.length, total: warehouses.length, name: domain.terms.warehouses.toLowerCase() })}${bulkSelectMode && selectedWarehouses.size > 0 ? ` — ${t("listCommon.selected", { count: selectedWarehouses.size })}` : ""}`}
         actions={
           <>
-            <Tabs
-              ariaLabel={t("ui.warehouseView")}
-              value={viewMode}
-              onChange={setViewMode}
-              items={[
-                { id: "list", get label() { return i18n.t("warehouses.list"); }, icon: <List size={14} aria-hidden="true" /> },
-                { id: "heatmap", get label() { return i18n.t("warehouses.heatmap"); }, icon: <BarChart3 size={14} aria-hidden="true" /> },
-              ]}
-            />
             <ActionMenu label={t("common.more")}>
             <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
@@ -403,12 +394,25 @@ export default function WarehousesPage() {
       })()}
 
       {/* Search */}
-      <SearchBar
-        placeholder={t("warehouses.searchWarehousesByNameOr")}
-        onSearch={setSearchQuery}
-        value={searchQuery}
-        delay={300}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <SearchBar
+            placeholder={t("warehouses.searchWarehousesByNameOr")}
+            onSearch={setSearchQuery}
+            value={searchQuery}
+            delay={300}
+          />
+        </div>
+          <Tabs
+            ariaLabel={t("ui.warehouseView")}
+            value={viewMode}
+            onChange={setViewMode}
+            items={[
+              { id: "list", get label() { return i18n.t("warehouses.list"); }, icon: <List size={14} aria-hidden="true" /> },
+              { id: "heatmap", get label() { return i18n.t("warehouses.heatmap"); }, icon: <BarChart3 size={14} aria-hidden="true" /> },
+            ]}
+          />
+      </div>
 
       <SavedViewsBar
         entity="warehouses"

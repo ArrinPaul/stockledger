@@ -3,7 +3,7 @@ const now = Date.now();
 const ORG = "org1";
 
 export const user = { _id: "u1", email: "asha@demo.example", name: "Asha Verma", role: "ADMIN", organizationId: ORG, createdAt: now - 90 * day };
-export const organization = { _id: ORG, name: "Verma Traders", industry: "GENERAL", capacityWarningPct: 75, capacityCriticalPct: 90, valuationMethod: "FIFO", createdAt: now - 90 * day };
+export const organization = { _id: ORG, name: "Verma Traders", industry: "GENERAL", capacityWarningPct: 75, capacityCriticalPct: 90, valuationMethod: "FIFO", currency: "INR", timezone: "Asia/Kolkata", createdAt: now - 90 * day };
 
 export const warehouses = [
   { _id: "w1", name: "Bay A", location: "Pune, main yard", totalCapacity: 240, usedCapacity: 148, organizationId: ORG, createdAt: now - 80 * day },

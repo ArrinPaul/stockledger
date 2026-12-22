@@ -325,7 +325,7 @@ export default function ReportsPage() {
                         <KPI label={`Total ${domain.terms.items.toLowerCase()}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
                         <KPI label={`Total ${domain.terms.allocations.toLowerCase()}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
                         <KPI label={t("heatmap.avgUtilization")} value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
-                        <KPI label={t("reports.inventoryValuation")} value={`$${totalValuation.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={<TrendingUp size={17} />} />
+                        <KPI label={t("reports.inventoryValuation")} value={formatCurrency(totalValuation, selectedOrganization)} icon={<TrendingUp size={17} />} />
                     </div>
 
                     {/* Warehouse Utilization Chart */}

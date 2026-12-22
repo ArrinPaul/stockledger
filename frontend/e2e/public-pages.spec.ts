@@ -12,7 +12,9 @@ test.describe("Public Pages", () => {
     // Form fields and recovery links
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    // The button stays clickable; the browser's required-field check stops an empty submit
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    await expect(page.getByLabel("Email")).toHaveAttribute("required", "");
     await expect(page.getByRole("link", { name: "Forgot your password?" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
   });

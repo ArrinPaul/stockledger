@@ -7,7 +7,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
-import { getDomainConfig, getStatusMeta } from "../config/domain";
+import { getDomainConfig, getResourceTypeLabel, getStatusMeta } from "../config/domain";
 import ItemActivity from "./items/ItemActivity";
 import { PageHeader, StatusPill, type PillTone } from "../components/ui";
 
@@ -61,7 +61,12 @@ export default function ItemDetailPage() {
                 title={item.name}
                 description={`${domain.terms.item} details, linked ${domain.terms.resources.toLowerCase()}, and allocation history.`}
                 backTo={{ label: t("common.backTo", { what: domain.terms.items.toLowerCase() }), to: "/items" }}
-                actions={<StatusPill tone={STATUS_TONE[item.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>}
+                actions={
+                    <>
+                        <StatusPill tone={STATUS_TONE[item.status] ?? "neutral"} dot>{statusMeta.label}</StatusPill>
+                        <Link to="/allocations" state={{ newAllocationFor: item._id }} className="btn btn-primary">{t("itemDetail.allocate")}</Link>
+                    </>
+                }
             />
 
             {/* Overview cards */}
@@ -113,7 +118,7 @@ export default function ItemDetailPage() {
                                         <td className="py-2 font-medium" style={{ color: "var(--text-primary)" }}>{lr.resource?.name ?? lr.resourceId}</td>
                                         <td className="py-2">
                                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${lr.resource?.type === "FERTILIZER" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  " : "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "}`}>
-                                                {lr.resource?.type ?? "Unknown"}
+                                                {lr.resource?.type ? getResourceTypeLabel(lr.resource.type, selectedOrganization?.industry) : t("common.unknown", { defaultValue: "Unknown" })}
                                             </span>
                                         </td>
                                         <td className="py-2.5 font-mono tabular-nums" style={{ color: "var(--text-muted)" }}>{lr.requiredQuantity} {unit}/unit</td>

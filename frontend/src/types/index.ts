@@ -184,6 +184,8 @@ export interface AuditLog {
   performedBy: string;
   performedByName?: string;
   timestamp: number;
+  /** What the action recorded, for example a name or a field change */
+  details?: unknown;
 }
 
 export interface Suggestion {

@@ -4,7 +4,7 @@ def page(fname,title,body,desc):
     nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}}catch(e){{}}</script><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231d1a14'/%3E%3Cpath%20d='M23.2%208.6H9.6v6.8h12.8v6.8H8.8'%20fill='none'%20stroke='%23f2b84b'%20stroke-width='3.6'%20stroke-linecap='square'%20stroke-linejoin='miter'/%3E%3C/svg%3E"><link rel="stylesheet" href="site.css"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet"><title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231d1a14'/%3E%3Cpath%20d='M23.2%208.6H9.6v6.8h12.8v6.8H8.8'%20fill='none'%20stroke='%23f2b84b'%20stroke-width='3.6'%20stroke-linecap='square'%20stroke-linejoin='miter'/%3E%3C/svg%3E"><link rel="stylesheet" href="site.css"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="index.html"><svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18 5.5H6.5v6.5h11v6.5H6"/></svg><span>Stockwell</span></a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
@@ -17,21 +17,17 @@ def page(fname,title,body,desc):
 # ---------- HOME ----------
 home='''
 <div class="wrap"><section class="hero">
- <div><span class="eyebrow">Inventory and warehouse software</span>
- <h1>Know what is on every shelf, <em class="hl">before</em> you promise it.</h1>
+ <div><span class="eyebrow">Inventory software for small warehouses</span>
+ <h1>Know what is on every shelf, before you promise it.</h1>
  <p class="lead">Stockwell is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once, and nothing leaves a bay that cannot hold it.</p>
- <div class="actions"><a class="btn" href="contact.html">Request early access</a><a class="link" href="features.html">See what it does</a></div></div>
- <div class="stack"><div class="sheet tilt"><h4>Bay B · Tuesday</h4>
-  <div class="row"><span>Receive · Pallet 114</span><b>+240</b></div>
-  <div class="row"><span>Pick · Order SO-2031</span><b class="neg">−60</b></div>
-  <div class="row"><span>Move · B-02 → C-07</span><b>±0</b></div>
+ <div class="actions"><a class="btn" href="contact.html">Request early access</a><a class="link" href="features.html">See what it does</a></div>
+ <p class="facts">English and Hindi · eleven ready setups · counts on a phone</p></div>
+ <div class="hero-visual"><div class="sheet hero-sheet"><h4>Bay B · today</h4>
+  <div class="row"><span>Receive · pallet 114</span><b>+240</b></div>
+  <div class="row"><span>Pick · order SO-2031</span><b class="neg">−60</b></div>
   <div class="row"><span>Count adjust · approved</span><b class="neg">−3</b></div>
   <div class="row"><span>On hand</span><b>177</b></div></div>
-  <div class="sheet small"><h4>Capacity now</h4>
-   <div class="cap"><span>Bay A</span><span>148 / 240</span></div><div class="meter"><i style="width:62%"></i></div>
-   <div class="cap"><span>Bay B</span><span>240 / 240</span></div><div class="meter full"><i style="width:100%"></i></div>
-   <div class="cap"><span>Cold room</span><span>38 / 100</span></div><div class="meter"><i style="width:38%"></i></div>
-   <span class="stamp" aria-hidden="true">Bay B full · blocked</span></div></div>
+  <div class="frame"><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><img src="img/hero.jpg" width="1180" height="760" alt="The Stockwell dashboard with warehouse capacity, item status and stock charts"></div></div>
 </section></div>
 
 <div class="wrap"><section class="show"><span class="eyebrow">The real app</span><h2>Set it up like your own.</h2>

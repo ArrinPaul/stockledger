@@ -17,7 +17,7 @@ export function ProgressMeter({
       ? "var(--status-danger-text)"
       : pct >= 75
         ? "var(--status-warning-text)"
-        : "var(--accent)";
+        : "var(--status-success-text)";
 
   return (
     <div className="space-y-1.5">
