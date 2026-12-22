@@ -245,6 +245,8 @@ docs/            Design, tenancy, webhooks and extension notes, plus docs/img (R
 
 ## Deploying
 
+Production releases are started by hand and gated by tests: see [docs/RELEASING.md](docs/RELEASING.md) for the pipeline and the one-time GitHub setup.
+
 Development and production use separate Convex deployments and separate `JWT_PRIVATE_KEY`s.
 
 1. `npx convex deploy`, then set `JWT_PRIVATE_KEY`, `SITE_URL`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (and optionally `CONTACT_TO_EMAIL`, `ERROR_ALERT_EMAIL`) on the production deployment. Leave `AUTH_REQUIRE_EMAIL_VERIFICATION` and `AUTH_LOG_LINKS` unset.
