@@ -1,3 +1,4 @@
+import "../src/utils/migrateStorage";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "../src/contexts/ThemeContext.tsx";

@@ -3,7 +3,7 @@ import { initReactI18next } from "react-i18next";
 import { en } from "./locales/en";
 import { hi } from "./locales/hi";
 
-export const LOCALE_STORAGE_KEY = "stockledger_locale";
+export const LOCALE_STORAGE_KEY = "stockwell_locale";
 
 export type SupportedLocale = "en" | "hi";
 

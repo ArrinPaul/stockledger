@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { BookOpen, Check, Languages, Moon, Sun } from "lucide-react";
+import BrandMark from "../BrandMark";
+import { Check, Languages, Moon, Sun } from "lucide-react";
 import { setAppLocale } from "../../i18n";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Input } from "../ui";
@@ -40,7 +41,7 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
             style={{ background: "var(--rail-active-bg)", color: "var(--rail-active-text)" }}
             aria-hidden="true"
           >
-            <BookOpen size={18} />
+            <BrandMark size={18} />
           </div>
           <div>
             <p className="font-display font-semibold text-base leading-none" style={{ color: "var(--rail-text)" }}>
@@ -94,7 +95,7 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 lg:invisible">
             <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: "var(--highlight)", color: "var(--ink)" }} aria-hidden="true">
-              <BookOpen size={17} />
+              <BrandMark size={17} />
             </div>
             <span className="font-display font-semibold text-base text-[var(--text-primary)]">{BRAND.name}</span>
           </div>

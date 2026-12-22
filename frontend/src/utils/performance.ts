@@ -1,4 +1,4 @@
-// Performance optimization utilities for the StockLedger platform
+// Performance optimization utilities for the Stockwell platform
 
 export interface PaginatedResult<T> {
   items: T[];

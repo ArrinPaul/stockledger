@@ -65,7 +65,7 @@ export const sendAlertEmail = internalAction({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>",
+          from: process.env.RESEND_FROM_EMAIL || "Stockwell <onboarding@resend.dev>",
           to: [args.recipient],
           subject: args.subject,
           text: args.body,
@@ -120,7 +120,7 @@ export const sendTestNotification = orgMutation({
       organizationId: args.organizationId,
       recipient: org.notificationEmail,
       subject: `[${org.name}] Test Alert Notification`,
-      body: "This is a test notification from StockLedger.",
+      body: "This is a test notification from Stockwell.",
     });
     return true;
   },

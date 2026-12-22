@@ -1129,7 +1129,7 @@ export const en = {
     signIn: "Sign in to accept",
     createAccount: "Create an account",
     accepted: "You joined the organization.",
-    open: "Open StockLedger",
+    open: "Open Stockwell",
   },
   alertEmail: {
     weeklyDigest: "Also send a weekly summary every Monday",

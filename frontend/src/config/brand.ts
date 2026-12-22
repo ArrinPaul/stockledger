@@ -4,12 +4,12 @@
  * logo mark, and primary accent color.
  */
 export const BRAND = {
-  name: "StockLedger",
-  shortName: "StockLedger",
+  name: "Stockwell",
+  shortName: "Stockwell",
   tagline: "Universal Warehouse & Inventory Operations",
   /** Optional hex override for the primary accent color (defaults to CSS --color-accent). */
   accentColor: undefined as string | undefined,
   /** Optional dark-mode hex override for the primary accent color. */
   accentColorDark: undefined as string | undefined,
-  supportEmail: "support@stockledger.local",
+  supportEmail: "support@stockwell.local",
 } as const;

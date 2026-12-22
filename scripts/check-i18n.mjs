@@ -18,7 +18,7 @@ const DIRS = ["pages", "components", "layouts", "config", "hooks", "utils", "con
 const SKIP = new Set(["pages/LandingPage.tsx"]);
 
 // Acronyms, URLs, example emails and language/timezone names that stay the same in every language.
-const NOT_TRANSLATABLE = /^(StockLedger|Array|FIFO|FEFO|SKU|UTC|USD|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;
+const NOT_TRANSLATABLE = /^(Stockwell|Array|FIFO|FEFO|SKU|UTC|USD|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;
 
 const PATTERNS = [
   // JSX text node: >Some text<  (needs a letter and 2+ chars; ignores {expressions})

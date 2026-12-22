@@ -40,7 +40,7 @@ export function useOrganization() {
   return ctx;
 }
 
-const STORAGE_KEY = "agrotech_current_org";
+const STORAGE_KEY = "stockwell_current_org";
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [storedOrgId, setStoredOrgId] = useState<Id<"organizations"> | null>(() => {

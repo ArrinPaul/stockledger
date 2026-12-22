@@ -101,7 +101,7 @@ export const notify = internalAction({
     }
     const r = await ctx.runQuery(internal.errorReports.get, { id: args.id });
     if (!r) return { sent: false as const };
-    const from = process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>";
+    const from = process.env.RESEND_FROM_EMAIL || "Stockwell <onboarding@resend.dev>";
     const html =
       `<p><b>${escapeHtml(r.message)}</b></p>` +
       `<p>Seen ${r.count} time${r.count === 1 ? "" : "s"} · ${escapeHtml(r.source)} · ${escapeHtml(r.route)}` +
@@ -116,7 +116,7 @@ export const notify = internalAction({
         body: JSON.stringify({
           from,
           to: [to],
-          subject: `StockLedger error: ${r.message.slice(0, 80)}`,
+          subject: `Stockwell error: ${r.message.slice(0, 80)}`,
           html,
           text: `${r.message}\nSeen ${r.count}x · ${r.source} · ${r.route}\n\n${r.stack ?? ""}`,
         }),

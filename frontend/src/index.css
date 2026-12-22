@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ═══════════════════════════════════════════════════════════════
-   STOCKLEDGER DESIGN SYSTEM — Ledger Paper
+   STOCKWELL DESIGN SYSTEM — Ledger Paper
    Paper + ink, ruled rows, mono figures, one red stamp, one yellow highlighter.
    Matches marketing-site/site.css. Dark mode is the same ledger by lamplight.
    ═══════════════════════════════════════════════════════════════ */

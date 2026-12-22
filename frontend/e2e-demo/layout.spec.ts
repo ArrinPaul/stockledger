@@ -7,7 +7,7 @@ const PAGES = [
 ];
 
 async function open(page: Page, route: string, theme: "light" | "dark" = "light") {
-  await page.addInitScript((t) => localStorage.setItem("agrotech-theme", t), theme);
+  await page.addInitScript((t) => localStorage.setItem("stockwell-theme", t), theme);
   await page.goto(`/demo/index.html?path=${route}`);
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }

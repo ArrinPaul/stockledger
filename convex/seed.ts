@@ -1,5 +1,5 @@
 /**
- * Sample data for the StockLedger platform.
+ * Sample data for the Stockwell platform.
  *
  * Seeds the signed-in user's own organization (Admin / Manager only) and only
  * when it has no warehouses yet. The dashboard shows a "Load sample data"

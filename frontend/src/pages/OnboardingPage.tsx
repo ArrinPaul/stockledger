@@ -2,7 +2,8 @@ import { useState } from "react";
 import { onboardingOpensAt } from "../utils/onboardingGate";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "convex/react";
-import { BookOpen, Check, LogOut } from "lucide-react";
+import { Check, LogOut } from "lucide-react";
+import BrandMark from "../components/BrandMark";
 import { api } from "../../../convex/_generated/api";
 import { useAuth } from "../auth/authContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -58,7 +59,7 @@ export default function OnboardingPage() {
       <header className="flex items-center justify-between gap-4 px-5 sm:px-8 h-16 border-b border-[var(--border)]">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: "var(--highlight)", color: "var(--ink)" }} aria-hidden="true">
-            <BookOpen size={17} />
+            <BrandMark size={17} />
           </div>
           <span className="font-display font-semibold text-[var(--text-primary)]">{BRAND.name}</span>
         </div>

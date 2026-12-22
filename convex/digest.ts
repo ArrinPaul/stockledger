@@ -34,7 +34,7 @@ export function buildDigest(f: DigestFacts): { subject: string; body: string } |
     lines.push(`Open purchase orders: ${f.openOrders}${f.draftOrders > 0 ? ` (${f.draftOrders} still drafts)` : ""}`);
   }
   if (lines.length === 0) return null;
-  const body = [`Weekly stock summary for ${f.orgName}`, "", ...lines, ...(f.appUrl ? ["", `Open StockLedger: ${f.appUrl}`] : []), "", "You get this because weekly summaries are switched on in Settings, Alert rules."].join("\n");
+  const body = [`Weekly stock summary for ${f.orgName}`, "", ...lines, ...(f.appUrl ? ["", `Open Stockwell: ${f.appUrl}`] : []), "", "You get this because weekly summaries are switched on in Settings, Alert rules."].join("\n");
   return { subject: `${f.orgName}: weekly stock summary`, body };
 }
 
