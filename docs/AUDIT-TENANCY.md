@@ -1,5 +1,7 @@
 > Historical Phase 0 baseline written while Clerk was still the identity provider. Clerk has since been replaced by the custom auth system; see `docs/TENANCY.md` for the current model.
 
+*Written before the project was renamed from StockLedger; the findings are unchanged.*
+
 # Tenancy & Schema Baseline Audit
 
 Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).

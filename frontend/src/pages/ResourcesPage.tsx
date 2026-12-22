@@ -437,8 +437,8 @@ export default function ResourcesPage() {
                         <SlidersHorizontal size={13} aria-hidden="true" />
                         {t("resources.adjust")}
                       </button>
-                      {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-all" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                      {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-all" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setEditTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${r.name}`}><Pencil size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(r)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${r.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>

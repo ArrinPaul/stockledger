@@ -3,7 +3,7 @@ import { useState, useId } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import { AlertTriangle, CheckCircle, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle, Warehouse } from "lucide-react";
 import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../components/Toast";
 import { validateNumberRange } from "../../utils/security";
@@ -259,7 +259,7 @@ export function NewAllocationForm({ onClose }: { onClose: () => void }) {
             className="text-xs font-medium flex items-center gap-1.5"
             style={{ color: "var(--text-secondary)" }}
           >
-            <Sparkles size={12} /> {t("allocations.recommendedWarehouses")}
+            <Warehouse size={12} /> {t("allocations.recommendedWarehouses")}
           </p>
           {recommendations.map((r) => (
             <button
