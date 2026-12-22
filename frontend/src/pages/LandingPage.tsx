@@ -404,6 +404,7 @@ export default function LandingPage() {
           <Link to="/terms" className="hover:underline">Terms</Link>
           <Link to="/cookies" className="hover:underline">Cookies and storage</Link>
           <Link to="/security" className="hover:underline">Security</Link>
+          <Link to="/dpa" className="hover:underline">Data processing</Link>
           <Link to="/subprocessors" className="hover:underline">Subprocessors</Link>
           <Link to="/accessibility" className="hover:underline">Accessibility</Link>
         </span>

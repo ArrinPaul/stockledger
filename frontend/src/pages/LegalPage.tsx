@@ -94,7 +94,7 @@ export default function LegalPage({ slug }: { slug: string }) {
             ))}
           </ul>
         </nav>
-        <main id="main-content" className="max-w-[720px]">
+        <main id="main-content" className="min-w-0 max-w-[720px]">
           <h1 className="font-display text-4xl font-medium md:text-5xl">{doc.title}</h1>
           <p className="mt-3 text-lg text-[var(--text-secondary)]">{doc.summary}</p>
           <p className="mt-2 text-sm text-[var(--text-muted)]">Last updated {legal.updated}</p>

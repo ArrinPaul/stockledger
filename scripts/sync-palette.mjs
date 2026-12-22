@@ -29,7 +29,8 @@ function setBlock(text, startMarker, endMarker, map, colours, label) {
   const end = text.indexOf(endMarker, start + startMarker.length);
   let block = text.slice(start, end);
   for (const [name, key] of Object.entries(map)) {
-    const re = new RegExp(`(${name.replace(/[-]/g, "\\-")}\\s*:\\s*)[^;}]+`);
+    // Names come from the maps above (letters, digits and hyphens), so they need no regex escaping.
+    const re = new RegExp(`(${name}\\s*:\\s*)[^;}]+`);
     if (!re.test(block)) {
       // A theme block may leave a variable out only when it would equal the light value it inherits.
       if (colours !== palette.light && colours[key] === palette.light[key]) continue;
