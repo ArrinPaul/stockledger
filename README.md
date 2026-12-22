@@ -28,6 +28,7 @@ Pick a template, switch on the modules you need, shape the dashboard, and give e
 | **Branding** | Logo, brand colour (eight presets or any hex) and default theme per organization. Light or dark per person. |
 | **Announcements** | Admins post a message for everyone or only managers, with an importance level and an optional expiry. It shows as a dashboard banner and in the bell, and each person dismisses it for themselves. |
 | **Reorder and expiry** | One button drafts a purchase order for every low-stock item that has no open order, and an Expiry page lists active lots soonest first with the one to use first for each item. |
+| **Weekly summary** | Optional Monday email (low stock, lots about to expire, open purchase orders) to the alert address. Off by default, and nothing is sent in a quiet week. Needs `RESEND_API_KEY`. |
 | **Item history** | Each item page lists what the audit log recorded for it, newest first. |
 | **Alerts** | Capacity, low-stock, expiry and overdue-order alerts in the bell, with email delivery when Resend is set. |
 | **Insights** | Capacity balance, depletion timelines and a six-month demand estimate worked out from your own allocations. This is plain arithmetic, not an AI model: [METHODOLOGY.md](METHODOLOGY.md) lists every rule and its limits. |

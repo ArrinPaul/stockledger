@@ -9,6 +9,7 @@
  */
 
 import type * as announcements from "../announcements.js";
+import type * as digest from "../digest.js";
 import type * as insights from "../insights.js";
 import type * as alerts from "../alerts.js";
 import type * as allocations from "../allocations.js";
@@ -82,6 +83,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   announcements: typeof announcements;
+  digest: typeof digest;
   insights: typeof insights;
   alerts: typeof alerts;
   allocations: typeof allocations;

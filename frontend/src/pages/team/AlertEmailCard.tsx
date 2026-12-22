@@ -17,6 +17,7 @@ export default function AlertEmailCard() {
   const { addToast } = useToast();
   const [email, setEmail] = useState(selectedOrganization?.notificationEmail ?? "");
   const [enabled, setEnabled] = useState(selectedOrganization?.emailNotificationsEnabled ?? false);
+  const [digest, setDigest] = useState(selectedOrganization?.weeklyDigestEnabled ?? false);
   const [busy, setBusy] = useState<"save" | "test" | null>(null);
 
   async function save(e: React.FormEvent) {
@@ -24,8 +25,9 @@ export default function AlertEmailCard() {
     if (!currentOrgId) return;
     setBusy("save");
     try {
-      await updateOrganization({ id: currentOrgId, notificationEmail: email, emailNotificationsEnabled: enabled && email.trim() !== "" });
+      await updateOrganization({ id: currentOrgId, notificationEmail: email, emailNotificationsEnabled: enabled && email.trim() !== "", weeklyDigestEnabled: digest && enabled && email.trim() !== "" });
       if (enabled && email.trim() === "") setEnabled(false);
+      if (!enabled || email.trim() === "") setDigest(false);
       addToast(t("alertEmail.saved"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -70,6 +72,11 @@ export default function AlertEmailCard() {
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
           {t("alertEmail.enable")}
         </label>
+        <label className="flex items-center gap-2 text-xs text-[var(--text-primary)]">
+          <input type="checkbox" checked={digest && enabled} disabled={!enabled} onChange={(e) => setDigest(e.target.checked)} />
+          {t("alertEmail.weeklyDigest")}
+        </label>
+        <p className="-mt-2 text-[11px] text-[var(--text-muted)]">{t("alertEmail.weeklyDigestHelp")}</p>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="secondary" loading={busy === "save"}>
             {t("common.save")}

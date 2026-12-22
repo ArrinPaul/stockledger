@@ -11,6 +11,7 @@ describe("scheduled jobs", () => {
         "delete old error reports",
         "reconcile warehouse capacity",
         "scan expiring allocations",
+        "weekly stock digest",
       ].sort(),
     );
   });

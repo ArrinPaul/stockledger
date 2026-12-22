@@ -17,6 +17,7 @@ interface OrgSummary {
   customDomainConfig?: CustomDomainConfig;
   notificationEmail?: string;
   emailNotificationsEnabled?: boolean;
+  weeklyDigestEnabled?: boolean;
   enabledModules?: string[];
   /** PENDING until an admin finishes first-run setup. Missing means done (older workspaces). */
   onboardingStatus?: "PENDING" | "DONE";
