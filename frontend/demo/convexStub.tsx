@@ -42,10 +42,18 @@ export function useQuery(ref: unknown, args?: unknown): unknown {
   return [];
 }
 export function useMutation(ref?: unknown) {
-  return async (args?: { modules?: string[]; id?: string; title?: string; body?: string; severity?: "info" | "important"; audience?: "ALL" | "MANAGERS" }) => {
+  return async (args?: { modules?: string[]; id?: string; lineId?: string; countedQuantity?: number; title?: string; body?: string; severity?: "info" | "important"; audience?: "ALL" | "MANAGERS" }) => {
     const name = ref ? getFunctionName(ref as never) : "";
     if (name === "onboarding:completeOnboarding") { state.onboarded = true; bump(); }
     if (name === "purchaseOrders:createReorderDrafts") return { created: 2, remaining: 0, bySupplier: [{ supplierId: "s1", supplierName: "Kaveri Industrial", count: 1 }, { supplierId: null, supplierName: null, count: 1 }] };
+    if (name === "cycleCounts:saveCountLine" || name === "cycleCounts:submitCycleCount") {
+      const list = byFunction["cycleCounts:listCycleCounts"] as { _id: string; status: string; lines: { _id: string; countedQuantity?: number }[] }[];
+      const a = args as { id?: string; lineId?: string; countedQuantity?: number };
+      const cc = list.find((c) => c._id === a.id);
+      if (cc && name.endsWith("saveCountLine")) { const l = cc.lines.find((x) => x._id === a.lineId); if (l) l.countedQuantity = a.countedQuantity; }
+      if (cc && name.endsWith("submitCycleCount")) cc.status = "SUBMITTED";
+      bump();
+    }
     if (name === "announcements:create" && args?.title) {
       announcements.unshift({ _id: `an${Date.now()}`, title: args.title, body: args.body ?? "", severity: args.severity ?? "info", audience: args.audience ?? "ALL", createdAt: Date.now(), expiresAt: null, read: false });
       bump();

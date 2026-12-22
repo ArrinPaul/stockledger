@@ -22,6 +22,7 @@ const ItemDetailPage = lazy(() => import("./pages/ItemDetailPage"));
 const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
 const AllocationsPage = lazy(() => import("./pages/AllocationsPage"));
 const AllocationDetailPage = lazy(() => import("./pages/AllocationDetailPage"));
+const StockTakePage = lazy(() => import("./pages/StockTakePage"));
 const LotsPage = lazy(() => import("./pages/LotsPage"));
 const ExpiryPage = lazy(() => import("./pages/ExpiryPage"));
 const SalesOrdersPage = lazy(() => import("./pages/SalesOrdersPage"));
@@ -209,6 +210,7 @@ function App() {
                 <Route path="lots" element={page(<ModuleRoute module="lots"><LotsPage /></ModuleRoute>)} />
                 <Route path="expiry" element={page(<ModuleRoute module="lots"><ExpiryPage /></ModuleRoute>)} />
                 <Route path="sales-orders" element={page(<ModuleRoute module="salesOrders"><SalesOrdersPage /></ModuleRoute>)} />
+                <Route path="cycle-counts/:id/count" element={page(<ModuleRoute module="cycleCounts"><StockTakePage /></ModuleRoute>)} />
                 <Route path="cycle-counts" element={page(<ModuleRoute module="cycleCounts"><CycleCountsPage /></ModuleRoute>)} />
                 <Route path="work-orders" element={page(<ModuleRoute module="workOrders"><WorkOrdersPage /></ModuleRoute>)} />
                 <Route path="ai-insights" element={page(<ModuleRoute module="aiInsights"><InsightsPage /></ModuleRoute>)} />
