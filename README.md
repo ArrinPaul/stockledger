@@ -198,17 +198,18 @@ Nothing goes straight to `master`: every change is a branch, a pull request and 
 
 ```mermaid
 flowchart LR
-  PR["Pull request"] --> V["verify<br/>types, lint, i18n, palette,<br/>tests, build"]
-  PR --> D["demo browser tests<br/>every page, light and dark,<br/>desktop and phone"]
-  PR --> S["dependency audit<br/>secret scan<br/>new-dependency review"]
-  PR --> C["CodeQL"]
-  V --> G{"CI gate"}
-  D --> G
-  S --> G
+  S["Safety checks<br/>secrets, dependencies"] --> V["verify<br/>types, lint, i18n, palette,<br/>tests, build"]
+  V --> D["Browser tests (demo mode)<br/>every page, light and dark,<br/>desktop and phone"]
+  V --> C["CodeQL"]
+  V -.-> B["Backend browser tests<br/>(advisory)"]
+  D --> G{{"CI gate"}}
   C --> G
   G --> M["Merge to master"]
-  B["backend browser tests<br/>(advisory)"] -.-> G
+  G --> R{{"On request: your approval"}}
+  R --> DB["Deploy backend (Convex)"]
+  DB --> DF["Deploy frontend (Vercel)"]
 ```
+
 
 ## Configuration
 
@@ -245,13 +246,13 @@ docs/            Design, tenancy, webhooks and extension notes, plus docs/img (R
 
 ## Deploying
 
-Production releases are started by hand and gated by tests: see [docs/RELEASING.md](docs/RELEASING.md) for the pipeline and the one-time GitHub setup.
+Production releases are the last two stages of the same CI run, started by hand and gated by every check before them: see [docs/RELEASING.md](docs/RELEASING.md) for the pipeline and the one-time GitHub and Vercel setup.
 
 Development and production use separate Convex deployments and separate `JWT_PRIVATE_KEY`s.
 
 1. `npx convex deploy`, then set `JWT_PRIVATE_KEY`, `SITE_URL`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (and optionally `CONTACT_TO_EMAIL`, `ERROR_ALERT_EMAIL`) on the production deployment. Leave `AUTH_REQUIRE_EMAIL_VERIFICATION` and `AUTH_LOG_LINKS` unset.
 2. Open `https://<deployment>.convex.site/.well-known/jwks.json`. It must return a key.
-3. Deploy `frontend/` to Vercel with `VITE_CONVEX_URL` set to the production URL. `vercel.json` builds `frontend/` and serves `frontend/dist` as a single-page app. To ship backend and frontend together, add a Convex deploy key to Vercel as `CONVEX_DEPLOY_KEY` and use `npx convex deploy --cmd "npm run build"` as the build command.
+3. Deploy `frontend/` to Vercel with `VITE_CONVEX_URL` set to the production URL. `vercel.json` builds `frontend/` and serves `frontend/dist` as a single-page app. The release pipeline does this for you after the backend deploy (see [docs/RELEASING.md](docs/RELEASING.md)); turn off Vercel's own Git deployments for the production branch when you use it.
 4. Build the marketing site against production (`cd marketing-site && python build.py`) and upload `marketing-site/` to a static host.
 5. Sign in once. If the "auth setup" screen appears, the key or `SITE_URL` is wrong.
 
