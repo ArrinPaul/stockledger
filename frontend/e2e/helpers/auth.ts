@@ -16,5 +16,12 @@ export async function signInWithForm(page: Page): Promise<boolean> {
   await page.getByLabel("Password").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("/", { timeout: 20000 });
+  // An account that has not accepted the current policies is asked to first.
+  const gate = page.getByRole("dialog", { name: "Before you start" });
+  if (await gate.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+    await gate.getByRole("checkbox").check();
+    await gate.getByRole("button", { name: "Accept and continue" }).click();
+    await gate.waitFor({ state: "hidden" });
+  }
   return true;
 }

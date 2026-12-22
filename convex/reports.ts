@@ -420,7 +420,7 @@ export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const t: CapState = { truncated: false };
-    const [warehouses, items, resources, allocations, auditLogs] = await Promise.all([
+    const [allWarehouses, items, resources, allAllocations, auditLogs] = await Promise.all([
       capped(ctx.db
         .query("warehouses")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
@@ -439,6 +439,8 @@ export const getDashboardSummary = orgQuery({
         .order("desc")
         .take(10),
     ]);
+    const warehouses = allWarehouses.filter((w) => ctx.canAccessWarehouse(w._id, "read"));
+    const allocations = allAllocations.filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
     
     // Calculate warehouse utilization
     const warehouseUtilization = warehouses.map(w => ({

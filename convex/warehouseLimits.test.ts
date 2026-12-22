@@ -37,6 +37,34 @@ describe("per-warehouse limits hold on every path", () => {
     expect(await a.as.ADMIN.query(api.cycleCounts.listCycleCounts, org)).toHaveLength(1);
   });
 
+  it("orders, recall search and dashboard totals leave it out, and say so", async () => {
+    const { t, a, open, hidden, itemId, org } = await restricted();
+    const order = (orderNumber: string, warehouseIds: (typeof open)[]) =>
+      a.as.ADMIN.mutation(api.salesOrders.createSalesOrder, {
+        ...org, orderNumber, customerName: "Acme", lines: warehouseIds.map((warehouseId) => ({ itemId, warehouseId, quantity: 1 })),
+      });
+    await order("SO-hidden", [hidden]);
+    const mixed = await order("SO-mixed", [open, hidden]);
+    const op = a.as.OPERATOR;
+
+    const orders = await op.query(api.salesOrders.listSalesOrders, org);
+    expect(orders.map((o) => [o.orderNumber, o.lines.length, o.hiddenLines])).toEqual([["SO-mixed", 1, 1]]);
+    await expectConvexError(op.query(api.salesOrders.getPickList, { id: mixed }), /Warehouse access denied/);
+    expect(await a.as.ADMIN.query(api.salesOrders.listSalesOrders, org)).toHaveLength(2);
+
+    const lotId = await a.as.ADMIN.mutation(api.lots.createLot, { ...org, itemId, lotNumber: "L-1", quantity: 40 });
+    await t.run(async (ctx) => {
+      for (const al of await ctx.db.query("allocations").collect()) await ctx.db.patch(al._id, { lotId });
+    });
+    const [found] = await op.query(api.lots.recallLookup, { ...org, lotNumber: "L-1" });
+    expect(found.locations.map((l) => l.warehouseId)).toEqual([open]);
+    expect(found.hiddenLocations).toBe(1);
+
+    const { summary, warehouseUtilization } = await op.query(api.reports.getDashboardSummary, org);
+    expect(summary).toMatchObject({ totalWarehouses: 1, totalAllocations: 1 });
+    expect(warehouseUtilization.map((w) => w.id)).toEqual([open]);
+  });
+
   it("writes to the hidden warehouse are refused", async () => {
     const { t, a, hidden, itemId, org } = await restricted();
     const op = a.as.OPERATOR;

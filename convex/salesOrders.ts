@@ -90,12 +90,13 @@ export const listSalesOrders = orgQuery({
   handler: async (ctx, args) => {
     const orders = await openAndRecent(ctx, "salesOrders", args.organizationId, ["DRAFT", "RESERVED", "PICKED"]);
 
-    return await Promise.all(
+    const rows = await Promise.all(
       orders.map(async (order) => {
-        const lines = await ctx.db
+        const allLines = await ctx.db
           .query("salesOrderLines")
           .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
           .collect();
+        const lines = allLines.filter((l) => ctx.canAccessWarehouse(l.warehouseId, "read"));
         const enrichedLines = await Promise.all(
           lines.map(async (l) => {
             const [item, wh, bin] = await Promise.all([
@@ -111,9 +112,11 @@ export const listSalesOrders = orgQuery({
             };
           })
         );
-        return { ...order, lines: enrichedLines };
+        return { ...order, lines: enrichedLines, hiddenLines: allLines.length - lines.length };
       })
     );
+    // A restricted user sees the orders that touch a warehouse they may read, and is told when lines are left out.
+    return rows.filter((o) => o.lines.length > 0 || o.hiddenLines === 0);
   },
 });
 
@@ -288,6 +291,7 @@ export const getPickList = orgQuery({
       .query("salesOrderLines")
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
       .collect();
+    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "read"); // a partial pick list would look complete
 
     const pickItems = await Promise.all(
       lines.map(async (l) => {

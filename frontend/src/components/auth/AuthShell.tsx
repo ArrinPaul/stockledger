@@ -9,14 +9,6 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Input } from "../ui";
 import { BRAND } from "../../config/brand";
 
-// Illustrative sample rows for the side panel (not real data).
-const SAMPLE_LEDGER = [
-  ["Bearing 6204", "Bay A", "+420"],
-  ["Pallet wrap 500mm", "Bay A", "+88"],
-  ["Hydraulic hose 2m", "Bay B", "-12"],
-  ["Gasket kit G-12", "Cold room", "+30"],
-];
-
 interface AuthShellProps {
   eyebrow: string;
   headline: string;
@@ -66,25 +58,6 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
               </li>
             ))}
           </ul>
-          <div
-            aria-hidden="true"
-            className="mt-8 rounded-xl border p-4 font-mono text-xs"
-            style={{ borderColor: "var(--rail-border)", background: "var(--rail-surface)", color: "var(--rail-text-muted)" }}
-          >
-            {SAMPLE_LEDGER.map(([name, place, qty], i) => (
-              <div
-                key={name}
-                className="flex items-center justify-between py-2"
-                style={i ? { borderTop: "1px dashed var(--rail-border)" } : undefined}
-              >
-                <span style={{ color: "var(--rail-text)" }}>{name}</span>
-                <span className="flex items-center gap-4">
-                  <span>{place}</span>
-                  <span className="tabular-nums w-10 text-right" style={{ color: qty.startsWith("-") ? "var(--status-danger-text)" : "var(--status-success-text)" }}>{qty}</span>
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
 
         <p className="text-xs" style={{ color: "var(--rail-text-muted)" }}>

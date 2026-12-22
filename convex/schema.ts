@@ -17,6 +17,9 @@ export default defineSchema({
     // Which Terms/Privacy version the person agreed to at sign-up, and when (see convex/lib/legal.ts).
     termsAcceptedVersion: v.optional(v.string()),
     termsAcceptedAt: v.optional(v.number()),
+    // The pop-up on first entry: the person ticked the box for every policy. Asked again when the version changes.
+    policiesAcceptedVersion: v.optional(v.string()),
+    policiesAcceptedAt: v.optional(v.number()),
     role: v.union(v.literal("ADMIN"), v.literal("MANAGER"), v.literal("OPERATOR")),
     customRoleId: v.optional(v.id("customRoles")), // retired: custom roles were removed, kept so old rows still validate
     organizationId: v.optional(v.id("organizations")),

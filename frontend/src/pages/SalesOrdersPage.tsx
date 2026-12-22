@@ -283,6 +283,7 @@ export default function SalesOrdersPage() {
                       <p className="text-[11px] text-[var(--text-muted)] truncate max-w-[240px]">
                         {order.lines.map((l) => `${l.itemName} (${l.quantity})`).join(", ")}
                       </p>
+                      {order.hiddenLines > 0 && <p className="text-[11px] text-[var(--text-muted)]">{t("salesOrders.hiddenLines", { count: order.hiddenLines })}</p>}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>

@@ -260,7 +260,7 @@ export default function LotsPage() {
                 {t("lots.noLotsMatched")} {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}".
               </p>
             ) : (
-              recallResults.map(({ lot, itemName, locations }) => (
+              recallResults.map(({ lot, itemName, locations, hiddenLocations }) => (
                 <div
                   key={lot._id}
                   className="p-3.5 rounded-lg border space-y-2"
@@ -283,7 +283,10 @@ export default function LotsPage() {
                       {t("lots.serials2")} {lot.serialNumbers.join(", ")}
                     </p>
                   )}
-                  {locations.length === 0 ? (
+                  {hiddenLocations > 0 && (
+                    <p className="text-xs font-medium text-[var(--status-warning-text)]">{t("lots.hiddenLocations", { count: hiddenLocations })}</p>
+                  )}
+                  {locations.length === 0 && hiddenLocations > 0 ? null : locations.length === 0 ? (
                     <p className="text-xs text-[var(--text-muted)]">{t("lots.noActiveAllocationsLinkedTo")}</p>
                   ) : (
                     <div className="space-y-1">

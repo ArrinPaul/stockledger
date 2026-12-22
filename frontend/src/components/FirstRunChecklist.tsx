@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ReactNode } from "react";
 
 export interface ChecklistStep {
   id: string;
@@ -15,11 +14,9 @@ export interface ChecklistStep {
 export function FirstRunChecklist({
   steps,
   onDismiss,
-  extraAction,
 }: {
   steps: ChecklistStep[];
   onDismiss: () => void;
-  extraAction?: ReactNode;
 }) {
   const { t } = useTranslation();
   const doneCount = steps.filter((s) => s.done).length;
@@ -76,7 +73,6 @@ export function FirstRunChecklist({
           </li>
         ))}
       </ol>
-      {extraAction && <div className="mt-4">{extraAction}</div>}
     </section>
   );
 }

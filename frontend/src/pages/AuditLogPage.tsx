@@ -30,7 +30,6 @@ const ACTION_COLORS: Record<string, string> = {
   DEDUCT_RESOURCE: "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  ",
   LINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
   UNLINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
-  SEED_DATA: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
 };
 
 // "crop" is the pre-rename name of "item"; older audit entries still carry it.

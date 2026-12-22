@@ -41,6 +41,7 @@ import AcceptInvitePage from "./pages/AcceptInvitePage";
 import { getPendingInvite } from "./auth/authClient";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
+import PolicyGate from "./components/PolicyGate";
 import LegalPopup from "./components/LegalPopup";
 import legal from "./legal/documents.json";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -148,11 +149,13 @@ function ProtectedRoute() {
 
   return (
     <OrganizationProvider>
-      <OnboardingGate>
-        <DataProvider>
-          <Outlet />
-        </DataProvider>
-      </OnboardingGate>
+      <PolicyGate acceptedVersion={me.policiesAcceptedVersion}>
+        <OnboardingGate>
+          <DataProvider>
+            <Outlet />
+          </DataProvider>
+        </OnboardingGate>
+      </PolicyGate>
     </OrganizationProvider>
   );
 }

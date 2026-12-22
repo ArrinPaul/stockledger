@@ -58,9 +58,10 @@ export default function MembersSection() {
     }
   }
   async function handleRoleChange(userId: Id<"users">, role: Role) {
+    const wasAdmin = members?.find((u) => u._id === userId)?.role === "ADMIN";
     try {
       await updateRole({ userId, role });
-      addToast(t("team.roleUpdated"), "success");
+      addToast(t(wasAdmin && role !== "ADMIN" ? "team.roleUpdatedKeysEnded" : "team.roleUpdated"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -322,7 +323,7 @@ export default function MembersSection() {
         onConfirm={handleRemove}
         title={t("team.removeMember")}
         confirmLabel={t("ui.remove")}
-        message={`Remove ${removeTarget?.email} from this organization? Their user record will be deleted; they can sign in again later to start a new organization.`}
+        message={t("team.removeMemberDetail", { email: removeTarget?.email ?? "" })}
       />
     </div>
   );

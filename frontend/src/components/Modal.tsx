@@ -5,7 +5,8 @@ import { useFocusTrap } from "../hooks/useFocusTrap";
 
 interface ModalProps {
   open: boolean;
-  onClose: () => void;
+  /** Leave out only when the person has to answer: then there is no close button, Escape or click outside. */
+  onClose?: () => void;
   title: string;
   children: ReactNode;
   /** For long text, such as a policy. */
@@ -21,7 +22,7 @@ export default function Modal({ open, onClose, title, children, wide }: ModalPro
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose?.();
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
@@ -30,8 +31,9 @@ export default function Modal({ open, onClose, title, children, wide }: ModalPro
   // Prevent body scroll when modal is open
   useEffect(() => {
     if (open) {
+      const before = document.body.style.overflow; // another pop-up may still be open underneath
       document.body.style.overflow = "hidden";
-      return () => { document.body.style.overflow = ""; };
+      return () => { document.body.style.overflow = before; };
     }
   }, [open]);
 
@@ -78,20 +80,22 @@ export default function Modal({ open, onClose, title, children, wide }: ModalPro
           >
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-ghost group"
-            style={{
-              padding: "0.5rem",
-              borderRadius: "0.625rem",
-              color: "var(--text-muted)",
-              transition: "all var(--duration-fast) var(--ease-out)",
-            }}
-            aria-label={t("common.closeDialog")}
-          >
-            <X size={18} className="group-hover:rotate-90 transition-transform duration-200" />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-ghost group"
+              style={{
+                padding: "0.5rem",
+                borderRadius: "0.625rem",
+                color: "var(--text-muted)",
+                transition: "all var(--duration-fast) var(--ease-out)",
+              }}
+              aria-label={t("common.closeDialog")}
+            >
+              <X size={18} className="group-hover:rotate-90 transition-transform duration-200" />
+            </button>
+          )}
         </div>
         <div className="px-6 py-5">{children}</div>
       </div>

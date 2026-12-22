@@ -89,10 +89,8 @@ export default function DashboardPage() {
   const { canManage, role } = usePermissions();
   const { t } = useTranslation();
   const { addToast } = useToast();
-  const loadSampleData = useMutation(api.seed.setupTestEnvironment);
   const saveLayout = useMutation(api.dashboardLayouts.saveDashboardLayout);
   const resetLayout = useMutation(api.dashboardLayouts.resetDashboardLayout);
-  const [seeding, setSeeding] = useState(false);
 
   const [editMode, setEditMode] = useState(false);
   const [editScopeKey, setEditScopeKey] = useState<EditScopeKey>("org");
@@ -181,7 +179,6 @@ export default function DashboardPage() {
     currentOrgId && hasReportWidget ? { organizationId: currentOrgId } : "skip"
   );
 
-  const isEmpty = !isLoading && warehouses.length === 0 && items.length === 0 && resources.length === 0;
 
   const checklistKey = `sl_checklist_dismissed_${currentOrgId ?? ""}`;
   const [checklistDismissed, setChecklistDismissed] = useState(() => {
@@ -199,17 +196,6 @@ export default function DashboardPage() {
   ];
   const showChecklist = !isLoading && canManage && !checklistDismissed && checklistSteps.some((s) => !s.done);
 
-  async function handleLoadSample() {
-    setSeeding(true);
-    try {
-      const result = await loadSampleData({});
-      addToast(result.message, result.success ? "success" : "info");
-    } catch (e) {
-      addToast(getFriendlyErrorMessage(e), "error");
-    } finally {
-      setSeeding(false);
-    }
-  }
 
   async function handleSaveLayout() {
     if (!currentOrgId || !draftWidgets) return;
@@ -977,13 +963,6 @@ export default function DashboardPage() {
         <FirstRunChecklist
           steps={checklistSteps}
           onDismiss={dismissChecklist}
-          extraAction={
-            canManage && isEmpty ? (
-              <Button variant="secondary" loading={seeding} onClick={handleLoadSample}>
-                {t("dashboard.loadSampleData")}
-              </Button>
-            ) : undefined
-          }
         />
       )}
 
