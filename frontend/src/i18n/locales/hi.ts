@@ -512,6 +512,8 @@ export const hi: DeepStrings<Messages> = {
     selectAtLeastOne: "कम से कम एक {{item}} या {{resource}} चुनें",
   },
   itemDetail: {
+    activity: "गतिविधि",
+    noActivity: "इस वस्तु के लिए अभी कुछ दर्ज नहीं है",
     totalAllocated: "कुल आवंटित",
     batchCreated: "बैच बनाया गया",
     linkedResources: "जुड़े संसाधन",

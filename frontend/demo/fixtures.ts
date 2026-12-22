@@ -54,6 +54,11 @@ export const byFunction: Record<string, unknown> = {
   "resources:listItemResources": itemResources,
   "allocations:listAllocations": allocations,
   "auditLogs:listAuditLogs": auditLogs,
+  "auditLogs:getLogsForEntity": [
+    { _id: "e3", action: "UPDATE_ITEM", entityType: "item", entityId: "i0", performedByName: "Ravi Nair", timestamp: now - 2 * 3_600_000, details: { field: "unitCost", from: 38, to: 40 } },
+    { _id: "e2", action: "ALLOCATE_ITEM", entityType: "item", entityId: "i0", performedByName: "Asha Verma", timestamp: now - 3 * day, details: { quantity: 60, warehouse: "Bay A" } },
+    { _id: "e1", action: "CREATE_ITEM", entityType: "item", entityId: "i0", performedByName: "Asha Verma", timestamp: now - 40 * day, details: { name: "Bearing 6204" } },
+  ],
   "reports:getDashboardSummary": dashboardSummary,
   "users:listUsers": [user, { _id: "u2", email: "ravi@demo.example", name: "Ravi Nair", role: "MANAGER", organizationId: ORG, createdAt: now - 40 * day }, { _id: "u3", email: "meera@demo.example", name: "Meera Shah", role: "OPERATOR", organizationId: ORG, createdAt: now - 12 * day }],
 };

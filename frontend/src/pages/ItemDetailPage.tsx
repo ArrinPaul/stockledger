@@ -8,6 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { getDomainConfig, getStatusMeta } from "../config/domain";
+import ItemActivity from "./items/ItemActivity";
 import { PageHeader, StatusPill, type PillTone } from "../components/ui";
 
 const STATUS_TONE: Record<string, PillTone> = {
@@ -227,6 +228,8 @@ export default function ItemDetailPage() {
                     </table>
                 )}
             </div>
+
+            {id && <ItemActivity itemId={id} />}
         </div>
     );
 }

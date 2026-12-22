@@ -508,6 +508,8 @@ export const en = {
     selectAtLeastOne: "Select at least one {{item}} or {{resource}}",
   },
   itemDetail: {
+    activity: "Activity",
+    noActivity: "Nothing recorded for this item yet",
     totalAllocated: "Total allocated",
     batchCreated: "Batch created",
     linkedResources: "Linked resources",
