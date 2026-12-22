@@ -8,7 +8,7 @@ import { useData } from "../../contexts/DataContext";
 import { useToast } from "../../components/Toast";
 import { validateNumberRange } from "../../utils/security";
 
-export function NewAllocationForm({ onClose }: { onClose: () => void }) {
+export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: () => void; initialItemId?: string }) {
   const { t } = useTranslation();
   const {
     items,
@@ -21,7 +21,7 @@ export function NewAllocationForm({ onClose }: { onClose: () => void }) {
   } = useData();
   const { addToast } = useToast();
   const uid = useId();
-  const [itemId, setItemId] = useState("");
+  const [itemId, setItemId] = useState(initialItemId);
   const [warehouseId, setWarehouseId] = useState("");
   const [binId, setBinId] = useState("");
   const [quantity, setQuantity] = useState("");

@@ -95,8 +95,21 @@ export default function OnboardingPage() {
           </div>
 
           {step === "workspace" && (
-            <div className="card p-5 max-w-md">
-              <Input label={t("onboarding.workspaceName")} value={shownName} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            <div className="max-w-xl space-y-4">
+              <div className="card p-5">
+                <Input label={t("onboarding.workspaceName")} value={shownName} maxLength={100} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-5">
+                <p className="text-xs font-medium text-[var(--text-muted)]">{t("onboarding.comingUp")}</p>
+                <ol className="mt-3 space-y-3">
+                  {STEPS.slice(1).map((s, i) => (
+                    <li key={s} className="grid grid-cols-[24px_1fr] gap-2 text-sm">
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] pt-0.5">{i + 2}</span>
+                      <span><span className="font-medium text-[var(--text-primary)]">{t(`onboarding.steps.${s}.name`)}</span><span className="block text-xs text-[var(--text-secondary)]">{t(`onboarding.steps.${s}.intro`)}</span></span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
           )}
           {step === "template" && <TemplatesSection embedded />}
@@ -113,7 +126,7 @@ export default function OnboardingPage() {
           {step === "branding" && brandingUnsaved && (
             <p role="status" className="text-xs rounded-md border border-[var(--border)] p-3 text-[var(--status-warning-text)]">{t("onboarding.unsavedBranding")}</p>
           )}
-          <div className="flex items-center justify-between gap-3 pt-2">
+          <div className={`flex items-center justify-between gap-3 pt-2 ${step === "workspace" || step === "finish" ? "max-w-xl" : ""}`}>
             <Button type="button" variant="secondary" disabled={index === 0 || busy} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
               {t("onboarding.back")}
             </Button>

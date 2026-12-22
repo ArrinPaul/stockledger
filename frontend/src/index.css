@@ -3,15 +3,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ═══════════════════════════════════════════════════════════════
-   STOCKWELL DESIGN SYSTEM — Ledger Paper
-   Paper + ink, ruled rows, mono figures, one red stamp, one yellow highlighter.
-   Matches marketing-site/site.css. Dark mode is the same ledger by lamplight.
+   STOCKWELL DESIGN SYSTEM
+   Neutral warm-white surfaces, ink for actions, amber only for the mark, the selected row and highlights.
+   Inter for the interface, Newsreader for page titles, mono for figures. Matches marketing-site/site.css.
    ═══════════════════════════════════════════════════════════════ */
 
 @theme {
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
-  --font-body: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 
   --color-bg: var(--bg-primary);
@@ -27,58 +27,58 @@
   --color-accent-subtle: var(--accent-subtle);
   --color-accent-text: var(--accent-text);
 
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
 }
 
 :root {
-  --bg-primary: #F3ECD9;
-  --bg-secondary: #EAE1C8;
-  --surface: #FFFDF6;
-  --surface-subtle: #F7F1DF;
-  --surface-hover: #F9F4E3;
-  --surface-elevated: #FFFDF6;
-  --surface-overlay: rgba(255, 253, 246, 0.97);
+  --bg-primary: #F7F6F2;
+  --bg-secondary: #EFEDE7;
+  --surface: #FFFFFF;
+  --surface-subtle: #F3F2ED;
+  --surface-hover: #F6F5F1;
+  --surface-elevated: #FFFFFF;
+  --surface-overlay: rgba(255, 255, 255, 0.97);
 
-  --ink: #1D1A14;
-  --edge: #1D1A14;
-  --edge-shadow: #1D1A14;
+  --ink: #1C1B18;
+  --edge: #CFCBBF;
+  --edge-shadow: #1C1B18;
   --highlight: #F2B84B;
 
   /* Command rail: light, so the page and the menu read as one surface */
-  --rail-bg: #FBF7EA;
-  --rail-surface: #F1EAD3;
-  --rail-border: #E3DAC0;
-  --rail-text: #1D1A14;
-  --rail-text-muted: #5C563F;
+  --rail-bg: #FBFAF7;
+  --rail-surface: #F1EFE9;
+  --rail-border: #E6E3DA;
+  --rail-text: #1C1B18;
+  --rail-text-muted: #66625A;
   --rail-active-bg: #F2B84B;
   --rail-active-text: #1D1A14;
-  --rail-item-active: #F6E7B8;
+  --rail-item-active: #FBEFD0;
 
-  --border: #D8CFB3;
-  --border-light: #E7DFC8;
-  --border-strong: #B9AE8D;
-  --border-focus: #C8442B;
+  --border: #E6E3DA;
+  --border-light: #EFEDE6;
+  --border-strong: #D3CFC3;
+  --border-focus: #B4442F;
 
-  --text-primary: #1D1A14;
-  --text-secondary: #3F3B30;
-  --text-muted: #6A6350;
-  --text-inverse: #F3ECD9;
+  --text-primary: #1C1B18;
+  --text-secondary: #4C4A43;
+  --text-muted: #77736A;
+  --text-inverse: #FFFFFF;
 
-  --accent: #1D1A14;
-  --on-accent: #FFFDF6;
-  --accent-hover: #3A3528;
-  --accent-subtle: #FBE9B8;
+  --accent: #1C1B18;
+  --on-accent: #FFFFFF;
+  --accent-hover: #36342E;
+  --accent-subtle: #FBEFD0;
   --accent-text: #7A4E00; /* amber-brown: must not match --status-danger-text, or links read as errors */
 
-  --brand-50: #FBF3DC;
-  --brand-100: #F6E7B8;
-  --brand-200: #EFD98C;
+  --brand-50: #FDF7E8;
+  --brand-100: #FBEFD0;
+  --brand-200: #F6DC9C;
   --brand-400: #F2B84B;
-  --brand-500: #C8442B;
-  --brand-600: #C8442B;
-  --brand-700: #A5321D;
+  --brand-500: #B4442F;
+  --brand-600: #B4442F;
+  --brand-700: #963624;
 
   --status-success-text: #2B6E57;
   --status-success-bg: #E3F0E8;
@@ -98,21 +98,21 @@
   --chart-3: #F2B84B;
   --chart-4: #2B6E57;
   --chart-5: #2A5F7E;
-  --chart-6: #6B5CA5;
+  --chart-6: #6F7C8A;
   --chart-danger: #C8442B;
-  --chart-grid: #E3DABF;
-  --chart-track: #E9E0C6;
+  --chart-grid: #ECEAE3;
+  --chart-track: #EFEDE6;
 
-  --shadow-xs: none;
-  --shadow-sm: none;
+  --shadow-xs: 0 1px 2px rgba(28, 27, 24, 0.04);
+  --shadow-sm: 0 1px 3px rgba(28, 27, 24, 0.06);
   --shadow-md: 0 6px 20px rgba(29, 26, 20, 0.14);
   --shadow-lg: 0 16px 40px rgba(29, 26, 20, 0.22);
-  --shadow-card: none;
+  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.04);
   --shadow-card-hover: 0 4px 14px rgba(29, 26, 20, 0.10);
 
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
   --radius-full: 9999px;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -188,7 +188,7 @@
   --chart-3: #F2B84B;
   --chart-4: #7FD3AE;
   --chart-5: #8FC4DE;
-  --chart-6: #A89BDB;
+  --chart-6: #9AA6B2;
   --chart-danger: #E0644A;
   --chart-grid: #302F2B;
   --chart-track: #2A2926;
@@ -257,11 +257,12 @@ h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0
 /* ── Cards ─────────────────────────────────────────────────────── */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
-.card-hover:hover { border-color: var(--text-muted); }
+.card-hover:hover { border-color: var(--border-strong); }
 /* a card inside a card is a plain sheet: no second shadow */
 .card .card { border-color: var(--border); }
 .card table { border-color: var(--border); }
@@ -271,7 +272,7 @@ label { font-weight: 500; }
 .eyebrow { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0; color: var(--accent-text); }
 
 /* ── Interaction polish ────────────────────────────────────────── */
-:focus-visible { outline: 3px solid #C8442B; outline-offset: 2px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; border-radius: 4px; }
 .dark :focus-visible { outline-color: #F2B84B; }
 .btn { transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
@@ -328,7 +329,7 @@ tbody tr:hover td { background: var(--surface-hover); }
 .btn-secondary {
   background: var(--surface);
   color: var(--text-primary);
-  border-color: var(--edge);
+  border-color: var(--border-strong);
 }
 .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); }
 
@@ -342,8 +343,8 @@ tbody tr:hover td { background: var(--surface-hover); }
 }
 
 .btn-danger {
-  background: #C8442B;
-  color: #FFFDF6;
+  background: var(--brand-600);
+  color: #FFFFFF;
 }
 .btn-danger:hover:not(:disabled) {
   opacity: 0.92;

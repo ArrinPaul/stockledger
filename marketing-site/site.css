@@ -1,4 +1,4 @@
-:root{--paper:#F3ECD9;--paper2:#FFFDF6;--ink:#1D1A14;--muted:#6A6350;--rule:#D8CFB3;--red:#C8442B;--hl:#F2B84B;--line:#D8CFB3;--dash:#B9AE8D;--soft:#3F3B30;--stripe:#3a352a;--stripe-red:#a8341e;--sh:var(--ink);--edge:#1D1A14;--field:#ffffff;--band-bg:var(--ink);--band-fg:var(--paper);color-scheme:light;
+:root{--paper:#F7F6F2;--paper2:#FFFFFF;--ink:#1C1B18;--muted:#77736A;--rule:#E6E3DA;--red:#B4442F;--hl:#F2B84B;--line:#E6E3DA;--dash:#D3CFC3;--soft:#4C4A43;--stripe:#3a352a;--stripe-red:#a8341e;--sh:var(--ink);--edge:#CFCBBF;--field:#ffffff;--band-bg:var(--ink);--band-fg:var(--paper);color-scheme:light;
 --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;--mono:ui-monospace,Consolas,"SFMono-Regular",monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -206,3 +206,35 @@ html[data-theme=dark] .form-status.ok{color:#7FD3AE}
 .pan:not([hidden]){animation:panIn .45s cubic-bezier(.16,1,.3,1) both}
 @keyframes panIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.pan:not([hidden]){animation:none}.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{transition:none}}
+
+/* ── Matches the app (Dec 2026): Inter for text, Newsreader for headlines, hairlines and soft corners ── */
+:root{--sans:"Inter","Segoe UI",system-ui,sans-serif;--serif:"Newsreader",Georgia,"Times New Roman",serif}
+body{font-family:var(--sans);font-size:17px;line-height:1.6}
+.brand{font:600 19px var(--sans);gap:10px}
+.brand .mark{color:var(--hl);background:var(--ink);border-radius:8px;padding:5px;width:32px;height:32px}
+.nav nav a{font:500 14px var(--sans);color:var(--soft);margin-left:28px;padding:0}
+.nav nav a:hover,.nav nav a[aria-current]{border-bottom:0;color:var(--ink)}
+.btn{font:500 15px var(--sans);padding:13px 20px;border-radius:10px;border:1px solid var(--ink)}
+.btn:hover{background:#36342E;border-color:#36342E}
+.link{font:500 15px var(--sans);border-bottom:1px solid currentColor}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.02em}
+h1{font-size:66px;line-height:1.02}
+h2{font-size:44px;line-height:1.08}
+h3{font-family:var(--sans);font-weight:600;font-size:19px;letter-spacing:0}
+.eyebrow{font:400 14px var(--sans);color:var(--muted)}
+.lead{font-size:18px;line-height:1.6;color:var(--soft)}
+.facts{font-size:13px;color:var(--muted);margin-top:22px}
+.sheet{border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 32px rgba(28,27,24,.08);padding:18px 20px;font:13px var(--mono)}
+.sheet.tilt{transform:none}
+.sheet h4{font:400 12px var(--mono);color:var(--muted);border-bottom:0;padding-bottom:6px}
+.row{border-bottom:0;border-top:1px solid var(--line);padding:8px 0}
+.hero{grid-template-columns:minmax(0,500px) 1fr;gap:40px;align-items:center;padding:40px 0 80px;min-height:calc(100vh - 92px)}
+.hero-visual{position:relative;padding-left:24px}
+.hero-sheet{position:absolute;left:-32px;bottom:-40px;width:300px;z-index:2}
+.frame{margin:0;background:var(--paper2);border:1px solid var(--rule);border-radius:16px;padding:8px;box-shadow:0 24px 60px rgba(28,27,24,.10)}
+.frame .dots{height:22px;display:flex;gap:6px;align-items:center;padding-left:8px}
+.frame .dots i{width:8px;height:8px;border-radius:50%;background:var(--dash)}
+.frame img{display:block;width:100%;height:auto;border-radius:10px}
+.tabs button{font-family:var(--sans)}
+@media (max-width:960px){.hero{grid-template-columns:1fr;min-height:0}.hero-visual{margin-right:0}.hero-sheet{position:relative;left:0;width:auto}.frame{margin:20px 0 0}h1{font-size:44px}h2{font-size:34px}}
+@media (prefers-reduced-motion:reduce){.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{opacity:1;transform:none;transition:none}}

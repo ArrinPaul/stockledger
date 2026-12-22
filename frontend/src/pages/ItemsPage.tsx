@@ -466,16 +466,15 @@ export default function ItemsPage() {
                   <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
                     <button onClick={() => navigate(`/items/${c._id}`)} className="text-[var(--text-primary)] font-medium hover:underline">{c.name}</button>
                   </td>
-                  <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{t("listCommon.units", { count: c.quantity ?? 0, n: (c.quantity ?? 0).toLocaleString() })}</td>
+                  <td className="px-5 py-4 tabular-nums" style={{ color: (c.quantity ?? 0) <= 0 ? "var(--status-danger-text)" : "var(--text-secondary)", fontWeight: (c.quantity ?? 0) <= 0 ? 500 : undefined }}>{t("listCommon.units", { count: c.quantity ?? 0, n: (c.quantity ?? 0).toLocaleString() })}</td>
                   <td className="px-5 py-4">
-                    <div className="relative inline-block">
+                    <div className="group relative inline-block">
                       <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
                         style={{
                           backgroundColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).bg,
                           color: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).text,
-                          borderColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).border,
                         }}
-                        className={`appearance-none pr-6 pl-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                        className={`appearance-none pr-5 pl-2.5 py-1 rounded-full text-xs font-medium border border-transparent cursor-pointer hover:border-current focus:border-current ${
  optimisticUpdate ? 'ring-2 ring-[var(--accent)]' : ''
                         }`}>
                         {domain.statuses.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -483,7 +482,7 @@ export default function ItemsPage() {
                           <option value={displayStatus}>{getStatusMeta(displayStatus, selectedOrganization?.industry).label}</option>
                         )}
                       </select>
-                      <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100" />
                       {optimisticUpdate && <Check size={12} className="absolute -right-2 -top-2 text-[var(--brand-600)]" />}
                     </div>
                   </td>

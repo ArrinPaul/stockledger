@@ -428,6 +428,8 @@ export default function DashboardPage() {
 
   const recentAllocations = [...allocations].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
   const topSuggestions = suggestions.slice(0, 5);
+  const criticalPct = selectedOrganization?.capacityCriticalPct ?? 95;
+  const fullBays = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) * 100 >= criticalPct).length;
   const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50));
 
   const previewRoleName = {
@@ -458,7 +460,8 @@ export default function DashboardPage() {
             <KPI
               label={`Total ${domain.terms.warehouses.toLowerCase()}`}
               value={warehouses.length}
-              meta={totalCapacity > 0 ? t("listCommon.overallUtilization", { pct: avgUtil }) : t("listCommon.noCapacity")}
+              meta={fullBays > 0 ? t("dashboard.fullBays", { count: fullBays, pct: avgUtil }) : totalCapacity > 0 ? t("listCommon.overallUtilization", { pct: avgUtil }) : t("listCommon.noCapacity")}
+              metaTone={fullBays > 0 ? "danger" : undefined}
               icon={<Warehouse size={18} />}
             />
             <KPI
@@ -471,6 +474,7 @@ export default function DashboardPage() {
               label={domain.terms.resources}
               value={resources.length}
               meta={t("listCommon.lowStockCount", { count: lowStockResources.length })}
+              metaTone={lowStockResources.length > 0 ? "warning" : undefined}
               icon={<FlaskConical size={18} />}
             />
             <KPI
@@ -828,15 +832,14 @@ export default function DashboardPage() {
                     description={t("pageText.dashboardInsightsEmpty")}
                   />
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="divide-y divide-[var(--border)]">
                     {topSuggestions.map((s, i) => {
                       const sev = SEV_STYLE[s.severity] ?? SEV_STYLE.info;
                       const Icon = s.severity === "info" ? Info : AlertTriangle;
                       return (
                         <div
                           key={i}
-                          className="rounded-md border px-3.5 py-3"
-                          style={{ background: sev.bg, borderColor: sev.border }}
+                          className="py-3 first:pt-0 last:pb-0"
                         >
                           <div className="flex items-start gap-2.5">
                             <Icon

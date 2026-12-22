@@ -98,6 +98,8 @@ export const en = {
     sectionSettings: "Settings",
   },
   dashboard: {
+    fullBays_one: "{{count}} at capacity · {{pct}}% overall",
+    fullBays_other: "{{count}} at capacity · {{pct}}% overall",
     widgetColour: "Widget colour",
     colourDefault: "Default",
     colours: { green: "Green", red: "Red", blue: "Blue", amber: "Amber", purple: "Purple", grey: "Grey" },
@@ -510,6 +512,7 @@ export const en = {
     selectAtLeastOne: "Select at least one {{item}} or {{resource}}",
   },
   itemDetail: {
+    allocate: "Allocate",
     activity: "Activity",
     noActivity: "Nothing recorded for this item yet",
     totalAllocated: "Total allocated",
@@ -1269,6 +1272,7 @@ export const en = {
     batchesInStock: "{{count}} batches in stock",
   },
   onboarding: {
+    comingUp: "Coming up, about two minutes in all",
     stepsLabel: "Setup steps",
     stepOf: "Step {{n}} of {{total}}",
     workspaceName: "Workspace name",
@@ -1348,6 +1352,7 @@ export const en = {
     moreUnread_other: "{{count}} more unread announcements",
   },
   expiry: {
+    later: "Not yet",
     title: "Expiry and first out",
     subtitle: "Active lots with an expiry date, soonest first. Pick the one marked Use first.",
     summary: "Lots by how soon they expire",
@@ -1403,6 +1408,7 @@ export const en = {
     makeNamed: "Make {{name}} an admin",
     promoted: "{{name}} is now an admin",
   },
+  roles: { ADMIN: "Admin", MANAGER: "Manager", OPERATOR: "Operator" },
 } as const;
 
 export type Messages = typeof en;

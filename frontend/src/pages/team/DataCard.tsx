@@ -80,11 +80,11 @@ export default function DataCard() {
             <Download size={14} aria-hidden="true" /> {t("dataCard.export")}
           </Button>
         </div>
-        <div className="border-t border-[var(--border)] pt-5">
+        <div className="rounded-lg border border-[var(--status-danger-border)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[var(--text-secondary)] max-w-md">{t("dataCard.deleteHelp")}</p>
             {!showDelete && (
-              <Button type="button" variant="secondary" onClick={() => setShowDelete(true)}>
+              <Button type="button" variant="secondary" className="text-[var(--status-danger-text)] border-[var(--status-danger-border)]" onClick={() => setShowDelete(true)}>
                 <Trash2 size={14} aria-hidden="true" /> {t("dataCard.delete")}
               </Button>
             )}

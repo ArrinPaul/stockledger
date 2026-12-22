@@ -75,7 +75,7 @@ export default function LoginPage() {
             {t("auth.login.resend")}
           </Button>
         )}
-        <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!email || !password}>
+        <Button type="submit" variant="primary" loading={busy} className="w-full">
           {t("auth.login.submit")}
         </Button>
         <p className="text-center text-xs">

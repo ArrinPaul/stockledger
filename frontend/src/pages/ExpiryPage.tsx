@@ -28,9 +28,9 @@ export default function ExpiryPage() {
       {data && (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="list" aria-label={t("expiry.summary")}>
           {bands.map((b) => (
-            <div key={b} role="listitem" className="card p-4" style={{ background: BAND_STYLE[b].bg }}>
-              <p className="text-xs" style={{ color: BAND_STYLE[b].fg }}>{t(`expiry.band_${b}`)}</p>
-              <p className="mt-1 font-display text-3xl" style={{ color: BAND_STYLE[b].fg }}>{data.counts[b]}</p>
+            <div key={b} role="listitem" className="card p-4">
+              <p className="flex items-center gap-2 text-xs text-[var(--text-secondary)]"><span className="h-2 w-2 rounded-full" style={{ background: BAND_STYLE[b].fg }} aria-hidden="true" />{t(`expiry.band_${b}`)}</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">{data.counts[b]}</p>
             </div>
           ))}
         </div>
@@ -69,7 +69,13 @@ export default function ExpiryPage() {
                       </span>
                     </td>
                     <td className="p-3 text-xs">
-                      {r.band === "expired" ? <span style={{ color: "var(--status-danger-text)" }}>{t("expiry.removeFromStock")}</span> : r.useFirst ? <strong>{t("expiry.useFirst")}</strong> : ""}
+                      {r.band === "expired" ? (
+                        <span className="rounded-full bg-[var(--status-danger-bg)] px-2 py-0.5 font-medium text-[var(--status-danger-text)]">{t("expiry.removeFromStock")}</span>
+                      ) : r.useFirst ? (
+                        <span className="rounded-full bg-[var(--status-success-bg)] px-2 py-0.5 font-medium text-[var(--status-success-text)]">{t("expiry.useFirst")}</span>
+                      ) : (
+                        <span className="text-[var(--text-muted)]">{t("expiry.later")}</span>
+                      )}
                     </td>
                   </tr>
                 ))}

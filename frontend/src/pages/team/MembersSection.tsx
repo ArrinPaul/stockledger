@@ -93,8 +93,8 @@ export default function MembersSection() {
               key={r}
               className="px-5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs"
             >
-              <span className="font-mono font-semibold text-[var(--text-primary)] w-24 flex-shrink-0">
-                {r}
+              <span className="font-medium text-[var(--text-primary)] w-24 flex-shrink-0">
+                {t(`roles.${r}`)}
               </span>
               <span className="text-[var(--text-secondary)]">
                 {ROLE_HELP[r]}
@@ -142,7 +142,7 @@ export default function MembersSection() {
               >
                 {ROLES.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {t(`roles.${r}`)}
                   </option>
                 ))}
               </select>
@@ -171,7 +171,7 @@ export default function MembersSection() {
                         {inv.email}
                       </span>
                       <span className="ml-2 font-mono text-[var(--text-muted)]">
-                        {inv.role}
+                        {t(`roles.${inv.role}`)}
                       </span>
                       <span className="ml-2 text-[var(--text-muted)]">
                         {t("team.invite.expires", {
@@ -282,13 +282,13 @@ export default function MembersSection() {
                           >
                             {ROLES.map((r) => (
                               <option key={r} value={r}>
-                                {r}
+                                {t(`roles.${r}`)}
                               </option>
                             ))}
                           </select>
                         ) : (
                           <span className="text-xs font-semibold">
-                            {u.role}
+                            {t(`roles.${u.role}`)}
                           </span>
                         )}
                       </td>

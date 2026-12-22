@@ -102,6 +102,8 @@ export const hi: DeepStrings<Messages> = {
     sectionSettings: "सेटिंग",
   },
   dashboard: {
+    fullBays_one: "{{count}} पूरी भरी · कुल {{pct}}%",
+    fullBays_other: "{{count}} पूरी भरी · कुल {{pct}}%",
     widgetColour: "विजेट का रंग",
     colourDefault: "डिफ़ॉल्ट",
     colours: { green: "हरा", red: "लाल", blue: "नीला", amber: "सुनहरा", purple: "बैंगनी", grey: "स्लेटी" },
@@ -514,6 +516,7 @@ export const hi: DeepStrings<Messages> = {
     selectAtLeastOne: "कम से कम एक {{item}} या {{resource}} चुनें",
   },
   itemDetail: {
+    allocate: "आवंटित करें",
     activity: "गतिविधि",
     noActivity: "इस वस्तु के लिए अभी कुछ दर्ज नहीं है",
     totalAllocated: "कुल आवंटित",
@@ -1273,6 +1276,7 @@ export const hi: DeepStrings<Messages> = {
     batchesInStock: "स्टॉक में {{count}} बैच",
   },
   onboarding: {
+    comingUp: "आगे क्या है, कुल लगभग दो मिनट",
     stepsLabel: "सेटअप के चरण",
     stepOf: "चरण {{n}} / {{total}}",
     workspaceName: "वर्कस्पेस का नाम",
@@ -1352,6 +1356,7 @@ export const hi: DeepStrings<Messages> = {
     moreUnread_other: "{{count}} और अपठित घोषणाएँ",
   },
   expiry: {
+    later: "अभी नहीं",
     title: "समाप्ति और पहले-निकालें",
     subtitle: "समाप्ति तिथि वाले सक्रिय लॉट, जो पहले खत्म हो रहे हैं वे ऊपर। जिस पर \"पहले उपयोग करें\" लिखा है वही उठाएँ।",
     summary: "समाप्ति के अनुसार लॉट",
@@ -1407,4 +1412,5 @@ export const hi: DeepStrings<Messages> = {
     makeNamed: "{{name}} को एडमिन बनाएँ",
     promoted: "{{name}} अब एडमिन हैं",
   },
+  roles: { ADMIN: "एडमिन", MANAGER: "मैनेजर", OPERATOR: "ऑपरेटर" },
 };

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -40,7 +40,9 @@ export default function AllocationsPage() {
   const [sortBy, setSortBy] = useState<"newest" | "fefo">("newest");
   const [now] = useState(() => Date.now());
   const [tab, setTab] = useState<"allocations" | "transfers">("allocations");
-  const [createOpen, setCreateOpen] = useState(false);
+  // Arriving from an item page's "Allocate" button opens the form with that item chosen
+  const preselect = (useLocation().state as { newAllocationFor?: string } | null)?.newAllocationFor ?? "";
+  const [createOpen, setCreateOpen] = useState(preselect !== "");
   usePageShortcut("n", () => setCreateOpen(true));
   const [transferOpen, setTransferOpen] = useState(() => Boolean(searchParams.get("transferFrom")));
   const [deallocateTarget, setDeallocateTarget] = useState<Allocation | null>(null);
@@ -406,12 +408,7 @@ export default function AllocationsPage() {
                     <button
                       onClick={() => setDeallocateTarget(a)}
                       aria-label={`Deallocate ${a.itemName ?? "allocation"}`}
-                      className="btn text-xs py-1 px-2.5 border"
-                      style={{
-                        background: "var(--status-danger-bg)",
-                        color: "var(--status-danger-text)",
-                        borderColor: "var(--status-danger-border)",
-                      }}
+                      className="btn btn-ghost text-xs py-1 px-2.5 hover:text-[var(--status-danger-text)]"
                     >
                       {t("allocations.deallocate")}
                     </button>
@@ -443,7 +440,7 @@ export default function AllocationsPage() {
       )}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`New ${domain.terms.allocation}`}>
-        <NewAllocationForm onClose={() => setCreateOpen(false)} />
+        <NewAllocationForm onClose={() => setCreateOpen(false)} initialItemId={preselect} />
       </Modal>
 
       <Modal

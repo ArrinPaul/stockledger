@@ -34,6 +34,14 @@ const ACTION_COLORS: Record<string, string> = {
 // "crop" is the pre-rename name of "item"; older audit entries still carry it.
 const ENTITY_FILTERS = ["ALL", "warehouse", "item", "crop", "resource", "allocation", "user"];
 
+/** The name of what changed, when the log recorded one (items, warehouses, announcements and more do). */
+function entityName(details: unknown): string {
+  if (!details || typeof details !== "object") return "";
+  const d = details as Record<string, unknown>;
+  for (const k of ["name", "title", "itemName", "warehouseName", "lotNumber"]) if (typeof d[k] === "string") return d[k] as string;
+  return "";
+}
+
 export default function AuditLogPage() {
   const { t } = useTranslation();
   const { auditLogs, isLoading } = useData();
@@ -136,7 +144,10 @@ export default function AuditLogPage() {
                     {(l.action ?? "").replace(/_/g, " ")}
                   </span>
                 </td>
-                <td className="px-5 py-3 capitalize" style={{ color: "var(--text-secondary)" }}>{l.entityType}</td>
+                <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>
+                  <span className="capitalize">{l.entityType}</span>
+                  {entityName(l.details) && <span className="block text-xs text-[var(--text-muted)]">{entityName(l.details)}</span>}
+                </td>
                 <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>{l.performedByName ?? l.performedBy}</td>
               </tr>
             ))}
