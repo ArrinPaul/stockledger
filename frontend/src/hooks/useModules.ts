@@ -11,6 +11,7 @@ export const WIDGET_MODULE: Record<string, ModuleId> = {
 /** Which page belongs to which optional module. */
 export const ROUTE_MODULE: Record<string, ModuleId> = {
   "/lots": "lots",
+  "/expiry": "lots",
   "/sales-orders": "salesOrders",
   "/work-orders": "workOrders",
   "/cycle-counts": "cycleCounts",

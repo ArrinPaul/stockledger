@@ -47,6 +47,15 @@ export const byFunction: Record<string, unknown> = {
   "warehouses:listWarehouses": warehouses,
   "items:listItems": items,
   "resources:listResources": resources,
+  "lots:listByExpiry": {
+    rows: [
+      { lotId: "l1", lotNumber: "OF-77-A", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Bay A", quantity: 12, expiresAt: now - 3 * day, daysLeft: -3, band: "expired", useFirst: false },
+      { lotId: "l2", lotNumber: "GK-12-B", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay A", quantity: 30, expiresAt: now + 5 * day, daysLeft: 5, band: "week", useFirst: true },
+      { lotId: "l3", lotNumber: "OF-77-B", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Cold room", quantity: 40, expiresAt: now + 21 * day, daysLeft: 21, band: "month", useFirst: true },
+      { lotId: "l4", lotNumber: "GK-12-C", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay B", quantity: 60, expiresAt: now + 120 * day, daysLeft: 120, band: "later", useFirst: false },
+    ],
+    counts: { expired: 1, week: 1, month: 1, later: 1, noExpiry: 2 },
+  },
   "purchaseOrders:getReorderSuggestions": [
     { resourceId: "r1", resourceName: "Hydraulic oil", currentStock: 12, pendingOnOrder: 0, hasOpenOrder: false, minStockThreshold: 40, suggestedQuantity: 60, supplierId: "s1", supplierName: "Kaveri Industrial", estimatedCost: 5400 },
     { resourceId: "r2", resourceName: "Packing tape", currentStock: 0, pendingOnOrder: 0, hasOpenOrder: false, minStockThreshold: 50, suggestedQuantity: 100, estimatedCost: 1800 },
