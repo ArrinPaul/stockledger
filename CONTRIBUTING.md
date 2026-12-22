@@ -29,4 +29,4 @@ Branch protection:
 
 Security features: Settings, Code security: turn on Dependabot alerts, Dependabot security updates, secret scanning and push protection.
 
-Production deploys: see [docs/RELEASING.md](docs/RELEASING.md). It is started by hand from the Actions tab, checks that CI is green on the exact commit, re-runs `npm run verify`, waits for your approval on the `production` environment, deploys Convex and smoke-tests the live backend. The frontend is deployed by Vercel's Git integration from `master`.
+Production deploys: see [docs/RELEASING.md](docs/RELEASING.md). There is no separate deploy workflow. The same `CI` run has two more stages after the gate, **Deploy backend (Convex)** and then **Deploy frontend (Vercel)**, which start only when you run the workflow by hand on `master` with *Deploy* ticked, and after you approve the `production` environment.
