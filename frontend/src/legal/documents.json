@@ -213,7 +213,7 @@
         {
           "h": "Your data",
           "p": [
-            "You own the data you put into Stockwell. You give us permission to store and process it only to provide the service to you. You can export it at any time. When a workspace is deleted, we delete its data as described in the Privacy Policy. Where we process personal data on your behalf, our Data Processing Agreement applies; ask {{privacyEmail}} for a copy."
+            "You own the data you put into Stockwell. You give us permission to store and process it only to provide the service to you. You can export it at any time. When a workspace is deleted, we delete its data as described in the Privacy Policy. Where we process personal data on your behalf, our Data Processing Agreement applies and is part of these terms."
           ]
         },
         {
@@ -255,6 +255,131 @@
           "h": "Changes and law",
           "p": [
             "We may update these terms; we will tell account holders before material changes take effect and update the date at the top. These terms are governed by the laws of India, and the courts of {{jurisdiction}} have jurisdiction. Questions: {{supportEmail}}."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "dpa",
+      "title": "Data Processing Agreement",
+      "summary": "The terms that apply when we process personal data on behalf of a business customer.",
+      "sections": [
+        {
+          "h": "Parties and scope",
+          "p": [
+            "This Data Processing Agreement (DPA) is between the organisation that holds a Stockwell workspace (\"Customer\") and {{company}}, {{address}} (\"we\"). It is part of the Terms of Service and applies whenever we process personal data in the Customer's workspace on the Customer's behalf.",
+            "For that data the Customer is the Data Fiduciary under India's Digital Personal Data Protection Act, 2023 (DPDP Act) and the controller under the EU and UK GDPR, and we are the Data Processor. Where the Customer itself acts for someone else, we are its sub-processor. This DPA does not cover data we decide about ourselves, such as account sign-up details; the Privacy Policy covers that.",
+            "If this DPA conflicts with the Terms of Service about personal data, this DPA applies."
+          ]
+        },
+        {
+          "h": "What we process",
+          "table": [
+            [
+              "Topic",
+              "Details"
+            ],
+            [
+              "Purpose",
+              "Providing, securing and supporting the Stockwell inventory service"
+            ],
+            [
+              "Nature",
+              "Storing, displaying, calculating, exporting, emailing and deleting data"
+            ],
+            [
+              "Duration",
+              "As long as the workspace exists, plus the backup period below"
+            ],
+            [
+              "People",
+              "The Customer's team members, and suppliers, customers or other contacts it records"
+            ],
+            [
+              "Data",
+              "Names, email addresses, roles, activity in the audit log, and any personal data typed into items, orders, suppliers, notes or custom fields"
+            ],
+            [
+              "Sensitive data",
+              "Not needed by the service. The Customer must not enter health, financial-account, government-ID or similar data"
+            ]
+          ]
+        },
+        {
+          "h": "What the Customer agrees to",
+          "ul": [
+            "Have a valid legal basis, and give any notice or get any consent needed, for the personal data it puts into Stockwell.",
+            "Give us only lawful instructions. The Terms, this DPA and the way the Customer uses the app's features are its instructions to us.",
+            "Manage its own users, roles and passwords, and any webhook or API key it creates. A system the Customer connects that way is chosen by the Customer and is not our subprocessor."
+          ]
+        },
+        {
+          "h": "What we agree to",
+          "ul": [
+            "Process the data only on the Customer's instructions, unless the law requires otherwise. If so, we tell the Customer first where the law allows it.",
+            "Tell the Customer if we believe an instruction breaks data protection law.",
+            "Not sell the data, use it for advertising, or use it to train AI models.",
+            "Allow access only to people who need it and who are bound to keep it confidential.",
+            "Keep the security measures listed below, and not reduce the overall level of protection."
+          ]
+        },
+        {
+          "h": "Security measures",
+          "ul": [
+            "Workspace separation checked on the server for each request, with automated tests.",
+            "Roles for admins, managers and operators, with optional limits per warehouse.",
+            "An audit log of stock and settings changes.",
+            "Passwords stored only as salted PBKDF2 hashes, short-lived signed sign-in tokens, and rate limits on sign-in.",
+            "HTTPS in transit, a Content Security Policy, and scans for leaked secrets, vulnerable dependencies and insecure code on each pull request.",
+            "[Confirm encryption at rest, backup and restore measures with your Convex plan.]"
+          ]
+        },
+        {
+          "h": "Subprocessors",
+          "p": [
+            "The Customer gives general permission for us to use the providers on our Subprocessors page. We require each one to protect the data to a standard equivalent to this DPA, and we remain responsible for their work.",
+            "We give at least [30 days'] notice before a new subprocessor starts, to Customers who asked for notices at {{privacyEmail}}. The Customer can object on reasonable data protection grounds within that time. If we cannot offer a reasonable alternative, the Customer may end the service and receive a refund of any prepaid, unused fees."
+          ]
+        },
+        {
+          "h": "Transfers to other countries",
+          "p": [
+            "Data may be processed in the countries shown on the Subprocessors page. We do not transfer it to a country restricted by the Government of India.",
+            "Where the EU or UK GDPR applies to a transfer to us, the European Commission's Standard Contractual Clauses (Decision 2021/914), Module Two or Module Three as applicable, and the UK Addendum form part of this DPA. The tables in this DPA and the Subprocessors page supply their annex details. [Lawyer to confirm the module, governing law and supervisory authority.]"
+          ]
+        },
+        {
+          "h": "Requests from individuals",
+          "p": [
+            "If someone contacts us about data in the Customer's workspace, we pass the request on and do not answer it ourselves unless the Customer asks us to. Admins can correct and export workspace data in the app. We give reasonable help with anything the app cannot do, and with impact assessments or questions from a regulator."
+          ]
+        },
+        {
+          "h": "Personal data breaches",
+          "p": [
+            "We tell the Customer without undue delay, and within [48 hours] of becoming aware of a breach affecting its data. We share what happened, the data and people likely affected, the likely consequences and what we are doing, and add details as we learn them. The Customer decides on notices to its regulator and the people affected; we help with the information it needs. Telling the Customer is not an admission of fault."
+          ]
+        },
+        {
+          "h": "Return and deletion",
+          "ul": [
+            "An admin can export the workspace at any time. The export leaves out secrets: API keys, webhooks and pending invites.",
+            "When an admin deletes the workspace, its records, team accounts and logo are deleted from the live database straight away. This cannot be undone.",
+            "Copies in backups are removed within [backup retention period] and are not used for anything else in that time.",
+            "We keep data longer only where the law requires it, and tell the Customer when that applies."
+          ]
+        },
+        {
+          "h": "Checking that we comply",
+          "p": [
+            "On request we provide the information needed to show we follow this DPA. If that is not enough, the Customer or an independent auditor bound by confidentiality may audit us once a year, or after a breach, with [30 days'] notice, during working hours, at its own cost and without access to other customers' data. A regulator's own audit rights are not limited."
+          ]
+        },
+        {
+          "h": "Liability, law and signing",
+          "p": [
+            "The liability limits in the Terms of Service apply to this DPA, except where the law or the Standard Contractual Clauses do not allow a limit. The governing law and courts are those in the Terms, unless the Standard Contractual Clauses require others.",
+            "This DPA takes effect when the Customer accepts the Terms and lasts as long as we hold its personal data. For a signed copy, write to {{privacyEmail}}."
           ]
         }
       ]

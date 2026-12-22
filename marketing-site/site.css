@@ -258,7 +258,11 @@ form{border:1px solid var(--rule);border-radius:14px;box-shadow:none}
 footer .legal{display:flex;flex-wrap:wrap;gap:6px 18px;width:100%}
 footer .fine{width:100%}
 .fine{font-size:14px;color:var(--muted)}
-.legal-doc{display:grid;gap:40px;padding:48px 0 96px}
+.legal-doc{display:grid;gap:40px;padding-top:48px;padding-bottom:96px}
+.legal-doc>*{min-width:0}
+.legal-doc p{margin:12px 0 0}
+.legal-doc .draft{margin-top:24px}
+.legal-doc ul{margin:12px 0 0}
 @media(min-width:860px){.legal-doc{grid-template-columns:200px minmax(0,720px)}.legal-nav{position:sticky;top:24px;align-self:start}}
 .legal-nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
 @media(min-width:860px){.legal-nav{flex-direction:column}}
