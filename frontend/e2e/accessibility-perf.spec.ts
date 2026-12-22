@@ -6,7 +6,7 @@ test.describe("Accessibility", () => {
     // Exactly one h1 is visible per layout (brand panel on desktop, logo on mobile)
     const visibleH1 = page.locator("h1:visible");
     await expect(visibleH1).toHaveCount(1);
-    await expect(visibleH1).toContainText("Capacity, stock, and orders in one ledger.");
+    await expect(visibleH1).toContainText("Know what is on every shelf.");
   });
 
   test("skip nav link exists for screen readers", async ({ page }) => {

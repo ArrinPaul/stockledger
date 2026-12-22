@@ -5,7 +5,7 @@ test.describe("Public Pages", () => {
     await page.goto("/login");
 
     // Desktop layout (default 1280px viewport): brand panel + sign-in heading
-    await expect(page.getByRole("heading", { name: /Capacity, stock, and orders in one ledger/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Know what is on every shelf/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await expect(page.getByText("Enter your account credentials to open your organization workspace.")).toBeVisible();
 
