@@ -1395,6 +1395,14 @@ export const en = {
     needAll: "Count every line before you submit. Use Edit on any line that says not counted.",
     submitted: "Count submitted for approval",
   },
+  secondAdmin: {
+    title: "Add a second admin",
+    why: "You are the only admin. If you are away, nobody else can change settings, approve counts or manage the team. A second admin avoids that.",
+    invite: "Nobody else has joined yet. After setup, invite someone from Team, then make them an admin.",
+    make: "Make admin",
+    makeNamed: "Make {{name}} an admin",
+    promoted: "{{name}} is now an admin",
+  },
 } as const;
 
 export type Messages = typeof en;
