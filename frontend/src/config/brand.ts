@@ -6,7 +6,7 @@
 export const BRAND = {
   name: "Stockwell",
   shortName: "Stockwell",
-  tagline: "Universal Warehouse & Inventory Operations",
+  tagline: "Inventory software for small warehouses",
   /** Optional hex override for the primary accent color (defaults to CSS --color-accent). */
   accentColor: undefined as string | undefined,
   /** Optional dark-mode hex override for the primary accent color. */

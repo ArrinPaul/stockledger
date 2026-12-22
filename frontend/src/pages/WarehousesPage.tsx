@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, lazy, Suspense, useId } from "react";
 import { Plus, Pencil, Trash2, MapPin, Package, Download, Upload, CheckSquare, BarChart3, List, Warehouse as WarehouseIcon, Gauge, Layers } from "lucide-react";
@@ -315,7 +316,7 @@ export default function WarehousesPage() {
       w.totalCapacity.toString(),
       w.usedCapacity.toString(),
       (w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0).toString(),
-      new Date(w.createdAt).toLocaleDateString(),
+      formatDate(w.createdAt),
       ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
     ]);
     exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
@@ -330,7 +331,7 @@ export default function WarehousesPage() {
       w.totalCapacity,
       w.usedCapacity,
       w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
-      new Date(w.createdAt).toLocaleDateString(),
+      formatDate(w.createdAt),
     ]);
     exportToExcel(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}`);
     addToast(t("warehouses.warehousesExportedToExcel"), "success");
@@ -496,9 +497,6 @@ export default function WarehousesPage() {
                   </td>
                 )}
                 <td className="px-5 py-4 font-medium flex items-center gap-2.5" style={{ color: "var(--text-primary)" }}>
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: "rgba(5, 150, 105, 0.08)" }}>
-                    <Package size={14} style={{ color: "var(--brand-600)" }} />
-                  </div>
                   {w.name}
                 </td>
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-secondary)" }}>
@@ -512,7 +510,7 @@ export default function WarehousesPage() {
                     {formatCustomFieldValue(w.customFields?.[f.key])}
                   </td>
                 ))}
-                <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{new Date(w.createdAt).toLocaleDateString()}</td>
+                <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{formatDate(w.createdAt)}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
                     <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>

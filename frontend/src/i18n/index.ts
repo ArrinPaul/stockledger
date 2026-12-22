@@ -43,11 +43,12 @@ export function formatNumber(value: number, locale?: string): string {
   return new Intl.NumberFormat(loc === "hi" ? "hi-IN" : "en-US").format(value);
 }
 
-export function formatDate(value: number | Date, locale?: string): string {
+/** One date style for the whole app: "22 Dec 2026" (or the Hindi equivalent), never the browser's M/D/YYYY. */
+export function formatDate(value: number | string | Date, locale?: string): string {
   const loc = locale || i18n.language || "en";
-  return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-US", {
-    dateStyle: "medium",
-  }).format(typeof value === "number" ? new Date(value) : value);
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
 export function formatCurrency(value: number, currency = "USD", locale?: string): string {

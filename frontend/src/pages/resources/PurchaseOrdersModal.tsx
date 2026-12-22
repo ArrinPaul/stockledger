@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../../utils/formatDate";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
@@ -338,7 +339,7 @@ export function PurchaseOrdersModal({
                 </span>
                 <span className="font-mono text-[var(--text-secondary)]">
                   ${h.unitCost.toFixed(2)} × {h.quantity} (
-                  {new Date(h.recordedAt).toLocaleDateString()})
+                  {formatDate(h.recordedAt)})
                 </span>
               </div>
             ))}

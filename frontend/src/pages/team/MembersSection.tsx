@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../../utils/formatDate";
 import { useState } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { Users, UserPlus, Shield } from "lucide-react";
@@ -75,8 +76,8 @@ export default function MembersSection() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="card overflow-hidden">
+    <div className="flex flex-col gap-5">
+      <div className="card overflow-hidden order-last">
         <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2">
           <Shield
             size={14}
@@ -175,7 +176,7 @@ export default function MembersSection() {
                       </span>
                       <span className="ml-2 text-[var(--text-muted)]">
                         {t("team.invite.expires", {
-                          date: new Date(inv.expiresAt).toLocaleDateString(),
+                          date: formatDate(inv.expiresAt),
                         })}
                       </span>
                     </span>
@@ -260,6 +261,9 @@ export default function MembersSection() {
                       style={{ borderBottom: "1px solid var(--border-light)" }}
                     >
                       <td className="px-5 py-4 font-medium text-[var(--text-primary)]">
+                        <span className="mr-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-subtle)] align-middle text-xs font-semibold text-[var(--text-secondary)]" aria-hidden="true">
+                          {(u.name || u.email || "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                        </span>
                         {u.name || "—"}{" "}
                         {isMe && (
                           <span className="text-xs text-[var(--text-muted)]">

@@ -14,9 +14,9 @@ export const hi: DeepStrings<Messages> = {
     },
     fields: { email: "ईमेल", password: "पासवर्ड", fullName: "पूरा नाम", newPassword: "नया पासवर्ड", confirmPassword: "नए पासवर्ड की पुष्टि करें" },
     login: {
-      eyebrow: "इन्वेंटरी और गोदाम खाता-बही",
-      headline: "क्षमता, स्टॉक और ऑर्डर एक ही बही में।",
-      description: "रीयल-टाइम क्षमता जाँच और पूर्ण ऑडिट ट्रेल के साथ सुविधाओं, लॉट और आपूर्ति पर नज़र रखें।",
+      eyebrow: "Stockwell",
+      headline: "हर शेल्फ़ पर क्या है, जानिए।",
+      description: "हर आने, जाने या हिलने वाली इकाई एक बार दर्ज होती है, और जो बे भरी है उससे कुछ नहीं निकलता।",
       title: "साइन इन करें",
       subtitle: "अपने संगठन का कार्यक्षेत्र खोलने के लिए अपने खाते की जानकारी दर्ज करें।",
       submit: "साइन इन करें",
@@ -226,6 +226,9 @@ export const hi: DeepStrings<Messages> = {
     teamEmpty: "इस संगठन के सदस्य यहाँ दिखाई देंगे।",
   },
   settings: {
+    groupWorkspace: "कार्यक्षेत्र",
+    groupInventory: "इन्वेंटरी",
+    groupAlerts: "अलर्ट और जुड़ाव",
     templates: "टेम्पलेट",
     modules: "मॉड्यूल",
     announcements: "घोषणाएँ",
@@ -516,6 +519,7 @@ export const hi: DeepStrings<Messages> = {
     selectAtLeastOne: "कम से कम एक {{item}} या {{resource}} चुनें",
   },
   itemDetail: {
+    allocationRecords: "आवंटन रिकॉर्ड",
     allocate: "आवंटित करें",
     activity: "गतिविधि",
     noActivity: "इस वस्तु के लिए अभी कुछ दर्ज नहीं है",
@@ -1276,7 +1280,8 @@ export const hi: DeepStrings<Messages> = {
     batchesInStock: "स्टॉक में {{count}} बैच",
   },
   onboarding: {
-    comingUp: "आगे क्या है, कुल लगभग दो मिनट",
+    comingUp: "इसके बाद चार और छोटे कदम, कुल लगभग दो मिनट।",
+    teamWaits: "जब तक आप पूरा नहीं करते, आपकी टीम एक छोटी प्रतीक्षा स्क्रीन देखती है, और तीन दिन बाद अपने-आप अंदर आ जाती है।",
     stepsLabel: "सेटअप के चरण",
     stepOf: "चरण {{n}} / {{total}}",
     workspaceName: "वर्कस्पेस का नाम",
@@ -1358,7 +1363,7 @@ export const hi: DeepStrings<Messages> = {
   expiry: {
     later: "अभी नहीं",
     title: "समाप्ति और पहले-निकालें",
-    subtitle: "समाप्ति तिथि वाले सक्रिय लॉट, जो पहले खत्म हो रहे हैं वे ऊपर। जिस पर \"पहले उपयोग करें\" लिखा है वही उठाएँ।",
+    subtitle: "समाप्ति तिथि वाले सक्रिय लॉट, जो पहले खत्म हो रहे हैं वे ऊपर। हर वस्तु के लिए वही लॉट उठाएँ जिस पर \"पहले उपयोग करें\" लिखा है।",
     summary: "समाप्ति के अनुसार लॉट",
     band_expired: "समाप्त",
     band_week: "7 दिन में",
@@ -1373,7 +1378,7 @@ export const hi: DeepStrings<Messages> = {
     where: "कहाँ",
     quantity: "मात्रा",
     expires: "समाप्ति",
-    action: "कार्रवाई",
+    action: "अगला कदम",
     daysLeft_one: "{{count}} दिन बचा",
     daysLeft_other: "{{count}} दिन बचे",
     expiredAgo_one: "{{count}} दिन पहले समाप्त",

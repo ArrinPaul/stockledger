@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { formatDate } from "../../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Trash2 } from "lucide-react";
@@ -100,7 +101,7 @@ export default function AnnouncementsSection() {
                 </p>
                 {a.body && <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-secondary)]">{a.body}</p>}
                 <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                  {a.audience === "ALL" ? t("announcements.everyone") : t("announcements.managersOnly")} · {new Date(a.createdAt).toLocaleDateString()}
+                  {a.audience === "ALL" ? t("announcements.everyone") : t("announcements.managersOnly")} · {formatDate(a.createdAt)}
                 </p>
               </div>
               <button type="button" className="btn btn-ghost text-[var(--status-danger-text)]" onClick={() => void del(a._id)} aria-label={t("announcements.deleteNamed", { name: a.title })}>

@@ -1,3 +1,5 @@
+import { describeAction } from "../utils/activityText";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
 import { ClipboardList, Download } from "lucide-react";
@@ -40,6 +42,14 @@ function entityName(details: unknown): string {
   const d = details as Record<string, unknown>;
   for (const k of ["name", "title", "itemName", "warehouseName", "lotNumber"]) if (typeof d[k] === "string") return d[k] as string;
   return "";
+}
+
+/** Colour by what the action did: additions green, removals red, everything else quiet. */
+function verbTone(action: string): string {
+  const a = action.toUpperCase();
+  if (/^(CREATE|CREATED|ADD|ADDED|APPROVE|APPROVED|RECEIVE|ALLOCATE)/.test(a)) return "bg-[var(--status-success-bg)] text-[var(--status-success-text)]";
+  if (/^(DELETE|DELETED|REMOVE|REMOVED|REJECT|CANCEL|DEALLOCATE)/.test(a)) return "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]";
+  return "bg-[var(--surface-subtle)] text-[var(--text-secondary)]";
 }
 
 export default function AuditLogPage() {
@@ -109,7 +119,7 @@ export default function AuditLogPage() {
               className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
  ? "bg-[var(--accent)] text-[var(--on-accent)]"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
-              {f}
+              {f === "ALL" ? t("common.all", { defaultValue: "All" }) : f}
             </button>
           ))}
         </div>
@@ -137,11 +147,11 @@ export default function AuditLogPage() {
             {paginatedData.items.map((l) => (
               <tr key={l._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 <td className="px-5 py-3 whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
-                  {new Date(l.timestamp).toLocaleDateString()} {new Date(l.timestamp).toLocaleTimeString()}
+                  {formatDate(l.timestamp)} {new Date(l.timestamp).toLocaleTimeString()}
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "}`}>
-                    {(l.action ?? "").replace(/_/g, " ")}
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? verbTone(l.action ?? "")}`}>
+                    {describeAction(l.action ?? "")}
                   </span>
                 </td>
                 <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>

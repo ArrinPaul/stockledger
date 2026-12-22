@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../utils/formatDate";
 import { useState, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
@@ -21,7 +22,7 @@ import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
-import { PageHeader, Button, ActionMenu, ActionMenuItem } from "../components/ui";
+import { PageHeader, Button, ActionMenu, ActionMenuItem, Tabs } from "../components/ui";
 import type { Allocation } from "../types";
 import { NewAllocationForm } from "./allocations/NewAllocationForm";
 import { TransferForm } from "./allocations/TransferForm";
@@ -142,7 +143,7 @@ export default function AllocationsPage() {
       a.warehouseName ?? a.warehouseId,
       a.allocatedQuantity.toString(),
       a.createdByName ?? a.createdBy,
-      new Date(a.createdAt).toLocaleDateString()
+      formatDate(a.createdAt)
     ]);
     exportToCsv(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("allocations.allocationsExportedToCsv"), "success");
@@ -155,7 +156,7 @@ export default function AllocationsPage() {
       a.warehouseName ?? a.warehouseId,
       a.allocatedQuantity,
       a.createdByName ?? a.createdBy,
-      new Date(a.createdAt).toLocaleDateString(),
+      formatDate(a.createdAt),
     ]);
     exportToExcel(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.allocations }), "success");
@@ -197,26 +198,15 @@ export default function AllocationsPage() {
         }
       />
 
-      <div className="flex gap-2 border-b border-[var(--border)] pb-2">
-        <button
-          type="button"
-          onClick={() => setTab("allocations")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
- tab === "allocations" ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
-          }`}
-        >
-          {domain.terms.allocations} ({allocations.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("transfers")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
- tab === "transfers" ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"
-          }`}
-        >
-          {t("allocations.transferOrders")} ({transfers?.length ?? 0})
-        </button>
-      </div>
+      <Tabs
+        ariaLabel={t("allocations.transferOrders")}
+        value={tab}
+        onChange={(v) => setTab(v as typeof tab)}
+        items={[
+          { id: "allocations", label: domain.terms.allocations, badge: allocations.length },
+          { id: "transfers", label: t("allocations.transferOrders"), badge: transfers?.length ?? 0 },
+        ]}
+      />
 
       {tab === "transfers" ? (
         <div className="card overflow-hidden">
@@ -242,7 +232,7 @@ export default function AllocationsPage() {
                   <tr key={tr._id} style={{ borderBottom: "1px solid var(--border-light)" }}>
                     <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">{tr.itemName}</td>
                     <td className="px-5 py-3.5 text-[var(--text-secondary)]">{tr.fromWarehouseName} → {tr.toWarehouseName}</td>
-                    <td className="px-5 py-3.5 font-mono tabular-nums text-[var(--text-primary)]">{tr.quantity.toLocaleString()}</td>
+                    <td className="px-5 py-3.5 tabular-nums text-[var(--text-primary)]">{tr.quantity.toLocaleString()}</td>
                     <td className="px-5 py-3.5">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
  tr.status === "RECEIVED"
@@ -362,7 +352,7 @@ export default function AllocationsPage() {
                   </td>
                 )}
                 <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="text-[var(--status-success-text)] hover:underline">{a.itemName ?? a.itemId ?? "Unknown item"}</button>
+                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="font-medium text-[var(--text-primary)] hover:underline">{a.itemName ?? a.itemId ?? "Unknown item"}</button>
                   {(a.batchNumber || a.expiresAt || a.binId) && (
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       {a.binId && allBins?.find((b) => b._id === a.binId) && (
@@ -383,18 +373,18 @@ export default function AllocationsPage() {
                               ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
                               : "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  "
                         }`}>
-                          {t("allocations.exp")} {new Date(a.expiresAt).toLocaleDateString()}
+                          {t("allocations.exp")} {formatDate(a.expiresAt)}
                         </span>
                       )}
                     </div>
                   )}
                 </td>
                 <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{a.warehouseName ?? a.warehouseId ?? "Unknown warehouse"}</td>
-                <td className="px-5 py-4 font-mono font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>
+                <td className="px-5 py-4 font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
                   {(a.allocatedQuantity ?? 0).toLocaleString()} <span className="text-xs font-normal text-[var(--text-muted)]">units</span>
                 </td>
                 <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{a.createdByName ?? a.createdBy}</td>
-                <td className="px-5 py-4 font-mono text-xs tabular-nums" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
+                <td className="px-5 py-4 text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>{formatDate(a.createdAt)}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-2 justify-end">
                     <button
@@ -439,7 +429,7 @@ export default function AllocationsPage() {
       </>
       )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`New ${domain.terms.allocation}`}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("allocations.newAllocation")}>
         <NewAllocationForm onClose={() => setCreateOpen(false)} initialItemId={preselect} />
       </Modal>
 

@@ -180,7 +180,7 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <section className={`${WRAP} grid items-center gap-12 pb-16 pt-10 lg:min-h-[calc(100vh-72px)] lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
+      <section className={`${WRAP} grid items-center gap-12 pb-20 pt-10 lg:pt-16 lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
         <div className="lg:pt-6">
           <p className="text-sm text-[var(--text-muted)]">Inventory software for small warehouses</p>
           <h1 className="mt-4 font-display text-5xl font-medium leading-[1.02] tracking-[-0.02em] md:text-[68px]">

@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { History } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
 import { describeAction, detailSummary } from "../../utils/activityText";
+import { formatDate } from "../../i18n";
 
 /** Everything the audit log recorded about one item, newest first. */
 export default function ItemActivity({ itemId }: { itemId: string }) {
@@ -24,7 +25,7 @@ export default function ItemActivity({ itemId }: { itemId: string }) {
                 <p style={{ color: "var(--text-primary)" }}>{describeAction(l.action)}</p>
                 {detailSummary(l.details) && <p className="text-xs" style={{ color: "var(--text-muted)" }}>{detailSummary(l.details)}</p>}
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  {l.performedByName} · {new Date(l.timestamp).toLocaleString()}
+                  {l.performedByName} · {formatDate(l.timestamp)}, {new Date(l.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </p>
               </div>
             </li>

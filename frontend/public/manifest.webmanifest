@@ -1,7 +1,7 @@
 {
-  "name": "Stockwell — Warehouse & Inventory Operations",
+  "name": "Stockwell — inventory for small warehouses",
   "short_name": "Stockwell",
-  "description": "Universal multi-tenant warehouse and inventory operations platform.",
+  "description": "Inventory and warehouse software for small operators.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F3ECD9",

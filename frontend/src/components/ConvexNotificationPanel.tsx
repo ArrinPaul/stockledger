@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../utils/formatDate";
 import { useState, useCallback } from "react";
 import { Bell, Megaphone, X, Check, AlertTriangle, Info, CheckCircle, XCircle, Trash2, RefreshCw } from "lucide-react";
 import { useQuery, useMutation } from "convex/react";
@@ -42,7 +43,7 @@ function formatRelativeTime(timestamp: number): string {
   if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
   if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
   if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
-  return new Date(timestamp).toLocaleDateString();
+  return formatDate(timestamp);
 }
 
 export default function ConvexNotificationPanel() {

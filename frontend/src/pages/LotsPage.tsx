@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Link } from "react-router-dom";
@@ -404,7 +405,7 @@ export default function LotsPage() {
                       {wh ? `${wh.name}${bin ? ` (${bin.code})` : ""}` : "—"}
                     </td>
                     <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
-                      {lot.expiresAt ? new Date(lot.expiresAt).toLocaleDateString() : "—"}
+                      {lot.expiresAt ? formatDate(lot.expiresAt) : "—"}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>

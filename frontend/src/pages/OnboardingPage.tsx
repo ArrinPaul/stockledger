@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDate } from "../utils/formatDate";
 import SecondAdminCard from "./team/SecondAdminCard";
 import { onboardingOpensAt } from "../utils/onboardingGate";
 import { useTranslation } from "react-i18next";
@@ -99,17 +100,11 @@ export default function OnboardingPage() {
               <div className="card p-5">
                 <Input label={t("onboarding.workspaceName")} value={shownName} maxLength={100} onChange={(e) => setName(e.target.value)} />
               </div>
-              <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-5">
-                <p className="text-xs font-medium text-[var(--text-muted)]">{t("onboarding.comingUp")}</p>
-                <ol className="mt-3 space-y-3">
-                  {STEPS.slice(1).map((s, i) => (
-                    <li key={s} className="grid grid-cols-[24px_1fr] gap-2 text-sm">
-                      <span className="font-mono text-xs tabular-nums text-[var(--text-muted)] pt-0.5">{i + 2}</span>
-                      <span><span className="font-medium text-[var(--text-primary)]">{t(`onboarding.steps.${s}.name`)}</span><span className="block text-xs text-[var(--text-secondary)]">{t(`onboarding.steps.${s}.intro`)}</span></span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
+                {(["comingUp", "finishNote", "teamWaits"] as const).map((k) => (
+                  <li key={k} className="flex gap-2.5"><Check size={15} className="mt-0.5 shrink-0 text-[var(--status-success-text)]" aria-hidden="true" />{t(`onboarding.${k}`)}</li>
+                ))}
+              </ul>
             </div>
           )}
           {step === "template" && <TemplatesSection embedded />}
@@ -127,7 +122,7 @@ export default function OnboardingPage() {
             <p role="status" className="text-xs rounded-md border border-[var(--border)] p-3 text-[var(--status-warning-text)]">{t("onboarding.unsavedBranding")}</p>
           )}
           <div className={`flex items-center justify-between gap-3 pt-2 ${step === "workspace" || step === "finish" ? "max-w-xl" : ""}`}>
-            <Button type="button" variant="secondary" disabled={index === 0 || busy} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
+            <Button type="button" variant="secondary" className={index === 0 ? "invisible" : ""} disabled={index === 0 || busy} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
               {t("onboarding.back")}
             </Button>
             <div className="flex items-center gap-2">
@@ -158,7 +153,7 @@ export function OnboardingWaiting() {
       <div className="card p-8 max-w-md text-center space-y-3">
         <h1 className="font-display text-2xl text-[var(--text-primary)]">{t("onboarding.waitingTitle")}</h1>
         <p className="text-sm text-[var(--text-secondary)]">{t("onboarding.waitingBody")}</p>
-        {opens !== null && <p className="text-xs text-[var(--text-muted)]">{t("onboarding.waitingOpens", { date: new Date(opens).toLocaleDateString() })}</p>}
+        {opens !== null && <p className="text-xs text-[var(--text-muted)]">{t("onboarding.waitingOpens", { date: formatDate(opens) })}</p>}
         <Button type="button" variant="secondary" onClick={() => void signOut()}>{t("common.signOut")}</Button>
       </div>
     </div>

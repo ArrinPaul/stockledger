@@ -45,7 +45,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
     : s.type === "DEPLETION_WARNING" ? "Restock resource"
     : "View allocations";
   return (
-    <div className="rounded-md border-l-[3px] border border-[var(--border)] p-4 relative" style={{ borderLeftColor: s.severity === "critical" ? "var(--status-danger-text)" : s.severity === "warning" ? "var(--status-warning-text)" : "var(--status-info-text)", background: "var(--surface)" }}>
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 relative">
       <button type="button" onClick={() => onDismiss(s.id)} aria-label={`Dismiss insight: ${s.title}`} className="absolute top-3 right-3 hover:opacity-80" style={{ color: "var(--text-muted)" }}>
         <X size={15} aria-hidden="true" />
       </button>

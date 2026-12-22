@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../utils/formatDate";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, ChevronDown, Eye, Download, Upload, Check, CheckSquare, BookOpen, Package, Warehouse, QrCode, Printer } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Download, Upload, Check, CheckSquare, BookOpen, Package, Warehouse, QrCode, Printer } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -231,7 +232,7 @@ export default function ItemsPage() {
       c.quantity.toString(),
       allocations.filter(a => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
       c.status,
-      new Date(c.createdAt).toLocaleDateString(),
+      formatDate(c.createdAt),
       itemResources.filter(cr => cr.itemId === c._id).length.toString(),
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
@@ -247,7 +248,7 @@ export default function ItemsPage() {
       c.quantity,
       allocations.filter((a) => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
       c.status,
-      new Date(c.createdAt).toLocaleDateString(),
+      formatDate(c.createdAt),
       itemResources.filter((cr) => cr.itemId === c._id).length,
       ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
     ]);
@@ -495,7 +496,7 @@ export default function ItemsPage() {
                           : "text-[var(--text-muted)]"
                       }`}
                     >
-                      {t("listCommon.linked", { count: linkedCount })}
+                      {linkedCount > 0 ? t("listCommon.linked", { count: linkedCount }) : <span aria-label={t("listCommon.linked", { count: 0 })}>—</span>}
                     </button>
                   </td>
                   {listCustomFields.map((f) => (
@@ -503,10 +504,9 @@ export default function ItemsPage() {
                       {formatCustomFieldValue(c.customFields?.[f.key])}
                     </td>
                   ))}
-                  <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{new Date(c.createdAt).toLocaleDateString()}</td>
+                  <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{formatDate(c.createdAt)}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      <button onClick={() => navigate(`/items/${c._id}`)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" title={t("items.viewDetails")} aria-label={`View ${c.name}`}><Eye size={15} aria-hidden="true" /></button>
                       {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
                       {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
