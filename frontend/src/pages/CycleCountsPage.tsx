@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
+import { Link } from "react-router-dom";
 import { ClipboardCheck, Plus, CheckCircle2, XCircle, Clock, FileCheck2 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -266,9 +267,12 @@ export default function CycleCountsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     {cc.status === "OPEN" && (
-                      <Button type="button" onClick={() => openSubmitModal(cc._id)}>
-                        {t("cycleCounts.enterCounts")}
-                      </Button>
+                      <>
+                        <Link to={`/cycle-counts/${cc._id}/count`} className="btn btn-primary">{t("cycleCounts.countOnPhone")}</Link>
+                        <Button type="button" variant="secondary" onClick={() => openSubmitModal(cc._id)}>
+                          {t("cycleCounts.enterCounts")}
+                        </Button>
+                      </>
                     )}
                     {canManage && cc.status === "SUBMITTED" && (
                       <Button

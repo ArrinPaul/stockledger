@@ -47,6 +47,16 @@ export const byFunction: Record<string, unknown> = {
   "warehouses:listWarehouses": warehouses,
   "items:listItems": items,
   "resources:listResources": resources,
+  "cycleCounts:listCycleCounts": [
+    {
+      _id: "cc1", organizationId: ORG, warehouseId: "w1", warehouseName: "Bay A", status: "OPEN", createdBy: "u1", createdAt: now - day, updatedAt: now - day,
+      lines: [
+        { _id: "cl1", entityType: "item", entityId: "i0", expectedQuantity: 420 },
+        { _id: "cl2", entityType: "item", entityId: "i1", expectedQuantity: 12 },
+        { _id: "cl3", entityType: "resource", entityId: "r1", expectedQuantity: 320 },
+      ],
+    },
+  ],
   "lots:listByExpiry": {
     rows: [
       { lotId: "l1", lotNumber: "OF-77-A", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Bay A", quantity: 12, expiresAt: now - 3 * day, daysLeft: -3, band: "expired", useFirst: false },

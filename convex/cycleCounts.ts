@@ -108,6 +108,38 @@ export const createCycleCount = orgMutation({
   },
 });
 
+/**
+ * Saves one counted line while the count is still open, so a counter on a phone does not lose work if the screen
+ * locks or the connection drops. Submitting still needs every line counted.
+ */
+export const saveCountLine = orgMutation({
+  args: {
+    id: v.id("cycleCounts"),
+    lineId: v.id("cycleCountLines"),
+    countedQuantity: v.number(),
+    reason: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireModule(ctx, ctx.orgId, "cycleCounts");
+    const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
+    if (doc.status !== "OPEN") throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
+    if (!Number.isFinite(args.countedQuantity) || args.countedQuantity < 0) {
+      throw new ConvexError("Counted quantity cannot be negative");
+    }
+    const line = await ctx.db.get(args.lineId);
+    if (!line || line.cycleCountId !== doc._id || line.organizationId !== ctx.orgId) {
+      throw new ConvexError("Cycle count line not found");
+    }
+    await ctx.db.patch(line._id, {
+      countedQuantity: args.countedQuantity,
+      variance: args.countedQuantity - line.expectedQuantity,
+      reason: args.reason?.trim() || undefined,
+    });
+    await ctx.db.patch(doc._id, { updatedAt: Date.now() });
+    return line._id;
+  },
+});
+
 export const submitCycleCount = orgMutation({
   args: {
     id: v.id("cycleCounts"),
