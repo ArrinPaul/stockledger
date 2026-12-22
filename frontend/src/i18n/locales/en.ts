@@ -10,7 +10,7 @@ export const en = {
     },
     fields: { email: "Email", password: "Password", fullName: "Full name", newPassword: "New password", confirmPassword: "Confirm new password" },
     login: {
-      eyebrow: "Stockwell",
+      eyebrow: "Inventory for small warehouses",
       headline: "Know what is on every shelf.",
       description: "Every unit in, out or moved is written down once, and nothing leaves a bay that cannot hold it.",
       title: "Sign in",

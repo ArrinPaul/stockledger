@@ -14,7 +14,7 @@ export const hi: DeepStrings<Messages> = {
     },
     fields: { email: "ईमेल", password: "पासवर्ड", fullName: "पूरा नाम", newPassword: "नया पासवर्ड", confirmPassword: "नए पासवर्ड की पुष्टि करें" },
     login: {
-      eyebrow: "Stockwell",
+      eyebrow: "छोटे गोदामों के लिए इन्वेंटरी",
       headline: "हर शेल्फ़ पर क्या है, जानिए।",
       description: "हर आने, जाने या हिलने वाली इकाई एक बार दर्ज होती है, और जो बे भरी है उससे कुछ नहीं निकलता।",
       title: "साइन इन करें",
