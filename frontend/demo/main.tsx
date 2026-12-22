@@ -3,6 +3,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ThemeProvider } from "../src/contexts/ThemeContext.tsx";
 import { AuthContext } from "../src/auth/authContext";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/newsreader/opsz.css";
 import "../src/index.css";
 import "../src/i18n";
 import App from "../src/App.tsx";
