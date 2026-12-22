@@ -441,7 +441,7 @@ export default function ReportsPage() {
                                             <div className="flex items-center gap-2">
                                                 <div className="w-16 bg-[var(--surface-subtle)] rounded-full h-2">
                                                     <div
-                                                        className="h-2 rounded-full transition-all"
+                                                        className="h-2 rounded-full"
                                                         style={{ width: `${Math.min(w.utilizationPercent, 100)}%`, backgroundColor: UTIL_COLOR(w.utilizationPercent) }}
                                                     />
                                                 </div>

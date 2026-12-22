@@ -1,8 +1,10 @@
-# StockLedger audit report
+# Stockwell audit report
+
+*Written before the project was renamed from StockLedger; the findings are unchanged.*
 
 Date: 2026-12-20. Branch: `audit/full-repo-report`. This report changes no code.
 
-**What this repo does:** StockLedger is a multi-tenant inventory and warehouse app. Each customer is an
+**What this repo does:** Stockwell is a multi-tenant inventory and warehouse app. Each customer is an
 "organization". Staff sign in, manage warehouses, items, supplies, lots, orders and stock counts.
 The backend is Convex (`convex/`), the app is React (`frontend/`), plus a static marketing site.
 **Load I assumed:** small and mid-size companies, 5 to 50 users each, thousands of items and movement rows

@@ -4,7 +4,7 @@ import { SkeletonBlock } from "../components/Skeleton";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
-  BrainCircuit, AlertTriangle, Info, Plus, ArrowUpRight,
+  Lightbulb, AlertTriangle, Info, Plus, ArrowUpRight,
   SlidersHorizontal, GripVertical, Trash2, RotateCcw, Save, Columns2, Undo2, Redo2, Pencil,
   LayoutTemplate, Blocks, Palette, Users, FileUp,
 } from "lucide-react";
@@ -823,7 +823,7 @@ export default function DashboardPage() {
                   <SkeletonBlock height={160} label={t("dashboard.loadingInsights")} />
                 ) : topSuggestions.length === 0 ? (
                   <EmptyState
-                    icon={<BrainCircuit size={20} />}
+                    icon={<Lightbulb size={20} />}
                     title={t("dashboard.noInsightsAvailable")}
                     description={t("pageText.dashboardInsightsEmpty")}
                   />

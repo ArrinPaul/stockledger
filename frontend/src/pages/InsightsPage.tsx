@@ -3,7 +3,7 @@ import { SkeletonCard } from "../components/Skeleton";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BrainCircuit, AlertTriangle, Info, TrendingUp, Lightbulb, X, Warehouse, FlaskConical, BookOpen, BarChart3, Calendar, ArrowRight } from "lucide-react";
+import { AlertTriangle, Info, TrendingUp, Lightbulb, X, Warehouse, FlaskConical, BookOpen, BarChart3, Calendar, ArrowRight } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
@@ -115,7 +115,7 @@ export default function InsightsPage() {
   const infoCount = active.filter((s) => s.severity === "info").length;
 
   const tabs = [
-    { key: "insights" as const, get label() { return i18n.t("nav.aiInsights"); }, icon: BrainCircuit },
+    { key: "insights" as const, get label() { return i18n.t("nav.aiInsights"); }, icon: Lightbulb },
     { key: "warehouse" as const, get label() { return i18n.t("aiInsights.warehouseOptimization"); }, icon: Warehouse },
     { key: "resource" as const, get label() { return i18n.t("aiInsights.resourceForecast"); }, icon: FlaskConical },
     { key: "demand" as const, get label() { return i18n.t("aiInsights.demandForecast"); }, icon: BookOpen },
@@ -199,7 +199,7 @@ export default function InsightsPage() {
             <LoadingSkeleton label={t("aiInsights.loadingInsights")} />
           ) : filtered.length === 0 ? (
             <div role="status" className="card py-16 text-center">
-              <BrainCircuit size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
+              <Lightbulb size={40} className="mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
               <p className="font-medium" style={{ color: "var(--text-muted)" }}>{t("aiInsights.noInsightsToShow")}</p>
               <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>{t("aiInsights.noActiveRecommendationsForThese")}</p>
             </div>

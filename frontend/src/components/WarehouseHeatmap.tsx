@@ -157,7 +157,7 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
               {/* Mini bar */}
               <div className="w-full rounded-full h-2 mb-1" style={{ background: "var(--border)" }}>
                 <div
-                  className="h-2 rounded-full transition-all duration-500"
+                  className="h-2 rounded-full"
                   style={{
                     width: `${wh.utilization}%`,
                     backgroundColor: wh.color,
