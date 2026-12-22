@@ -28,6 +28,13 @@ export async function createPersonalOrganization(ctx: MutationCtx, displayName: 
   });
 }
 
+/** Ends every unused emailed link (verify, reset, change email), so one asked for earlier cannot undo what just changed. */
+async function voidUserTokens(ctx: MutationCtx, userId: Id<"users">) {
+  const now = Date.now();
+  const tokens = await ctx.db.query("authTokens").withIndex("by_user_type", (q) => q.eq("userId", userId)).collect();
+  for (const t of tokens) if (!t.usedAt) await ctx.db.patch(t._id, { usedAt: now });
+}
+
 export async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
   const now = Date.now();
   const sessions = await ctx.db
@@ -191,6 +198,7 @@ export const setPassword = internalMutation({
       updatedAt: now,
     });
     await revokeUserSessions(ctx, args.userId);
+    await voidUserTokens(ctx, args.userId);
   },
 });
 
@@ -333,6 +341,7 @@ export const applyEmailChange = internalMutation({
     if (taken && taken._id !== token.userId) return false;
     await ctx.db.patch(token.userId, { email: newEmail, emailVerifiedAt: now, updatedAt: now });
     await revokeUserSessions(ctx, token.userId);
+    await voidUserTokens(ctx, token.userId);
     return true;
   },
 });

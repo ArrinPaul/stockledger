@@ -476,4 +476,32 @@ describe("change email", () => {
     await t.withIdentity({ subject: nina._id }).action(api.authApi.requestEmailChange, { newEmail: "omar@farm.test", password: PASSWORD });
     expect(links.length).toBe(before); // same success response, but no email was issued
   });
+
+  it("a new password ends an email change someone else had asked for", async () => {
+    const t = newTest();
+    await signUpAndVerify(t);
+    const user = (await t.run(async (ctx) => ctx.db.query("users").collect()))[0];
+    // Someone who knows the old password asks to move the account to their own address...
+    await t.withIdentity({ subject: user._id }).action(api.authApi.requestEmailChange, { newEmail: "thief@x.test", password: PASSWORD });
+    const thiefLink = links[links.length - 1];
+    // ...the owner resets the password, and the thief opens the link afterwards.
+    await t.action(api.authApi.requestPasswordReset, { email: "nina@farm.test" });
+    await t.action(api.authApi.resetPassword, { token: tokenFromLink(links[links.length - 1]), newPassword: "Harvest-9-barn" });
+    await expectConvexError(t.action(api.authApi.confirmEmailChange, { token: tokenFromLink(thiefLink) }), /invalid or has expired/);
+    expect((await t.run(async (ctx) => ctx.db.get(user._id)))?.email).toBe("nina@farm.test");
+  });
+
+  it("moving to a new address ends a reset link already sent to the old one", async () => {
+    const t = newTest();
+    await signUpAndVerify(t);
+    const user = (await t.run(async (ctx) => ctx.db.query("users").collect()))[0];
+    await t.action(api.authApi.requestPasswordReset, { email: "nina@farm.test" });
+    const oldReset = links[links.length - 1];
+    await t.withIdentity({ subject: user._id }).action(api.authApi.requestEmailChange, { newEmail: "new@farm.test", password: PASSWORD });
+    await t.action(api.authApi.confirmEmailChange, { token: tokenFromLink(links[links.length - 1]) });
+    await expectConvexError(
+      t.action(api.authApi.resetPassword, { token: tokenFromLink(oldReset), newPassword: "Harvest-9-barn" }),
+      /invalid or has expired/
+    );
+  });
 });

@@ -28,7 +28,7 @@ Any red stage stops everything after it. A failed Convex deploy leaves the previ
 
 ## One-time setup (yours, in GitHub and Vercel)
 
-1. **Settings, Environments, New environment** named `production`. Tick **Required reviewers** and add yourself.
+1. **Settings, Environments**: open `Production` (it already exists, made by Vercel; the name is not case sensitive). Tick **Required reviewers** and add yourself **before** adding any secret. Without a reviewer a release does not stop to ask you.
 2. In that environment add these **secrets**:
    - `CONVEX_DEPLOY_KEY` (Convex dashboard, the production deployment, Settings, Deploy keys).
    - `VERCEL_TOKEN` (Vercel, Account Settings, Tokens), `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (both are in `.vercel/project.json` after running `npx vercel link` once in the repo, or in the project settings).
@@ -37,6 +37,24 @@ Any red stage stops everything after it. A failed Convex deploy leaves the previ
 5. On the **production Convex deployment** set `JWT_PRIVATE_KEY`, `SITE_URL`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (see the README, Configuration). Use a different `JWT_PRIVATE_KEY` from development. Leave `AUTH_REQUIRE_EMAIL_VERIFICATION` and `AUTH_LOG_LINKS` unset.
 
 The pipeline checks for each secret and fails with a plain message naming the missing one, before anything is deployed.
+
+## Before the first public release
+
+- Fill in `entity` and the other `[bracketed]` details in `frontend/src/legal/documents.json`, have a lawyer review the text, then set `reviewed` to `true`. The app and the marketing site both read this file.
+- Replace the placeholder address in `frontend/public/.well-known/security.txt` and `marketing-site/.well-known/security.txt`.
+- Check what backups your Convex plan keeps, and restore one into a test deployment.
+- Try these by hand on production: sign-up, the emailed link, an invite, uploading a logo, scanning a barcode on a phone, export, and deleting a test workspace.
+
+## Marketing site
+
+It is a separate static site and is not part of the pipeline. Rebuild it against production first, or its contact form keeps posting to the development backend:
+
+```
+cd marketing-site
+CONTACT_ENDPOINT=https://<production-deployment>.convex.site/contact python build.py
+```
+
+Commit the result, then create a second Vercel project with the root directory `marketing-site`. Its `vercel.json` sets clean URLs and security headers. Set `CONTACT_ALLOWED_ORIGIN` on the production Convex deployment to the site's address.
 
 ## If a release goes wrong
 

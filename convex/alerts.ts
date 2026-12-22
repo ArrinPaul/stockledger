@@ -22,7 +22,7 @@ export const listAlerts = orgQuery({
       .query("alerts")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .order("desc")
-      .collect();
+      .take(500);
     if (args.unreadOnly) alerts = alerts.filter((a) => !a.read && !a.dismissed);
     if (args.limit) alerts = alerts.slice(0, args.limit);
     return alerts;

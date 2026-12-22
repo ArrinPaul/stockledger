@@ -229,7 +229,9 @@ jobs:
   deploy-backend:
     name: Deploy backend (Convex)
     needs: gate
-    if: ${{ github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.deploy }}
+    # The status functions matter: without them GitHub skips this job whenever any earlier job was skipped,
+    # and dependency-review is always skipped on a manual run.
+    if: ${{ !failure() && !cancelled() && needs.gate.result == 'success' && github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch' && inputs.deploy }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # The reviewer approval happens here, before any step below runs.
@@ -274,6 +276,7 @@ jobs:
     name: Deploy frontend (Vercel)
     # After the backend, so the new screens never go live ahead of the functions they call.
     needs: deploy-backend
+    if: ${{ !failure() && !cancelled() && needs.deploy-backend.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production

@@ -32,6 +32,19 @@ describe("team invitations", () => {
     expect(preview.email).toBe("ines@x.test");
   });
 
+  it("an invite stops working when the admin who sent it is removed", async () => {
+    const w = await seedWorld();
+    const second = await createPersonalUser(w.t, "second@x.test", "Second");
+    await w.a.as.ADMIN.action(api.invites.sendInvite, { organizationId: w.a.orgId, email: "second@x.test", role: "ADMIN" });
+    const token = tokenOf(links[0]);
+    await w.t.run(async (ctx) => {
+      await ctx.db.patch(w.a.userIds.MANAGER, { role: "ADMIN" });
+    });
+    await w.a.as.MANAGER.mutation(api.users.deleteUser, { userId: w.a.userIds.ADMIN });
+    await expectConvexError(w.t.action(api.invites.previewInvite, { token }), /invalid or has expired/);
+    await expectConvexError(second.as.action(api.invites.acceptInvite, { token }), /invalid or has expired/);
+  });
+
   it("lets an admin invite, the invitee preview and accept, and the link works once", async () => {
     const w = await seedWorld();
     const invitee = await createPersonalUser(w.t, "ines@x.test", "Ines");

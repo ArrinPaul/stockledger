@@ -50,19 +50,3 @@ export function formatCurrency(
     return `${currency} ${amount.toFixed(2)}`;
   }
 }
-
-export function formatDateTime(
-  timestamp: number,
-  opts?: { locale?: string; timezone?: string }
-): string {
-  const locale = opts?.locale === "hi" ? "hi-IN" : "en-US";
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: opts?.timezone || undefined,
-    }).format(new Date(timestamp));
-  } catch {
-    return new Date(timestamp).toLocaleString();
-  }
-}

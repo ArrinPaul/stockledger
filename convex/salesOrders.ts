@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
+import { openAndRecent } from "./lib/openAndRecent";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
@@ -87,11 +88,7 @@ async function shippableAllocations(
 export const listSalesOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const orders = await ctx.db
-      .query("salesOrders")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
+    const orders = await openAndRecent(ctx, "salesOrders", args.organizationId, ["DRAFT", "RESERVED", "PICKED"]);
 
     return await Promise.all(
       orders.map(async (order) => {
@@ -168,6 +165,7 @@ export const createSalesOrder = orgMutation({
       if (!wh || wh.organizationId !== args.organizationId) {
         throw new ConvexError("Warehouse not found");
       }
+      ctx.requireWarehouse(line.warehouseId, "write");
       if (line.binId) {
         const bin = await ctx.db.get(line.binId);
         if (!bin || bin.organizationId !== args.organizationId || bin.warehouseId !== line.warehouseId) {
@@ -234,6 +232,7 @@ export const reserveSalesOrder = orgMutation({
       .query("salesOrderLines")
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
       .collect();
+    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
 
     const now = Date.now();
     // Lines of this same order that were already counted, so two lines cannot both claim the same stock.
@@ -331,6 +330,7 @@ export const pickSalesOrder = orgMutation({
       .query("salesOrderLines")
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
       .collect();
+    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
     for (const line of lines) {
       await ctx.db.patch(line._id, { pickedQuantity: line.quantity });
     }
@@ -359,6 +359,7 @@ export const shipSalesOrder = orgMutation({
       .query("salesOrderLines")
       .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
       .collect();
+    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
 
     const now = Date.now();
     const touchedWarehouses = new Set<Id<"warehouses">>();

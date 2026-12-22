@@ -117,11 +117,11 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
           <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
             {t("auth.shell.storage")}{" "}
             <span className="whitespace-nowrap">
-              <Link to="/privacy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.privacy")}</Link>
+              <Link to="/privacy-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.privacy")}</Link>
               {" · "}
-              <Link to="/terms" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.terms")}</Link>
+              <Link to="/terms-of-service" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.terms")}</Link>
               {" · "}
-              <Link to="/cookies" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.cookies")}</Link>
+              <Link to="/cookie-policy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.cookies")}</Link>
             </span>
           </p>
         </div>

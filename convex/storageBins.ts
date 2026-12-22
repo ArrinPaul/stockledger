@@ -13,6 +13,7 @@ export const createBin = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const wh = await ctx.getOrgDoc("warehouses", args.warehouseId, "Warehouse");
+    ctx.requireWarehouse(args.warehouseId, "write");
     const code = args.code.trim();
     if (!code || code.length > 50) {
       throw new ConvexError("Bin code must be 1–50 characters");
@@ -53,6 +54,7 @@ export const listBinsByWarehouse = orgQuery({
   args: { warehouseId: v.id("warehouses") },
   handler: async (ctx, args) => {
     await ctx.getOrgDoc("warehouses", args.warehouseId, "Warehouse");
+    ctx.requireWarehouse(args.warehouseId, "read");
     return await ctx.db
       .query("storageBins")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.warehouseId))
@@ -63,10 +65,11 @@ export const listBinsByWarehouse = orgQuery({
 export const listBins = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    return await ctx.db
+    const bins = await ctx.db
       .query("storageBins")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
+    return bins.filter((b) => ctx.canAccessWarehouse(b.warehouseId, "read"));
   },
 });
 
@@ -75,6 +78,7 @@ export const deleteBin = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("storageBins", args.id, "Storage bin");
+    ctx.requireWarehouse(doc.warehouseId, "write");
     const holding = await ctx.db.query("allocations").withIndex("by_bin", (q) => q.eq("binId", args.id)).first();
     if (holding) throw new ConvexError(`Cannot delete bin ${doc.code}: it still holds stock. Move or deallocate it first.`);
     await ctx.db.delete(args.id);

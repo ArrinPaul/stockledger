@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 const PAGES = [
   "/", "/warehouses", "/items", "/resources", "/allocations", "/lots", "/sales-orders",
   "/cycle-counts", "/work-orders", "/ai-insights", "/audit-log", "/reports", "/team",
-  "/settings", "/custom-fields", "/cookies", "/dpa", "/subprocessors",
+  "/settings", "/custom-fields", "/privacy-policy", "/cookie-policy", "/data-processing-agreement", "/subprocessors",
 ];
 
 async function open(page: Page, route: string, theme: "light" | "dark" = "light") {

@@ -258,16 +258,11 @@ form{border:1px solid var(--rule);border-radius:14px;box-shadow:none}
 footer .legal{display:flex;flex-wrap:wrap;gap:6px 18px;width:100%}
 footer .fine{width:100%}
 .fine{font-size:14px;color:var(--muted)}
-.legal-doc{display:grid;gap:40px;padding-top:48px;padding-bottom:96px}
-.legal-doc>*{min-width:0}
+.legal-doc{padding-top:48px;padding-bottom:96px}
+.legal-doc article{max-width:720px;margin:0 auto}
 .legal-doc p{margin:12px 0 0}
 .legal-doc .draft{margin-top:24px}
 .legal-doc ul{margin:12px 0 0}
-@media(min-width:860px){.legal-doc{grid-template-columns:200px minmax(0,720px)}.legal-nav{position:sticky;top:24px;align-self:start}}
-.legal-nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
-@media(min-width:860px){.legal-nav{flex-direction:column}}
-.legal-nav a{color:var(--muted);text-decoration:none;padding:4px 0}
-.legal-nav a[aria-current]{color:var(--ink);font-weight:600}
 .legal-doc h1{font-size:clamp(36px,5vw,52px)}
 .legal-doc h2{font-size:26px;margin-top:40px}
 .legal-doc p,.legal-doc li{color:var(--soft);line-height:1.65}

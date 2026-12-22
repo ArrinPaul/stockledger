@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import BrandMark from "../components/BrandMark";
+import LegalLinks from "../components/LegalLinks";
 import { useTheme } from "../contexts/ThemeContext";
 import { BRAND } from "../config/brand";
 import { WORKSPACE_TEMPLATES, type TemplateAlertRule } from "../../../convex/lib/templates";
@@ -399,15 +400,7 @@ export default function LandingPage() {
 
       <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-[var(--text-muted)]`}>
         <span>{BRAND.name} · inventory and warehouse software for small operators</span>
-        <span className="flex flex-wrap gap-x-5 gap-y-2">
-          <Link to="/privacy" className="hover:underline">Privacy</Link>
-          <Link to="/terms" className="hover:underline">Terms</Link>
-          <Link to="/cookies" className="hover:underline">Cookies and storage</Link>
-          <Link to="/security" className="hover:underline">Security</Link>
-          <Link to="/dpa" className="hover:underline">Data processing</Link>
-          <Link to="/subprocessors" className="hover:underline">Subprocessors</Link>
-          <Link to="/accessibility" className="hover:underline">Accessibility</Link>
-        </span>
+        <LegalLinks />
         <p className="w-full">No tracking cookies. The app keeps only what it needs in your browser.</p>
       </footer>
     </div>

@@ -2,10 +2,13 @@ import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
+import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
+
+const OPEN_PO = ["DRAFT", "ORDERED", "PARTIALLY_RECEIVED"] as const;
 
 const getResource = async (ctx: QueryCtx, id?: Id<"resources">): Promise<Doc<"resources"> | null> =>
   id ? await ctx.db.get(id) : null;
@@ -186,11 +189,7 @@ export const cancelPurchaseOrder = orgMutation({
 export const listPurchaseOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const pos = await ctx.db
-      .query("purchaseOrders")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
+    const pos = await openAndRecent(ctx, "purchaseOrders", args.organizationId, [...OPEN_PO]);
 
     return await Promise.all(
       pos.map(async (po) => {
@@ -260,17 +259,19 @@ export const getSupplierPriceHistory = orgQuery({
 async function reorderSuggestions(ctx: QueryCtx, organizationId: Id<"organizations">) {
   const [resources, pos] = await Promise.all([
     ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
-    ctx.db.query("purchaseOrders").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+    Promise.all(
+      OPEN_PO.map((status) =>
+        ctx.db.query("purchaseOrders").withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", status)).collect()
+      )
+    ).then((r) => r.flat()),
   ]);
 
   const pendingByResource = new Map<string, number>();
   const openOrderFor = new Set<string>();
   for (const po of pos) {
-    if (po.status === "DRAFT" || po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED") {
-      const remaining = Math.max(0, po.quantity - (po.receivedQuantity ?? 0));
-      pendingByResource.set(po.resourceId, (pendingByResource.get(po.resourceId) ?? 0) + remaining);
-      openOrderFor.add(po.resourceId);
-    }
+    const remaining = Math.max(0, po.quantity - (po.receivedQuantity ?? 0));
+    pendingByResource.set(po.resourceId, (pendingByResource.get(po.resourceId) ?? 0) + remaining);
+    openOrderFor.add(po.resourceId);
   }
 
   const suggestions = [];

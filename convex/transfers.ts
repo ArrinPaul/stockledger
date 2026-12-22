@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, logAudit } from "./lib/activity";
@@ -309,11 +310,7 @@ export const cancelTransfer = orgMutation({
 export const listTransfers = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const transfers = await ctx.db
-      .query("transfers")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-      .order("desc")
-      .collect();
+    const transfers = await openAndRecent(ctx, "transfers", args.organizationId, ["IN_TRANSIT"]);
 
     // A restricted user sees only transfers that touch a warehouse they may read.
     const visible = transfers.filter(

@@ -11,9 +11,9 @@ export const getWarehouseReport = orgQuery({
   },
   handler: async (ctx, args) => {
     const t: CapState = { truncated: false };
-    const warehouses = await capped(ctx.db
+    const warehouses = (await capped(ctx.db
       .query("warehouses")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t)).filter((w) => ctx.canAccessWarehouse(w._id, "read"));
     
     const report = await Promise.all(
       warehouses.map(async (warehouse) => {
@@ -93,7 +93,9 @@ export const getAllocationReport = orgQuery({
   },
   handler: async (ctx, args) => {
     const t: CapState = { truncated: false };
-    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
+    let allocations = (await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t)).filter((a) =>
+      ctx.canAccessWarehouse(a.warehouseId, "read")
+    );
     
     // Filter by date range
     allocations = allocations.filter((a) => {

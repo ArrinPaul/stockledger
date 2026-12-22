@@ -1,5 +1,5 @@
 {
-  "_comment": "One source for the legal pages of the app (/privacy etc.) and the marketing site (privacy.html etc.). Fill in entity, have a lawyer review the text, then set reviewed to true to remove the draft notice. {{name}} is replaced with entity.name.",
+  "_comment": "One source for the legal pages of the app and the marketing site. Each document is its own page at /<slug>; short is its name in footers. Fill in entity, have a lawyer review the text, then set reviewed to true to remove the draft notice. {{name}} is replaced with entity.name.",
   "reviewed": false,
   "updated": "22 December 2026",
   "entity": {
@@ -13,7 +13,8 @@
   },
   "documents": [
     {
-      "slug": "privacy",
+      "slug": "privacy-policy",
+      "short": "Privacy",
       "title": "Privacy Policy",
       "summary": "What we collect, why, who processes it, how long we keep it, and your rights.",
       "sections": [
@@ -96,7 +97,8 @@
       ]
     },
     {
-      "slug": "cookies",
+      "slug": "cookie-policy",
+      "short": "Cookies",
       "title": "Cookies and Local Storage",
       "summary": "We set no tracking cookies. This is the short list of what the app keeps in your browser and why.",
       "sections": [
@@ -137,6 +139,7 @@
     },
     {
       "slug": "security",
+      "short": "Security",
       "title": "Data Privacy and Security",
       "summary": "How we keep workspace data separate, protected and recoverable.",
       "sections": [
@@ -192,7 +195,8 @@
       ]
     },
     {
-      "slug": "terms",
+      "slug": "terms-of-service",
+      "short": "Terms",
       "title": "Terms of Service",
       "summary": "The agreement between you and us when you use Stockwell.",
       "sections": [
@@ -260,7 +264,8 @@
       ]
     },
     {
-      "slug": "dpa",
+      "slug": "data-processing-agreement",
+      "short": "Data processing",
       "title": "Data Processing Agreement",
       "summary": "The terms that apply when we process personal data on behalf of a business customer.",
       "sections": [
@@ -386,6 +391,7 @@
     },
     {
       "slug": "subprocessors",
+      "short": "Subprocessors",
       "title": "Subprocessors",
       "summary": "The service providers that process data for us, what they do and where.",
       "sections": [
@@ -408,6 +414,7 @@
     },
     {
       "slug": "accessibility",
+      "short": "Accessibility",
       "title": "Accessibility Statement",
       "summary": "What we do to make Stockwell usable for everyone, and how to tell us when it is not.",
       "sections": [
