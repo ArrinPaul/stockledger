@@ -18,6 +18,9 @@ export function useFocusTrap(open: boolean, containerRef: RefObject<HTMLElement 
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || !container) return;
+      // With one dialog over another, only the top one may hold focus.
+      const top = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).pop();
+      if (top && !top.contains(container)) return;
       const items = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE));
       if (items.length === 0) {
         e.preventDefault();

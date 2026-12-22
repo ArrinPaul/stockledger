@@ -60,7 +60,6 @@ import type * as reports from "../reports.js";
 import type * as resources from "../resources.js";
 import type * as salesOrders from "../salesOrders.js";
 import type * as savedViews from "../savedViews.js";
-import type * as seed from "../seed.js";
 import type * as stockMovements from "../stockMovements.js";
 import type * as storageBins from "../storageBins.js";
 import type * as suppliers from "../suppliers.js";
@@ -133,7 +132,6 @@ declare const fullApi: ApiFromModules<{
   resources: typeof resources;
   salesOrders: typeof salesOrders;
   savedViews: typeof savedViews;
-  seed: typeof seed;
   stockMovements: typeof stockMovements;
   storageBins: typeof storageBins;
   suppliers: typeof suppliers;

@@ -67,18 +67,4 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     expect(alerts.some((al) => al.type === "CAPACITY_WARNING" && al.severity === "warning")).toBe(true);
     expect(alerts.some((al) => al.type === "SYSTEM_ALERT" && al.title.includes("Expiring Soon"))).toBe(true);
   });
-
-  it("seeds industry-specific data when industry is RETAIL", async () => {
-    const { a } = await seedWorld();
-    await a.as.ADMIN.mutation(api.organizations.updateOrganization, {
-      id: a.orgId,
-      industry: "RETAIL",
-    });
-
-    const res = await a.as.ADMIN.mutation(api.seed.seedData, { organizationId: a.orgId });
-    expect(res.success).toBe(true);
-
-    const items = await a.as.OPERATOR.query(api.items.listItems, { organizationId: a.orgId });
-    expect(items.some((i) => i.name.includes("Wireless Headphones"))).toBe(true);
-  });
 });

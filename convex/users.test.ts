@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
+import { TERMS_VERSION } from "./lib/legal";
 import { createPersonalUser, expectConvexError, insertWarehouse, seedWorld, snapshot } from "./test.setup";
 
 describe("users.updateUserRole", () => {
@@ -89,5 +90,36 @@ describe("users removed endpoints", () => {
     expect(names).not.toContain("createUser");
     expect(names).not.toContain("updateUserOrganization");
     expect(names).not.toContain("addMemberByEmail");
+  });
+
+  it("removing or demoting an admin ends their API keys and webhooks, and nobody else's", async () => {
+    const { t, a } = await seedWorld();
+    await t.run((ctx) => ctx.db.patch(a.userIds.MANAGER, { role: "ADMIN" }));
+    const make = async (who: "ADMIN" | "MANAGER") => ({
+      key: await a.as[who].mutation(api.integrations.createApiKey, { organizationId: a.orgId, name: who, scopes: ["*"] }),
+      hook: await a.as[who].mutation(api.integrations.createWebhook, { organizationId: a.orgId, url: "https://hooks.example/x", events: ["*"] }),
+    });
+    const mine = await make("ADMIN");
+    const theirs = await make("MANAGER");
+    await a.as.ADMIN.mutation(api.users.updateUserRole, { userId: a.userIds.MANAGER, role: "MANAGER" });
+
+    expect(await t.query(internal.integrations.verifyApiKey, { rawKey: theirs.key.rawKey })).toBeNull();
+    expect(await t.query(internal.integrations.verifyApiKey, { rawKey: mine.key.rawKey })).not.toBeNull();
+    expect((await t.run((ctx) => ctx.db.get(theirs.hook.id)))?.enabled).toBe(false);
+    expect((await t.run((ctx) => ctx.db.get(mine.hook.id)))?.enabled).toBe(true);
+
+    await t.run((ctx) => ctx.db.patch(a.userIds.MANAGER, { role: "ADMIN" }));
+    const again = await make("MANAGER");
+    await a.as.ADMIN.mutation(api.users.deleteUser, { userId: a.userIds.MANAGER });
+    expect(await t.query(internal.integrations.verifyApiKey, { rawKey: again.key.rawKey })).toBeNull();
+  });
+
+  it("records which policies a person accepted, and refuses an old version", async () => {
+    const { t, a } = await seedWorld();
+    await expectConvexError(a.as.OPERATOR.mutation(api.auth.acceptPolicies, { version: "2000-01-01" }), /policies have changed/);
+    await expectConvexError(t.mutation(api.auth.acceptPolicies, { version: TERMS_VERSION }), /Not authenticated/);
+    await a.as.OPERATOR.mutation(api.auth.acceptPolicies, { version: TERMS_VERSION });
+    const me = await a.as.OPERATOR.query(api.auth.getCurrentUser, {});
+    expect(me).toMatchObject({ policiesAcceptedVersion: TERMS_VERSION, policiesAcceptedAt: expect.any(Number) });
   });
 });

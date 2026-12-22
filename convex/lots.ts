@@ -234,8 +234,9 @@ export const recallLookup = orgQuery({
           ctx.db.get(lot.itemId),
           ctx.db.query("allocations").withIndex("by_lot", (q) => q.eq("lotId", lot._id)).collect(),
         ]);
+        const readable = allocations.filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
         const locations = await Promise.all(
-          allocations.map(async (a) => {
+          readable.map(async (a) => {
             const [wh, bin] = await Promise.all([
               ctx.db.get(a.warehouseId),
               a.binId ? ctx.db.get(a.binId) : null,
@@ -250,7 +251,8 @@ export const recallLookup = orgQuery({
             };
           })
         );
-        return { lot, itemName: item?.name ?? "Unknown", locations };
+        // A recall must not look complete when part of it is out of this person's sight, so say how much is.
+        return { lot, itemName: item?.name ?? "Unknown", locations, hiddenLocations: allocations.length - readable.length };
       })
     );
   },

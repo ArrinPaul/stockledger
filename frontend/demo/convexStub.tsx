@@ -11,7 +11,9 @@ const MODULES = new URLSearchParams(window.location.search).get("modules");
 
 // ?onboarding=1 shows a brand-new workspace that has not finished first-run setup. Finishing it (and module
 // switches made on the way) are kept in this small store so the screens react like the real app.
-const state = { onboarded: !new URLSearchParams(window.location.search).has("onboarding"), modules: undefined as string[] | undefined, version: 0 };
+const state = { onboarded: !new URLSearchParams(window.location.search).has("onboarding"), // ?policies=1 shows the pop-up that asks a new person to accept the policies.
+  accepted: !new URLSearchParams(window.location.search).has("policies"),
+  modules: undefined as string[] | undefined, version: 0 };
 type DemoAnnouncement = { _id: string; title: string; body: string; severity: "info" | "important"; audience: "ALL" | "MANAGERS"; createdAt: number; expiresAt: number | null; read: boolean };
 // ?announce=0 starts with none posted
 const announcements: DemoAnnouncement[] = new URLSearchParams(window.location.search).get("announce") === "0" ? [] : [
@@ -31,6 +33,7 @@ export function useQuery(ref: unknown, args?: unknown): unknown {
   if (name === "branding:getBranding") return { brandColor: BRAND ? `#${BRAND.replace("#", "")}` : null, defaultTheme: null, logoUrl: null };
   if (name in byFunction) {
     let value = byFunction[name];
+    if (name === "auth:getCurrentUser" && !state.accepted) value = { ...(value as object), policiesAcceptedVersion: undefined };
     if (name === "organizations:listOrganizations" && Array.isArray(value)) {
       const modules = state.modules ?? (MODULES !== null ? MODULES.split(",").filter(Boolean) : undefined);
       value = value.map((o) => ({ ...(o as object), ...(modules ? { enabledModules: modules } : {}), onboardingStatus: state.onboarded ? "DONE" : "PENDING" }));
@@ -44,6 +47,7 @@ export function useQuery(ref: unknown, args?: unknown): unknown {
 export function useMutation(ref?: unknown) {
   return async (args?: { modules?: string[]; id?: string; lineId?: string; countedQuantity?: number; title?: string; body?: string; severity?: "info" | "important"; audience?: "ALL" | "MANAGERS" }) => {
     const name = ref ? getFunctionName(ref as never) : "";
+    if (name === "auth:acceptPolicies") { state.accepted = true; bump(); }
     if (name === "onboarding:completeOnboarding") { state.onboarded = true; bump(); }
     if (name === "purchaseOrders:createReorderDrafts") return { created: 2, remaining: 0, bySupplier: [{ supplierId: "s1", supplierName: "Kaveri Industrial", count: 1 }, { supplierId: null, supplierName: null, count: 1 }] };
     if (name === "cycleCounts:saveCountLine" || name === "cycleCounts:submitCycleCount") {
