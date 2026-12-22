@@ -30,10 +30,10 @@ interface AuthShellProps {
 export function AuthShell({ eyebrow, headline, description, title, subtitle, children, footer }: AuthShellProps) {
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen flex" style={{ background: "var(--bg-primary)" }}>
+    <div className="min-h-screen flex" style={{ background: "var(--surface)" }}>
       <aside
         className="hidden lg:flex lg:w-[46%] xl:w-[44%] flex-col justify-between p-10 xl:p-14"
-        style={{ background: "var(--rail-bg)", color: "var(--rail-text)" }}
+        style={{ background: "var(--bg-secondary)", color: "var(--rail-text)", borderRight: "1px solid var(--border)" }}
       >
         <div className="flex items-center gap-3">
           <div

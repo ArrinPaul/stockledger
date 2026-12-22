@@ -654,7 +654,7 @@ export default function DashboardPage() {
                           {l.status !== "ACTIVE"
                             ? l.status
                             : l.expiresAt
-                              ? `Exp ${new Date(l.expiresAt).toLocaleDateString()}`
+                              ? `Exp ${formatDate(l.expiresAt)}`
                               : "Active"}
                         </span>
                       </li>
@@ -713,7 +713,7 @@ export default function DashboardPage() {
                     <li key={log._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
                       <span className="font-medium text-[var(--text-primary)]">{log.action}</span>
                       <span className="font-mono text-[var(--text-muted)]">
-                        {new Date(log.timestamp).toLocaleDateString()}
+                        {formatDate(log.timestamp)}
                       </span>
                     </li>
                   ))}

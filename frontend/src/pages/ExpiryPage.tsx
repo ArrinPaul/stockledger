@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { formatDate } from "../utils/formatDate";
 import { useQuery } from "convex/react";
 import { Link } from "react-router-dom";
 import { Hourglass } from "lucide-react";
@@ -65,7 +66,7 @@ export default function ExpiryPage() {
                     <td className="p-3 text-right tabular-nums">{r.quantity.toLocaleString()}</td>
                     <td className="p-3">
                       <span className="rounded px-2 py-0.5 text-xs" style={{ background: BAND_STYLE[r.band].bg, color: BAND_STYLE[r.band].fg }}>
-                        {new Date(r.expiresAt).toLocaleDateString()} · {r.band === "expired" ? t("expiry.expiredAgo", { count: -r.daysLeft }) : t("expiry.daysLeft", { count: r.daysLeft })}
+                        {formatDate(r.expiresAt)} · {r.band === "expired" ? t("expiry.expiredAgo", { count: -r.daysLeft }) : t("expiry.daysLeft", { count: r.daysLeft })}
                       </span>
                     </td>
                     <td className="p-3 text-xs">

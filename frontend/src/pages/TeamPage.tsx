@@ -56,7 +56,7 @@ export default function TeamPage({
             ? t("settings.subtitle", {
                 name: selectedOrganization?.name ?? "your organization",
               })
-            : `Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ?? "…"}`
+            : `Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ? t(`roles.${myRole}`) : "…"}`
         }
       />
 
@@ -81,6 +81,7 @@ export default function TeamPage({
             aria-label={t("settings.sections")}
             className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible md:sticky md:top-20 md:self-start"
           >
+            <p className="hidden md:block px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)]">{t("settings.groupWorkspace")}</p>
             <button
               type="button"
               onClick={() => setTab("general")}
@@ -121,6 +122,7 @@ export default function TeamPage({
             >
               {t("settings.announcements")}
             </button>
+            <p className="hidden md:block px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)] md:pt-4">{t("settings.groupInventory")}</p>
             <button
               type="button"
               onClick={() => setTab("regional")}
@@ -161,6 +163,7 @@ export default function TeamPage({
             >
               {t("settings.itemFields")}
             </button>
+            <p className="hidden md:block px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)] md:pt-4">{t("settings.groupAlerts")}</p>
             <button
               type="button"
               onClick={() => setTab("alerts")}

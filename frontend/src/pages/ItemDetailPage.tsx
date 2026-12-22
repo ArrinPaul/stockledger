@@ -1,4 +1,5 @@
 import { SkeletonDetail } from "../components/Skeleton";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { BookOpen, Calendar, Package, FlaskConical, GitMerge } from "lucide-react";
@@ -73,18 +74,18 @@ export default function ItemDetailPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="card p-4">
                     <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Package size={12} /> {t("allocationDetail.totalQuantity")}</p>
-                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</p>
+                    <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{(item.quantity ?? 0).toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{linkedResources.length} linked input{linkedResources.length === 1 ? "" : "s"}</p>
                 </div>
                 <div className="card p-4">
                     <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><GitMerge size={12} /> {t("itemDetail.totalAllocated")}</p>
-                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{totalAllocated.toLocaleString()} units</p>
+                    <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{totalAllocated.toLocaleString()} units</p>
                     <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{unallocated.toLocaleString()} units unallocated</p>
                 </div>
                 <div className="card p-4">
-                    <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("itemDetail.batchCreated")}</p>
-                    <p className="font-display text-2xl font-bold tabular-nums" style={{ color: "var(--text-primary)" }}>{new Date(item.createdAt).toLocaleDateString()}</p>
-                    <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{itemAllocations.length} allocation record{itemAllocations.length === 1 ? "" : "s"}</p>
+                    <p className="text-[11px] font-semibold mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("itemDetail.allocationRecords")}</p>
+                    <p className="text-2xl font-semibold tabular-nums" style={{ color: "var(--text-primary)" }}>{itemAllocations.length}</p>
+                    <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>{t("itemDetail.batchCreated")} {formatDate(item.createdAt)}</p>
                 </div>
             </div>
 
@@ -221,7 +222,7 @@ export default function ItemDetailPage() {
                         <tbody>
                             {[...itemAllocations].sort((a, b) => b.createdAt - a.createdAt).map((a) => (
                                 <tr key={a._id} style={{ borderBottom: "1px solid var(--border)" }}>
-                                    <td className="py-2" style={{ color: "var(--text-muted)" }}>{new Date(a.createdAt).toLocaleDateString()}</td>
+                                    <td className="py-2" style={{ color: "var(--text-muted)" }}>{formatDate(a.createdAt)}</td>
                                     <td className="py-2" style={{ color: "var(--text-secondary)" }}>
                                         <Link to={`/allocations/${a._id}`} className="text-[var(--status-success-text)] hover:underline">{a.warehouseName ?? "Unknown warehouse"}</Link>
                                     </td>

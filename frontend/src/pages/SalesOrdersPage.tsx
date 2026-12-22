@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { ShoppingCart, Plus, Trash2, ClipboardCheck, PackageCheck, Truck, XCircle, Printer } from "lucide-react";
@@ -289,7 +290,7 @@ export default function SalesOrdersPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-xs text-[var(--text-muted)]">
-                      {new Date(order.createdAt).toLocaleDateString()}
+                      {formatDate(order.createdAt)}
                     </td>
                     {listCustomFields.map((f) => (
                       <td key={f._id} className="py-3 px-4 text-xs text-[var(--text-secondary)]">

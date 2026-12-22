@@ -1,4 +1,5 @@
 import { SkeletonDetail } from "../components/Skeleton";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate } from "react-router-dom";
 import { GitMerge, Calendar, Warehouse, BookOpen, User } from "lucide-react";
@@ -108,7 +109,7 @@ export default function AllocationDetailPage() {
                     <div>
                         <p className="text-xs mb-1 flex items-center gap-1" style={{ color: "var(--text-muted)" }}><Calendar size={12} /> {t("allocationDetail.recordedAt")}</p>
                         <p className="text-sm font-mono font-medium" style={{ color: "var(--text-secondary)" }}>
-                            {new Date(allocation.createdAt).toLocaleDateString()} · {new Date(allocation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            {formatDate(allocation.createdAt)} · {new Date(allocation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </p>
                     </div>
                     <div>

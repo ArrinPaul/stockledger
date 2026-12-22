@@ -13,7 +13,7 @@ const STATUS_COLORS: Record<string, string> = {
   INBOUND: "var(--chart-6)",
   IN_PROGRESS: "var(--chart-3)",
   READY: "var(--chart-5)",
-  DISPATCHED: "var(--text-muted)",
+  DISPATCHED: "#A8A296",
   QA_HOLD: "var(--chart-danger)",
 };
 

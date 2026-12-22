@@ -228,7 +228,7 @@ h3{font-family:var(--sans);font-weight:600;font-size:19px;letter-spacing:0}
 .sheet.tilt{transform:none}
 .sheet h4{font:400 12px var(--mono);color:var(--muted);border-bottom:0;padding-bottom:6px}
 .row{border-bottom:0;border-top:1px solid var(--line);padding:8px 0}
-.hero{grid-template-columns:minmax(0,500px) 1fr;gap:40px;align-items:center;padding:40px 0 80px;min-height:calc(100vh - 92px)}
+.hero{grid-template-columns:minmax(0,500px) 1fr;gap:40px;align-items:center;padding:40px 0 96px}
 .hero-visual{position:relative;padding-left:24px}
 .hero-sheet{position:absolute;left:-32px;bottom:-40px;width:300px;z-index:2}
 .frame{margin:0;background:var(--paper2);border:1px solid var(--rule);border-radius:16px;padding:8px;box-shadow:0 24px 60px rgba(28,27,24,.10)}
@@ -238,3 +238,13 @@ h3{font-family:var(--sans);font-weight:600;font-size:19px;letter-spacing:0}
 .tabs button{font-family:var(--sans)}
 @media (max-width:960px){.hero{grid-template-columns:1fr;min-height:0}.hero-visual{margin-right:0}.hero-sheet{position:relative;left:0;width:auto}.frame{margin:20px 0 0}h1{font-size:44px}h2{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.js .rv,.js .feat,.js .split>*,.js .who>div,.js .also>div{opacity:1;transform:none;transition:none}}
+.band .lead,.band p,.band li{color:color-mix(in srgb,var(--band-fg) 74%,transparent)}
+h1,h2{text-wrap:balance}
+.feat .no{font:500 15px var(--mono);color:var(--muted)}
+.notes li:before{font:500 14px var(--mono);color:var(--muted)}
+.steps b,.daylist b{font:500 13px var(--mono);color:var(--muted)}
+.pan img{border:1px solid var(--rule);border-radius:12px;box-shadow:0 16px 40px rgba(28,27,24,.08)}
+form{border:1px solid var(--rule);border-radius:14px;box-shadow:none}
+.btn:hover{transform:none;box-shadow:none}
+.sheet:hover{box-shadow:0 12px 32px rgba(28,27,24,.08)}
+

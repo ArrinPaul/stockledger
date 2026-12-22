@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Link } from "react-router-dom";
@@ -261,7 +262,7 @@ export default function CycleCountsPage() {
                       {meta.label}
                     </span>
                     <span className="text-xs text-[var(--text-muted)]">
-                      {new Date(cc.createdAt).toLocaleDateString()}
+                      {formatDate(cc.createdAt)}
                     </span>
                     {cc.notes && <span className="text-xs text-[var(--text-secondary)]">· {cc.notes}</span>}
                   </div>

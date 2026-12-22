@@ -330,7 +330,7 @@ export default function ReportsPage() {
 
                     {/* Warehouse Utilization Chart */}
                     {dashboardSummary.warehouseUtilization && dashboardSummary.warehouseUtilization.length > 0 && (
-                        <div className="card p-6">
+                        <div className="card p-6 min-w-0 overflow-hidden">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
                                 <Warehouse size={18} style={{ color: "var(--accent)" }} /> {t("dashboard.warehouseUtilization")}
                             </h2>
@@ -363,7 +363,7 @@ export default function ReportsPage() {
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-success-text)" }} />
                                         <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.inStock")}</span>
                                     </div>
-                                    <span className="font-display text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+                                    <span className="text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
                                         {dashboardSummary.resourceStatus.inStock || 0}
                                     </span>
                                 </div>
@@ -372,7 +372,7 @@ export default function ReportsPage() {
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-warning-text)" }} />
                                         <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.lowStock")}</span>
                                     </div>
-                                    <span className="font-display text-2xl font-bold tabular-nums text-[var(--status-warning-text)]">
+                                    <span className="text-2xl font-semibold tabular-nums text-[var(--status-warning-text)]">
                                         {dashboardSummary.resourceStatus.lowStock || 0}
                                     </span>
                                 </div>
@@ -381,7 +381,7 @@ export default function ReportsPage() {
                                         <span className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--status-danger-text)" }} />
                                         <span className="text-sm font-medium text-[var(--text-secondary)]">{t("reports.outOfStock")}</span>
                                     </div>
-                                    <span className="font-display text-2xl font-bold tabular-nums text-[var(--status-danger-text)]">
+                                    <span className="text-2xl font-semibold tabular-nums text-[var(--status-danger-text)]">
                                         {dashboardSummary.resourceStatus.outOfStock || 0}
                                     </span>
                                 </div>
@@ -396,7 +396,7 @@ export default function ReportsPage() {
                 <>
                     {/* Utilization Chart */}
                     {warehouseReport.warehouses && warehouseReport.warehouses.length > 0 && (
-                        <div className="card p-6">
+                        <div className="card p-6 min-w-0 overflow-hidden">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("reports.warehouseUtilization")}</h2>
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={warehouseReport.warehouses} barSize={40}>
@@ -468,7 +468,7 @@ export default function ReportsPage() {
                 <>
                     {/* Trend Chart */}
                     {allocationReport.groups && allocationReport.groups.length > 0 && (
-                        <div className="card p-6">
+                        <div className="card p-6 min-w-0 overflow-hidden">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">
                                 {t("reports.allocationTrendsGroupedBy")} {groupBy})
                             </h2>
@@ -519,7 +519,7 @@ export default function ReportsPage() {
                 <>
                     {/* Stock Chart */}
                     {resourceReport.resources && resourceReport.resources.length > 0 && (
-                        <div className="card p-6">
+                        <div className="card p-6 min-w-0 overflow-hidden">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("dashboard.resourceStockLevels")}</h2>
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={resourceReport.resources} barSize={40}>
@@ -595,7 +595,7 @@ export default function ReportsPage() {
                 <>
                     {/* Distribution Pie Chart */}
                     {itemReport.items && itemReport.items.length > 0 && (
-                        <div className="card p-6">
+                        <div className="card p-6 min-w-0 overflow-hidden">
                             <h2 className="font-display font-semibold text-[var(--text-primary)] mb-4">{t("reports.itemDistribution")}</h2>
                             <ResponsiveContainer width="100%" height={300}>
                                 <PieChart>

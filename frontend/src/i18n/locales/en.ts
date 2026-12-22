@@ -10,9 +10,9 @@ export const en = {
     },
     fields: { email: "Email", password: "Password", fullName: "Full name", newPassword: "New password", confirmPassword: "Confirm new password" },
     login: {
-      eyebrow: "Inventory and warehouse ledger",
-      headline: "Capacity, stock, and orders in one ledger.",
-      description: "Monitor facilities, lots, and supplies with real-time capacity checks and a complete audit trail.",
+      eyebrow: "Inventory for small warehouses",
+      headline: "Know what is on every shelf.",
+      description: "Every unit in, out or moved is written down once, and nothing leaves a bay that cannot hold it.",
       title: "Sign in",
       subtitle: "Enter your account credentials to open your organization workspace.",
       submit: "Sign in",
@@ -222,6 +222,9 @@ export const en = {
     teamEmpty: "Members of this organization will appear here.",
   },
   settings: {
+    groupWorkspace: "Workspace",
+    groupInventory: "Inventory",
+    groupAlerts: "Alerts and connections",
     templates: "Templates",
     modules: "Modules",
     announcements: "Announcements",
@@ -512,6 +515,7 @@ export const en = {
     selectAtLeastOne: "Select at least one {{item}} or {{resource}}",
   },
   itemDetail: {
+    allocationRecords: "Allocation records",
     allocate: "Allocate",
     activity: "Activity",
     noActivity: "Nothing recorded for this item yet",
@@ -906,7 +910,7 @@ export const en = {
     reorderSuggestions: "Reorder suggestions",
     selectResourceToOrder: "Select resource to order…",
     loadingPurchaseOrders: "Loading purchase orders…",
-    all: "ALL",
+    all: "All",
     supplier: "Supplier:",
   },
   reports: {
@@ -1272,7 +1276,8 @@ export const en = {
     batchesInStock: "{{count}} batches in stock",
   },
   onboarding: {
-    comingUp: "Coming up, about two minutes in all",
+    comingUp: "Four more short steps after this one, about two minutes in all.",
+    teamWaits: "Your team sees a short waiting screen until you finish, and gets in on its own after three days.",
     stepsLabel: "Setup steps",
     stepOf: "Step {{n}} of {{total}}",
     workspaceName: "Workspace name",
@@ -1354,7 +1359,7 @@ export const en = {
   expiry: {
     later: "Not yet",
     title: "Expiry and first out",
-    subtitle: "Active lots with an expiry date, soonest first. Pick the one marked Use first.",
+    subtitle: "Active lots with an expiry date, soonest first. For each item, pick the lot marked Use first.",
     summary: "Lots by how soon they expire",
     band_expired: "Expired",
     band_week: "Within 7 days",
@@ -1369,7 +1374,7 @@ export const en = {
     where: "Where",
     quantity: "Quantity",
     expires: "Expires",
-    action: "Action",
+    action: "Next step",
     daysLeft_one: "{{count}} day left",
     daysLeft_other: "{{count}} days left",
     expiredAgo_one: "expired {{count}} day ago",
