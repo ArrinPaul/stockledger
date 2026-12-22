@@ -29,8 +29,4 @@ Branch protection:
 
 Security features: Settings, Code security: turn on Dependabot alerts, Dependabot security updates, secret scanning and push protection.
 
-Production deploys:
-1. Settings, Environments, New environment `production`. Tick *Required reviewers* and add yourself.
-2. In that environment add the secret `CONVEX_DEPLOY_KEY` (Convex dashboard, Settings, Deploy keys, production).
-3. Deploys are manual: in the Actions tab run `Deploy backend` (it is not triggered by a merge). It runs `npm run verify` again, then waits for your approval before deploying. Add a push trigger back only once the `production` environment and key exist.
-4. The frontend is deployed by Vercel's Git integration from `master`. In Vercel, turn on *Production Branch: master* and keep preview deployments for pull requests.
+Production deploys: see [docs/RELEASING.md](docs/RELEASING.md). It is started by hand from the Actions tab, checks that CI is green on the exact commit, re-runs `npm run verify`, waits for your approval on the `production` environment, deploys Convex and smoke-tests the live backend. The frontend is deployed by Vercel's Git integration from `master`.
