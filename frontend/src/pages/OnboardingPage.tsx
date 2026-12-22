@@ -1,4 +1,5 @@
 import { useState } from "react";
+import SecondAdminCard from "./team/SecondAdminCard";
 import { onboardingOpensAt } from "../utils/onboardingGate";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "convex/react";
@@ -107,6 +108,7 @@ export default function OnboardingPage() {
               <p className="text-xs text-[var(--text-secondary)]">{t("onboarding.finishNote")}</p>
             </div>
           )}
+          {step === "finish" && <SecondAdminCard />}
 
           {step === "branding" && brandingUnsaved && (
             <p role="status" className="text-xs rounded-md border border-[var(--border)] p-3 text-[var(--status-warning-text)]">{t("onboarding.unsavedBranding")}</p>
