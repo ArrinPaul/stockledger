@@ -2,6 +2,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell, FormMessage, PasswordInput } from "../components/auth/AuthShell";
+import { LegalLink } from "../components/LegalLinks";
 import { Button, Input } from "../components/ui";
 import { errorMessage, signUp } from "../auth/authClient";
 import { useAuth } from "../auth/authContext";
@@ -80,8 +81,8 @@ export default function SignUpPage() {
               <Trans
                 i18nKey="auth.signup.agree"
                 components={{
-                  terms: <Link to="/terms-of-service" target="_blank" className="text-[var(--accent-text)] underline" />,
-                  privacy: <Link to="/privacy-policy" target="_blank" className="text-[var(--accent-text)] underline" />,
+                  terms: <LegalLink slug="terms-of-service" className="text-[var(--accent-text)] underline" />,
+                  privacy: <LegalLink slug="privacy-policy" className="text-[var(--accent-text)] underline" />,
                 }}
               />
             </span>

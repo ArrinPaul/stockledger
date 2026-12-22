@@ -1,7 +1,7 @@
 import { SkeletonPage } from "./components/Skeleton";
 import { isOnboardingBlocking } from "./utils/onboardingGate";
 import ModuleRoute from "./components/ModuleRoute";
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from "react";
@@ -41,7 +41,7 @@ import AcceptInvitePage from "./pages/AcceptInvitePage";
 import { getPendingInvite } from "./auth/authClient";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
-import LegalPage from "./pages/LegalPage";
+import LegalPopup from "./components/LegalPopup";
 import legal from "./legal/documents.json";
 import NotFoundPage from "./pages/NotFoundPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
@@ -173,64 +173,76 @@ function RootEntry() {
   return isSignedIn ? <ProtectedRoute /> : <LandingPage />;
 }
 
+/** All routes. At a legal document's address the page underneath stays as it was and the document opens over it. */
+function AppRoutes() {
+  const location = useLocation();
+  const slug = LEGAL_SLUGS.find((s) => location.pathname === `/${s}`);
+  const background = (location.state as { background?: typeof location } | null)?.background;
+  return (
+    <>
+      <Routes location={slug ? (background ?? "/home") : location}>
+        {/* Public routes: redirect to the app when already signed in */}
+        <Route element={<PublicRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/sign-up" element={<SignUpPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        </Route>
+        {/* Emailed links work whether or not a session exists */}
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/accept-invite" element={<AcceptInvitePage />} />
+        <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
+        <Route path="/home" element={<LandingPage />} />
+
+        {/* Root: Landing page when signed out, Dashboard when signed in */}
+        <Route path="/" element={<RootEntry />}>
+          <Route element={<MainLayout />}>
+            <Route index element={page(<DashboardPage />)} />
+          </Route>
+        </Route>
+
+        {/* Protected sub-routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path="account" element={page(<AccountPage />)} />
+            <Route path="warehouses" element={page(<WarehousesPage />)} />
+            <Route path="items" element={page(<ItemsPage />)} />
+            <Route path="items/:id" element={page(<ItemDetailPage />)} />
+            <Route path="crops" element={page(<ItemsPage />)} />
+            <Route path="crops/:id" element={page(<ItemDetailPage />)} />
+            <Route path="resources" element={page(<ResourcesPage />)} />
+            <Route path="allocations" element={page(<AllocationsPage />)} />
+            <Route path="allocations/:id" element={page(<AllocationDetailPage />)} />
+            <Route path="lots" element={page(<ModuleRoute module="lots"><LotsPage /></ModuleRoute>)} />
+            <Route path="expiry" element={page(<ModuleRoute module="lots"><ExpiryPage /></ModuleRoute>)} />
+            <Route path="sales-orders" element={page(<ModuleRoute module="salesOrders"><SalesOrdersPage /></ModuleRoute>)} />
+            <Route path="cycle-counts/:id/count" element={page(<ModuleRoute module="cycleCounts"><StockTakePage /></ModuleRoute>)} />
+            <Route path="cycle-counts" element={page(<ModuleRoute module="cycleCounts"><CycleCountsPage /></ModuleRoute>)} />
+            <Route path="work-orders" element={page(<ModuleRoute module="workOrders"><WorkOrdersPage /></ModuleRoute>)} />
+            <Route path="ai-insights" element={page(<ModuleRoute module="aiInsights"><InsightsPage /></ModuleRoute>)} />
+            <Route path="audit-log" element={page(<AuditLogPage />)} />
+            <Route path="reports" element={page(<ReportsPage />)} />
+            <Route path="team" element={page(<TeamPage />)} />
+            <Route path="settings" element={page(<TeamPage mode="settings" />)} />
+            <Route path="custom-fields" element={page(<CustomFieldsPage />)} />
+          </Route>
+        </Route>
+
+        {/* Error pages */}
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      {slug && <LegalPopup slug={slug} />}
+    </>
+  );
+}
+
 function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
         <ToastProvider>
-          <Routes>
-            {/* Public routes: redirect to the app when already signed in */}
-            <Route element={<PublicRoute />}>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/sign-up" element={<SignUpPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            </Route>
-            {/* Emailed links work whether or not a session exists */}
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/accept-invite" element={<AcceptInvitePage />} />
-            <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
-            <Route path="/home" element={<LandingPage />} />
-            {LEGAL_SLUGS.map((slug) => <Route key={slug} path={`/${slug}`} element={<LegalPage slug={slug} />} />)}
-
-            {/* Root: Landing page when signed out, Dashboard when signed in */}
-            <Route path="/" element={<RootEntry />}>
-              <Route element={<MainLayout />}>
-                <Route index element={page(<DashboardPage />)} />
-              </Route>
-            </Route>
-
-            {/* Protected sub-routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route element={<MainLayout />}>
-                <Route path="account" element={page(<AccountPage />)} />
-                <Route path="warehouses" element={page(<WarehousesPage />)} />
-                <Route path="items" element={page(<ItemsPage />)} />
-                <Route path="items/:id" element={page(<ItemDetailPage />)} />
-                <Route path="crops" element={page(<ItemsPage />)} />
-                <Route path="crops/:id" element={page(<ItemDetailPage />)} />
-                <Route path="resources" element={page(<ResourcesPage />)} />
-                <Route path="allocations" element={page(<AllocationsPage />)} />
-                <Route path="allocations/:id" element={page(<AllocationDetailPage />)} />
-                <Route path="lots" element={page(<ModuleRoute module="lots"><LotsPage /></ModuleRoute>)} />
-                <Route path="expiry" element={page(<ModuleRoute module="lots"><ExpiryPage /></ModuleRoute>)} />
-                <Route path="sales-orders" element={page(<ModuleRoute module="salesOrders"><SalesOrdersPage /></ModuleRoute>)} />
-                <Route path="cycle-counts/:id/count" element={page(<ModuleRoute module="cycleCounts"><StockTakePage /></ModuleRoute>)} />
-                <Route path="cycle-counts" element={page(<ModuleRoute module="cycleCounts"><CycleCountsPage /></ModuleRoute>)} />
-                <Route path="work-orders" element={page(<ModuleRoute module="workOrders"><WorkOrdersPage /></ModuleRoute>)} />
-                <Route path="ai-insights" element={page(<ModuleRoute module="aiInsights"><InsightsPage /></ModuleRoute>)} />
-                <Route path="audit-log" element={page(<AuditLogPage />)} />
-                <Route path="reports" element={page(<ReportsPage />)} />
-                <Route path="team" element={page(<TeamPage />)} />
-                <Route path="settings" element={page(<TeamPage mode="settings" />)} />
-                <Route path="custom-fields" element={page(<CustomFieldsPage />)} />
-              </Route>
-            </Route>
-
-            {/* Error pages */}
-            <Route path="/unauthorized" element={<UnauthorizedPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <AppRoutes />
         </ToastProvider>
       </BrowserRouter>
     </ErrorBoundary>

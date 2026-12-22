@@ -15,8 +15,8 @@ const DIRS = ["pages", "components", "layouts", "config", "hooks", "utils", "con
 // Industry vocabulary and PDF/dashboard-template titles are data tables, not screens. They are held
 // by the baseline (so they cannot grow) until they get per-language keys.
 // Marketing page and brand-only strings are intentionally not translated yet.
-// LegalPage: legal text stays English until a professional translation exists.
-const SKIP = new Set(["pages/LandingPage.tsx", "pages/LegalPage.tsx"]);
+// LegalPopup: legal text stays English until a professional translation exists.
+const SKIP = new Set(["pages/LandingPage.tsx", "components/LegalPopup.tsx"]);
 
 // Acronyms, URLs, example emails and language/timezone names that stay the same in every language.
 const NOT_TRANSLATABLE = /^(Stockwell|Array|FIFO|FEFO|SKU|UTC|USD|https?:\/\/|name@|English \(en\)|Asia\/Kolkata|Europe\/London)/;

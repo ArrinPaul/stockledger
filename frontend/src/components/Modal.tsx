@@ -8,9 +8,11 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** For long text, such as a policy. */
+  wide?: boolean;
 }
 
-export default function Modal({ open, onClose, title, children }: ModalProps) {
+export default function Modal({ open, onClose, title, children, wide }: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -52,7 +54,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto animate-scale-in"
+        className={`relative w-full ${wide ? "max-w-3xl" : "max-w-lg"} mx-4 max-h-[90vh] overflow-y-auto animate-scale-in`}
         style={{
           background: "var(--surface)",
           border: "1px solid var(--border)",
@@ -61,8 +63,8 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
         }}
       >
         <div
-          className="flex items-center justify-between px-6 py-4"
-          style={{ borderBottom: "1px solid var(--border)" }}
+          className="sticky top-0 z-10 flex items-center justify-between px-6 py-4"
+          style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)" }}
         >
           <h2
             id={titleId}

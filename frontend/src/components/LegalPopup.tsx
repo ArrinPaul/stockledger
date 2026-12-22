@@ -1,7 +1,6 @@
-import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router-dom";
-import BrandMark from "../components/BrandMark";
-import LegalLinks from "../components/LegalLinks";
+import { useCallback, useEffect, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import Modal from "./Modal";
 import { BRAND } from "../config/brand";
 import legal from "../legal/documents.json";
 
@@ -32,8 +31,8 @@ function Text({ children }: { children: string }) {
 function Block({ s }: { s: Section }): ReactNode {
   const [head, ...rows] = s.table ?? [];
   return (
-    <section className="mt-10">
-      <h2 className="font-display text-2xl font-medium">{s.h}</h2>
+    <section className="mt-8">
+      <h3 className="font-display text-xl font-medium">{s.h}</h3>
       {s.table && (
         <div className="mt-4 overflow-x-auto rounded-xl border border-[var(--border)]">
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -60,38 +59,32 @@ function Block({ s }: { s: Section }): ReactNode {
   );
 }
 
-export default function LegalPage({ slug }: { slug: string }) {
+/**
+ * One legal document over whatever page is open. App.tsx shows it when the address is the document's slug, so a
+ * policy can still be linked to and shared; opened that way it sits over the landing page.
+ */
+export default function LegalPopup({ slug }: { slug: string }) {
+  const navigate = useNavigate();
+  const opened = !!(useLocation().state as { background?: unknown } | null)?.background;
   const doc = DOCS.find((d) => d.slug === slug) ?? DOCS[0];
   useEffect(() => {
+    const before = document.title;
     document.title = `${doc.title} · ${BRAND.name}`;
-    window.scrollTo(0, 0);
+    return () => { document.title = before; };
   }, [doc.title]);
+  // Back to the page underneath, or to the landing page when the address was opened directly.
+  const close = useCallback(() => (opened ? navigate(-1) : navigate("/home", { replace: true })), [opened, navigate]);
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
-      <header className="mx-auto flex h-[72px] max-w-[768px] items-center justify-between px-6">
-        <Link to="/home" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: "#1C1B18", color: "#F2B84B" }} aria-hidden="true">
-            <BrandMark size={17} />
-          </span>
-          <span className="text-lg font-semibold">{BRAND.name}</span>
-        </Link>
-        <Link to="/login" className="text-sm hover:underline">Sign in</Link>
-      </header>
-      <main id="main-content" className="mx-auto max-w-[768px] px-6 pb-20 pt-8 md:pt-14">
-        <h1 className="font-display text-4xl font-medium md:text-5xl">{doc.title}</h1>
-        <p className="mt-3 text-lg text-[var(--text-secondary)]">{doc.summary}</p>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">Last updated {legal.updated}</p>
-        {!legal.reviewed && (
-          <p className="mt-6 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning-text)]">
-            Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.
-          </p>
-        )}
-        {doc.sections.map((s) => <Block key={s.h} s={s} />)}
-      </main>
-      <footer className="mx-auto max-w-[768px] border-t border-[var(--border)] px-6 py-8 text-sm text-[var(--text-muted)]">
-        <LegalLinks />
-      </footer>
-    </div>
+    <Modal open onClose={close} title={doc.title} wide>
+      <p className="text-[var(--text-secondary)]">{doc.summary}</p>
+      <p className="mt-2 text-sm text-[var(--text-muted)]">Last updated {legal.updated}</p>
+      {!legal.reviewed && (
+        <p className="mt-5 rounded-xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-3 text-sm text-[var(--status-warning-text)]">
+          Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.
+        </p>
+      )}
+      {doc.sections.map((s) => <Block key={s.h} s={s} />)}
+    </Modal>
   );
 }
