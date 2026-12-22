@@ -1,0 +1,5 @@
+# FILL IN BEFORE LAUNCH: replace the two placeholders below with your real security email and domain.
+Contact: mailto:security@your-domain.example
+Expires: 2027-12-22T00:00:00.000Z
+Policy: https://your-domain.example/security
+Preferred-Languages: en, hi

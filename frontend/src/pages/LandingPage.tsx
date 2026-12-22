@@ -37,50 +37,91 @@ function alertText(r: TemplateAlertRule) {
   return `order ${n} days late`;
 }
 
-/** The setup list: pick one, see exactly what applying it changes (read from the real template data). */
+const Chip = ({ children, mono }: { children: ReactNode; mono?: boolean }) => (
+  <span className={`inline-flex items-center rounded-md border border-[var(--border)] bg-[var(--surface-subtle)] px-2 py-0.5 text-[13px] text-[var(--text-primary)] ${mono ? "font-mono" : ""}`}>{children}</span>
+);
+
+/** The setup list: point at one (or focus it) to see exactly what applying it changes, read from the real template data. */
 function Setups() {
   const [id, setId] = useState(WORKSPACE_TEMPLATES[0].id);
-  const t = WORKSPACE_TEMPLATES.find((x) => x.id === id) ?? WORKSPACE_TEMPLATES[0];
-  const rows: [string, string][] = [
-    ["Items are called", t.terms?.items ?? "Items"],
-    ["Places are called", t.terms?.warehouses ?? "Warehouses"],
-    ["Starter categories", t.categories.join(", ")],
-    ["Item fields", t.customFields.map((f) => f.name).join(", ") || "None, add your own"],
-    ["Units", t.units.map((u) => u.symbol).join(", ")],
-    ["Alerts", t.alertRules.map(alertText).join(", ") || "None"],
-    ["Modules on", t.modules.map((m) => en.modules.items[m as keyof typeof en.modules.items]?.name ?? m).join(", ") || "Core only"],
+  const index = Math.max(0, WORKSPACE_TEMPLATES.findIndex((x) => x.id === id));
+  const t = WORKSPACE_TEMPLATES[index];
+  const renames = [
+    ["Items", t.terms?.items],
+    ["Warehouses", t.terms?.warehouses],
+    ["Supplies", t.terms?.resources],
+  ].filter(([from, to]) => to && to !== from) as [string, string][];
+  const modules = t.modules.map((m) => en.modules.items[m as keyof typeof en.modules.items]?.name ?? m);
+  const groups: [string, ReactNode][] = [
+    ["Starter categories", t.categories.map((c) => <Chip key={c}>{c}</Chip>)],
+    ["Item fields", t.customFields.length ? t.customFields.map((f) => <Chip key={f.key}>{f.name}</Chip>) : <span className="text-sm text-[var(--text-muted)]">None, add your own</span>],
+    ["Units", t.units.map((u) => <Chip key={u.symbol} mono>{u.symbol}</Chip>)],
+    ["Modules on", modules.length ? modules.map((m) => <Chip key={m}>{m}</Chip>) : <span className="text-sm text-[var(--text-muted)]">Core only</span>],
   ];
   return (
-    <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,360px)_1fr]">
-      <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-        {WORKSPACE_TEMPLATES.map((x) => (
-          <li key={x.id}>
-            <button
-              type="button"
-              aria-pressed={x.id === id}
-              onClick={() => setId(x.id)}
-              className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-[15px] transition-colors ${
-                x.id === id ? "bg-[var(--surface)] font-medium text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {x.name}
-              {x.id === id && <ArrowRight size={16} aria-hidden="true" />}
-            </button>
-          </li>
-        ))}
+    <div className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,340px)_1fr] lg:gap-10">
+      <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0" aria-label="Setups">
+        {WORKSPACE_TEMPLATES.map((x, i) => {
+          const on = x.id === id;
+          return (
+            <li key={x.id} className="shrink-0">
+              <button
+                type="button"
+                aria-pressed={on}
+                onMouseEnter={() => setId(x.id)}
+                onFocus={() => setId(x.id)}
+                onClick={() => setId(x.id)}
+                className={`relative flex w-full items-center gap-3 whitespace-nowrap rounded-lg border px-3 py-2 text-left text-[15px] transition-colors lg:whitespace-normal ${
+                  on
+                    ? "border-[var(--border-strong)] bg-[var(--surface)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-sm)]"
+                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{String(i + 1).padStart(2, "0")}</span>
+                {x.name}
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-live="polite">
-        <p className="font-mono text-xs text-[var(--text-muted)]">What this setup changes</p>
-        <h3 className="mt-2 font-display text-2xl font-medium">{t.name}</h3>
-        <p className="mt-2 max-w-xl text-[var(--text-secondary)]">{t.description}</p>
-        <dl className="mt-5">
-          {rows.map(([k, v]) => (
-            <div key={k} className="grid gap-1 border-t border-[var(--border-light)] py-2.5 sm:grid-cols-[160px_1fr] sm:gap-4">
-              <dt className="text-sm text-[var(--text-muted)]">{k}</dt>
-              <dd className="text-[15px]">{v}</dd>
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] md:p-8 lg:min-h-[520px]" aria-live="polite">
+        <div key={t.id} className="animate-fade-in">
+          <p className="font-mono text-xs text-[var(--text-muted)]">Setup {String(index + 1).padStart(2, "0")} of {WORKSPACE_TEMPLATES.length}</p>
+          <h3 className="mt-2 font-display text-3xl font-medium leading-tight">{t.name}</h3>
+          <p className="mt-2 max-w-xl text-[var(--text-secondary)]">{t.description}</p>
+
+          <div className="mt-6 rounded-xl bg-[var(--surface-subtle)] p-4">
+            <p className="text-sm text-[var(--text-muted)]">The app speaks your language</p>
+            {renames.length ? (
+              <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-[15px]">
+                {renames.map(([from, to]) => (
+                  <li key={from} className="flex items-center gap-2">
+                    <span className="text-[var(--text-muted)] line-through decoration-[var(--border-strong)]">{from}</span>
+                    <ArrowRight size={14} className="text-[var(--text-muted)]" aria-hidden="true" />
+                    <span className="font-medium">{to}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-[15px]">Keeps the standard words: items, warehouses, supplies</p>
+            )}
+          </div>
+
+          <dl className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
+            {groups.map(([k, v]) => (
+              <div key={k}>
+                <dt className="text-sm text-[var(--text-muted)]">{k}</dt>
+                <dd className="mt-2 flex flex-wrap gap-1.5">{v}</dd>
+              </div>
+            ))}
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-[var(--text-muted)]">Alerts switched on</dt>
+              <dd className="mt-2 flex flex-wrap gap-1.5">
+                {t.alertRules.length ? t.alertRules.map((r) => <Chip key={r.ruleType}>{alertText(r)}</Chip>) : <span className="text-sm text-[var(--text-muted)]">None</span>}
+              </dd>
             </div>
-          ))}
-        </dl>
+          </dl>
+        </div>
       </div>
     </div>
   );
@@ -106,6 +147,7 @@ const TOUR = [
     line: "Capacity, what is on hand and what is running low, on one screen you arrange yourself.",
     points: ["Drag, resize and colour widgets, with undo", "An organization default, and your own on top", "Updates the moment stock moves"],
     img: "/landing/dashboard.jpg",
+    imgDark: "/landing/dashboard-dark.jpg",
     alt: "The Stockwell dashboard with warehouse capacity, item status and stock charts",
   },
   {
@@ -114,6 +156,7 @@ const TOUR = [
     line: "Eleven setups, from a general warehouse to a pharmacy. See what each changes, apply it, undo it.",
     points: ["Words, dashboard, categories, units and item fields", "A suggested brand colour for each", "Share your own setup as a file"],
     img: "/landing/templates.jpg",
+    imgDark: "/landing/templates-dark.jpg",
     alt: "The Templates screen with ready setups for different kinds of stockroom",
   },
   {
@@ -122,6 +165,7 @@ const TOUR = [
     line: "Active lots soonest first, with the lot to pick next marked for every item.",
     points: ["Expired lots flagged for removal", "Held and recalled lots kept out", "An optional Monday summary email"],
     img: "/landing/expiry.jpg",
+    imgDark: "/landing/expiry-dark.jpg",
     alt: "The Expiry page with lots grouped by how soon they expire",
   },
   {
@@ -130,6 +174,7 @@ const TOUR = [
     line: "One line at a time with big buttons. The expected quantity stays hidden, so the count is honest.",
     points: ["Saved as you go, so a locked screen loses nothing", "A manager approves before stock changes", "Every approval lands in the audit log"],
     img: "/landing/stock-take.jpg",
+    imgDark: "/landing/stock-take-dark.jpg",
     alt: "The stock-take screen on a phone, counting one item",
     phone: true,
   },
@@ -139,11 +184,13 @@ const TOUR = [
     line: "Your logo and colour on buttons and highlights. Light or dark, English or Hindi, chosen by each person.",
     points: ["Eight ready colours or any hex", "Announcements to the whole team", "Admin, Manager and Operator roles"],
     img: "/landing/branding.jpg",
+    imgDark: "/landing/branding-dark.jpg",
     alt: "The Branding screen with a logo slot, ready colours and a default theme",
   },
 ] as const;
 
 function Tour() {
+  const { theme } = useTheme();
   const [active, setActive] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const item = TOUR[active];
@@ -168,6 +215,7 @@ function Tour() {
             aria-controls={`panel-${t.id}`}
             tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
+            onMouseEnter={() => setActive(i)}
             className={`shrink-0 rounded-xl border px-4 py-3 text-left transition-colors lg:w-full ${i === active ? "border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-sm)]" : "border-transparent hover:bg-[var(--surface-subtle)]"}`}
           >
             <span className="flex items-center gap-3">
@@ -187,10 +235,10 @@ function Tour() {
           </ul>
           {"phone" in item ? (
             <div className="flex justify-center py-2">
-              <img src={item.img} alt={item.alt} width={390} height={780} className="w-[260px] rounded-[28px] border-[6px] border-[var(--ink)] shadow-[0_24px_60px_rgba(28,27,24,0.18)]" />
+              <img src={theme === "dark" ? item.imgDark : item.img} alt={item.alt} width={390} height={780} className="w-[260px] rounded-[28px] border-[6px] border-[var(--ink)] shadow-[0_24px_60px_rgba(28,27,24,0.18)]" />
             </div>
           ) : (
-            <img src={item.img} alt={item.alt} width={1360} height={820} className="block w-full rounded-xl border border-[var(--border)]" />
+            <img src={theme === "dark" ? item.imgDark : item.img} alt={item.alt} width={1360} height={820} className="block w-full rounded-xl border border-[var(--border)]" />
           )}
         </div>
       </div>
@@ -216,7 +264,7 @@ export default function LandingPage() {
     <div className="min-h-screen overflow-x-hidden" style={{ background: "var(--bg-primary)", color: "var(--text-primary)" }}>
       <header className={`${WRAP} flex h-[72px] items-center justify-between`}>
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ background: "#1C1B18", color: "#F2B84B" }} aria-hidden="true">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)]" style={{ background: "#1C1B18", color: "#F2B84B" }} aria-hidden="true">
             <BrandMark size={17} />
           </span>
           <span className="text-lg font-semibold">{BRAND.name}</span>
@@ -339,11 +387,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="bg-[#1C1B18] text-[#F4F2EC]">
+      <section className={theme === "dark" ? "border-y border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)]" : "bg-[#1C1B18] text-[#F4F2EC]"}>
         <div className={`${WRAP} flex flex-col items-start justify-between gap-8 py-16 md:flex-row md:items-center`}>
           <div>
             <h2 className="font-display text-4xl font-medium">Start your own stock book</h2>
-            <p className="mt-3 text-[#BDB9AE]">Each organization sees only its own stock. Invite your team when you are ready.</p>
+            <p className={`mt-3 ${theme === "dark" ? "text-[var(--text-secondary)]" : "text-[#BDB9AE]"}`}>Each organization sees only its own stock. Invite your team when you are ready.</p>
           </div>
           <Link to="/sign-up" className="btn px-5 py-3 text-[15px]" style={{ background: "#F2B84B", color: "#1C1B18" }}>Create workspace</Link>
         </div>
@@ -351,10 +399,15 @@ export default function LandingPage() {
 
       <footer className={`${WRAP} flex flex-wrap justify-between gap-3 py-8 text-sm text-[var(--text-muted)]`}>
         <span>{BRAND.name} · inventory and warehouse software for small operators</span>
-        <span className="flex gap-5">
-          <Link to="/login" className="hover:underline">Sign in</Link>
-          <Link to="/sign-up" className="hover:underline">Create workspace</Link>
+        <span className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/privacy" className="hover:underline">Privacy</Link>
+          <Link to="/terms" className="hover:underline">Terms</Link>
+          <Link to="/cookies" className="hover:underline">Cookies and storage</Link>
+          <Link to="/security" className="hover:underline">Security</Link>
+          <Link to="/subprocessors" className="hover:underline">Subprocessors</Link>
+          <Link to="/accessibility" className="hover:underline">Accessibility</Link>
         </span>
+        <p className="w-full">No tracking cookies. The app keeps only what it needs in your browser.</p>
       </footer>
     </div>
   );

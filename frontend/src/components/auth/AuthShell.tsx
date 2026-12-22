@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import BrandMark from "../BrandMark";
 import { Check, Languages, Moon, Sun } from "lucide-react";
 import { setAppLocale } from "../../i18n";
@@ -112,6 +113,17 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
           {children}
 
           {footer && <div className="text-center text-xs text-[var(--text-muted)]">{footer}</div>}
+
+          <p className="text-center text-xs leading-relaxed text-[var(--text-muted)]">
+            {t("auth.shell.storage")}{" "}
+            <span className="whitespace-nowrap">
+              <Link to="/privacy" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.privacy")}</Link>
+              {" · "}
+              <Link to="/terms" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.terms")}</Link>
+              {" · "}
+              <Link to="/cookies" className="underline hover:text-[var(--text-primary)]">{t("auth.shell.cookies")}</Link>
+            </span>
+          </p>
         </div>
         </div>
       </main>

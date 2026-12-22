@@ -1,5 +1,8 @@
 import io
 NAV=[("index.html","Home"),("features.html","Features"),("about.html","About"),("contact.html","Contact")]
+import json as _json
+LEGAL=_json.load(open(__import__("os").path.join(__import__("os").path.dirname(__file__),"..","frontend","src","legal","documents.json"),encoding="utf8"))
+LEGAL_NAV=[(d["slug"]+".html",d["title"]) for d in LEGAL["documents"]]
 def page(fname,title,body,desc):
     nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==fname else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
@@ -10,7 +13,9 @@ def page(fname,title,body,desc):
 <div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="index.html"><svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18 5.5H6.5v6.5h11v6.5H6"/></svg><span>Stockwell</span></a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
 <main id="main">{body}</main>
 <footer><div class="wrap"><span>Stockwell · inventory and warehouse software for small operators</span>
-<span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span></div></footer>
+<span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span>
+<span class="legal">{"".join(f'<a href="{h}">{t}</a>' for h,t in LEGAL_NAV)}</span>
+<span class="fine">No tracking cookies. This site stores only your light or dark choice.</span></div></footer>
 <script src="site.js"></script></body></html>'''
     io.open(fname,"w",encoding="utf8").write(html)
 
@@ -163,6 +168,7 @@ contact='''
  <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
  <label for="msg">How do you track it today?</label><textarea id="msg" name="message" required minlength="10" maxlength="4000"></textarea>
  <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+ <p class="fine">We use what you send only to reply to you. See the <a href="privacy.html">Privacy Policy</a>.</p>
  <button class="btn" type="submit">Send request</button>
  <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
 </form>
@@ -216,3 +222,22 @@ def _endpoint():
     return ""
 contact=contact.replace("__CONTACT_ENDPOINT__",_endpoint())
 page("contact.html","Contact — Stockwell",contact,"Request early access to Stockwell.")
+
+# ---------- LEGAL (same text as the app's /privacy etc., from frontend/src/legal/documents.json) ----------
+import html as _h
+def _t(x):
+    x=_h.escape(re.sub(r"\{\{(\w+)\}\}",lambda m:LEGAL["entity"].get(m.group(1),"["+m.group(1)+"]"),x))
+    return re.sub(r"(\[[^\]]+\])",r'<mark>\1</mark>',x)
+for d in LEGAL["documents"]:
+    out=[f'<div class="wrap legal-doc"><nav aria-label="Legal" class="legal-nav">'+"".join(f'<a href="{h}"{" aria-current=\"page\"" if h==d["slug"]+".html" else ""}>{t}</a>' for h,t in LEGAL_NAV)+'</nav><article>']
+    out.append(f'<h1>{_h.escape(d["title"])}</h1><p class="lead">{_h.escape(d["summary"])}</p><p class="fine">Last updated {LEGAL["updated"]}</p>')
+    if not LEGAL["reviewed"]: out.append('<p class="draft">Draft. This text has not yet been reviewed by a lawyer, and details in brackets still need to be filled in.</p>')
+    for sec in d["sections"]:
+        out.append(f'<h2>{_h.escape(sec["h"])}</h2>')
+        if sec.get("table"):
+            head,*rows=sec["table"]
+            out.append('<div class="table"><table><thead><tr>'+"".join(f"<th>{_t(c)}</th>" for c in head)+"</tr></thead><tbody>"+"".join("<tr>"+"".join(f"<td>{_t(c)}</td>" for c in r)+"</tr>" for r in rows)+"</tbody></table></div>")
+        for para in sec.get("p",[]): out.append(f"<p>{_t(para)}</p>")
+        if sec.get("ul"): out.append("<ul>"+"".join(f"<li>{_t(li)}</li>" for li in sec["ul"])+"</ul>")
+    out.append("</article></div>")
+    page(d["slug"]+".html",f'{d["title"]} — Stockwell',"".join(out),d["summary"])

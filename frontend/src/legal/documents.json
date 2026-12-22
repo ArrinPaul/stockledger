@@ -1,0 +1,320 @@
+{
+  "_comment": "One source for the legal pages of the app (/privacy etc.) and the marketing site (privacy.html etc.). Fill in entity, have a lawyer review the text, then set reviewed to true to remove the draft notice. {{name}} is replaced with entity.name.",
+  "reviewed": false,
+  "updated": "22 December 2026",
+  "entity": {
+    "company": "[Company legal name]",
+    "address": "[Registered address]",
+    "privacyEmail": "[privacy@your-domain]",
+    "grievanceOfficer": "[Grievance officer name]",
+    "securityEmail": "[security@your-domain]",
+    "supportEmail": "[support@your-domain]",
+    "jurisdiction": "[City], India"
+  },
+  "documents": [
+    {
+      "slug": "privacy",
+      "title": "Privacy Policy",
+      "summary": "What we collect, why, who processes it, how long we keep it, and your rights.",
+      "sections": [
+        {
+          "h": "Who we are",
+          "p": [
+            "Stockwell is run by {{company}}, {{address}} (\"we\"). We decide why and how your personal data is used, so under India's Digital Personal Data Protection Act, 2023 (DPDP Act) we are the Data Fiduciary, and under the EU and UK GDPR we are the controller.",
+            "For anything about your data, write to {{privacyEmail}}. Our Grievance Officer is {{grievanceOfficer}}, reachable at the same address. We reply within 30 days."
+          ]
+        },
+        {
+          "h": "What we collect",
+          "ul": [
+            "Account details: your name, email address and a one-way hash of your password. We never see or store the password itself.",
+            "Workspace data you or your team enter: items, stock, warehouses, lots, orders, counts, settings and uploaded logos. Your organisation owns this data; for it we act on your organisation's instructions (as a Data Processor under the DPDP Act and GDPR).",
+            "Activity records: an audit log of who changed what and when, kept so your team can trace stock changes.",
+            "Sign-in records: session tokens (stored only as hashes on our side), failed sign-in counts and the browser name you signed in from.",
+            "Error reports: when the app crashes, a report of the error and the page it happened on. These reports do not contain your workspace data.",
+            "Contact-form messages: the name, email and message you send us.",
+            "Technical logs: our hosting providers record IP addresses and request details to deliver and protect the service."
+          ]
+        },
+        {
+          "h": "Why we use it, and on what basis",
+          "ul": [
+            "To provide the service you signed up for: your account, your workspace, and the emails it sends (sign-in links, invites, alerts and the optional weekly summary). Basis: our contract with you, and your consent given at sign-up.",
+            "To keep the service secure: rate limits, locking accounts after repeated failed sign-ins, the audit log and error reports. Basis: legitimate interest in protecting you and the service, and legal obligations.",
+            "To answer you when you contact us. Basis: your request.",
+            "We do not sell personal data, we do not show ads, and we do not use your data to train AI models. The Insights feature works out estimates from your own stock data inside your workspace."
+          ]
+        },
+        {
+          "h": "Who processes it for us",
+          "p": [
+            "We use a few service providers (processors). They may only use your data to provide their service to us. The current list, with what each does and where it stores data, is on our Subprocessors page. We will update that page before adding a new one."
+          ]
+        },
+        {
+          "h": "Transfers outside India",
+          "p": [
+            "Some providers store or process data outside India, for example in the United States. We only transfer data to countries the Government of India has not restricted, and for people in the EU or UK we rely on the providers' Standard Contractual Clauses."
+          ]
+        },
+        {
+          "h": "How long we keep it",
+          "ul": [
+            "Account and workspace data: for as long as the account or workspace exists. When an admin deletes a workspace, its data is deleted; copies in backups age out within [backup retention period].",
+            "Audit log: for as long as the workspace exists, because it explains every stock change.",
+            "Sign-in sessions: up to 30 days of inactivity; expired sessions and one-time links are removed automatically.",
+            "Error reports: 30 days, then deleted automatically.",
+            "Contact-form messages: up to [contact retention period], unless we need them longer to finish handling your request."
+          ]
+        },
+        {
+          "h": "Your rights",
+          "p": [
+            "You can ask us to give you a summary of your data, correct it, complete it or delete it, and you can withdraw your consent at any time (we will then close your account, since the service cannot run without it). Under GDPR you can also object to processing, restrict it and receive your data in a portable format. You can nominate someone to use these rights for you if you die or cannot act.",
+            "Some of this is already in the app: you can change your name and email in Account, and a workspace admin can export all workspace data and delete the workspace in Settings. For anything else, write to {{privacyEmail}}.",
+            "If you are not satisfied with our answer, you can complain to the Data Protection Board of India, or, in the EU or UK, to your local data protection authority."
+          ]
+        },
+        {
+          "h": "Data breaches",
+          "p": [
+            "If a breach affects your personal data, we will tell you and the Data Protection Board of India without undue delay, with what happened, what it means for you and what we are doing about it, and notify EU or UK authorities where GDPR requires it."
+          ]
+        },
+        {
+          "h": "Children",
+          "p": [
+            "Stockwell is a business tool and is not meant for anyone under 18. We do not knowingly collect data from children. If you believe a child has signed up, write to us and we will delete the account."
+          ]
+        },
+        {
+          "h": "Changes to this policy",
+          "p": [
+            "When we change this policy we update the date at the top. If the change matters to how your data is used, we tell account holders by email or in the app before it takes effect."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cookies",
+      "title": "Cookies and Local Storage",
+      "summary": "We set no tracking cookies. This is the short list of what the app keeps in your browser and why.",
+      "sections": [
+        {
+          "h": "The short version",
+          "p": [
+            "Stockwell does not use advertising or analytics cookies, and loads nothing from third parties to track you. Our fonts are served from our own site. What we keep in your browser is only what the app needs to work, so we do not ask for cookie consent."
+          ]
+        },
+        {
+          "h": "What the app stores in your browser",
+          "table": [
+            ["Name", "What it is for", "Kept until"],
+            ["Sign-in tokens", "Keep you signed in between visits", "You sign out, or 30 days without use"],
+            ["stockwell-theme, stockwell-theme-chosen", "Remember light or dark mode", "You clear site data"],
+            ["stockwell_locale", "Remember English or Hindi", "You clear site data"],
+            ["stockwell_current_org", "Remember which workspace you last opened", "You clear site data"],
+            ["stockwell_nav_folded", "Remember whether the menu is folded", "You clear site data"],
+            ["Dismissed notices", "Hide a checklist or announcement you closed", "You clear site data"]
+          ],
+          "p": [
+            "These are stored in your browser's local storage, not sent to us with every request, and never shared with anyone. The marketing site stores only your theme choice."
+          ]
+        },
+        {
+          "h": "Your choices",
+          "p": [
+            "You can clear these at any time in your browser's settings (site data). The app will forget your preferences and sign you out."
+          ]
+        },
+        {
+          "h": "If this changes",
+          "p": [
+            "If we ever add analytics or marketing tools, we will ask for your consent first, with Accept and Reject given equal weight, and load nothing until you choose. We will update this page before that happens."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "security",
+      "title": "Data Privacy and Security",
+      "summary": "How we keep workspace data separate, protected and recoverable.",
+      "sections": [
+        {
+          "h": "Your data stays in your workspace",
+          "ul": [
+            "Every record belongs to one workspace, and every request is checked against the workspace of the person making it. Automated tests try to read and change other workspaces' data and must fail.",
+            "Roles limit what each person can do: admins manage the workspace and team, managers manage stock, staff record work. Warehouse access can be limited per person.",
+            "Every change to stock and settings is written to an audit log with who did it and when. Stock corrections are added as new entries; history is never overwritten."
+          ]
+        },
+        {
+          "h": "Accounts and sign-in",
+          "ul": [
+            "Passwords are stored only as a slow, salted hash. Sign-in uses short-lived signed tokens, and refresh tokens are stored only as hashes.",
+            "Repeated failed sign-ins are rate limited and lock the account for a while.",
+            "One-time links (verification, password reset, invites) expire and work only once."
+          ]
+        },
+        {
+          "h": "In transit and in the browser",
+          "ul": [
+            "All traffic uses HTTPS. The app sends strict security headers, including a Content Security Policy that only allows our own scripts and fonts.",
+            "We load no third-party trackers or scripts."
+          ]
+        },
+        {
+          "h": "How we build it",
+          "ul": [
+            "Every change goes through a pull request and automated checks before it can reach production: type checks, over 700 automated tests, browser tests, a scan for secrets in the code, a scan for vulnerable dependencies and a static security analysis (CodeQL).",
+            "Production releases need a manual approval.",
+            "Error reports contain no workspace data and are deleted after 30 days."
+          ]
+        },
+        {
+          "h": "Backups and recovery",
+          "p": [
+            "Data is stored with our database provider, which keeps backups. Admins can also export a full copy of their workspace at any time from Settings. [Describe your backup schedule and restore process here.]"
+          ]
+        },
+        {
+          "h": "If something goes wrong",
+          "p": [
+            "If we find a security incident we contain it first, then work out what was affected. If personal data was involved we tell affected customers and the Data Protection Board of India without undue delay, and publish what we changed so it does not happen again."
+          ]
+        },
+        {
+          "h": "Report a vulnerability",
+          "p": [
+            "Email {{securityEmail}} with the steps to reproduce. Please give us reasonable time to fix it before you tell anyone else, and do not access or change other people's data while testing. We will reply within five working days and keep you informed. Our contact is also published at /.well-known/security.txt."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "terms",
+      "title": "Terms of Service",
+      "summary": "The agreement between you and us when you use Stockwell.",
+      "sections": [
+        {
+          "h": "The agreement",
+          "p": [
+            "These terms are an agreement between you (and the organisation you sign up for, if any) and {{company}}, {{address}}. By creating an account you agree to them and to our Privacy Policy. If you sign up for an organisation, you confirm you may bind it."
+          ]
+        },
+        {
+          "h": "Your account",
+          "ul": [
+            "You must be at least 18 and give accurate details.",
+            "Keep your password safe. You are responsible for what happens under your account and for the people you invite to your workspace.",
+            "Tell us at {{supportEmail}} if you think your account has been misused."
+          ]
+        },
+        {
+          "h": "Your data",
+          "p": [
+            "You own the data you put into Stockwell. You give us permission to store and process it only to provide the service to you. You can export it at any time. When a workspace is deleted, we delete its data as described in the Privacy Policy. Where we process personal data on your behalf, our Data Processing Agreement applies; ask {{privacyEmail}} for a copy."
+          ]
+        },
+        {
+          "h": "Acceptable use",
+          "p": ["Do not:"],
+          "ul": [
+            "break the law, or store data you have no right to store;",
+            "try to access other workspaces, other accounts or our systems beyond what the app lets you do (report security issues as described on our Security page instead);",
+            "overload, scrape or disrupt the service, or get around rate limits;",
+            "send spam or malware through invites, webhooks or any other feature;",
+            "resell the service without our written agreement."
+          ]
+        },
+        {
+          "h": "Plans and payment",
+          "p": [
+            "[Describe your plans, prices, billing period, taxes (GST), renewals, refunds and what happens when payment fails. Until paid plans exist, say that the service is currently free and that you will give at least 30 days' notice before charging.]"
+          ]
+        },
+        {
+          "h": "Availability and changes",
+          "p": [
+            "We work to keep Stockwell available and your data safe, but we provide it \"as is\" and do not promise it will always be available or free of errors. We may change or remove features; if a change takes away something important you rely on, we will tell you in advance where we reasonably can."
+          ]
+        },
+        {
+          "h": "Liability",
+          "p": [
+            "To the extent the law allows, we are not liable for indirect or consequential losses, such as lost profits or lost sales, and our total liability for any claim is limited to the amount you paid us in the 12 months before it arose. Nothing in these terms limits liability that cannot be limited by law. Stock figures in the app depend on what your team records; check critical quantities before you rely on them."
+          ]
+        },
+        {
+          "h": "Ending the agreement",
+          "p": [
+            "You can stop using Stockwell and delete your workspace at any time. We may suspend or close an account that seriously or repeatedly breaks these terms, after warning you unless the situation is urgent. You can export your data before a planned closure."
+          ]
+        },
+        {
+          "h": "Changes and law",
+          "p": [
+            "We may update these terms; we will tell account holders before material changes take effect and update the date at the top. These terms are governed by the laws of India, and the courts of {{jurisdiction}} have jurisdiction. Questions: {{supportEmail}}."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "subprocessors",
+      "title": "Subprocessors",
+      "summary": "The service providers that process data for us, what they do and where.",
+      "sections": [
+        {
+          "h": "Current providers",
+          "table": [
+            ["Provider", "What it does for us", "Data involved", "Location"],
+            ["Convex, Inc.", "Database and backend: stores accounts and workspace data, runs the app's server code", "All account and workspace data", "[Region of your Convex deployment, e.g. United States]"],
+            ["Vercel Inc.", "Hosting: serves the app and the website", "IP addresses and request logs", "Global edge network, United States"],
+            ["Resend, Inc.", "Email delivery: sign-in links, invites, alerts and the weekly summary", "Recipient email address and email content", "United States"]
+          ]
+        },
+        {
+          "h": "Changes",
+          "p": [
+            "We update this page before a new provider starts processing personal data. Business customers with a Data Processing Agreement can ask to be notified by email at {{privacyEmail}}."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "accessibility",
+      "title": "Accessibility Statement",
+      "summary": "What we do to make Stockwell usable for everyone, and how to tell us when it is not.",
+      "sections": [
+        {
+          "h": "Our aim",
+          "p": [
+            "We want everyone on your team to be able to use Stockwell, including people who use a keyboard, a screen reader or zoom. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA."
+          ]
+        },
+        {
+          "h": "What we do",
+          "ul": [
+            "Every page can be used with a keyboard, with a visible focus outline and a skip-to-content link.",
+            "Forms have labels and show errors next to the field; dialogs close with Escape.",
+            "Text and controls meet contrast requirements in light and dark mode, and motion is reduced when your system asks for it.",
+            "Pages work on phones, and the stock-take screen is designed for one-handed use.",
+            "Browser tests check keyboard access and page structure on every change."
+          ]
+        },
+        {
+          "h": "Known gaps",
+          "p": [
+            "Some charts are visual only; their numbers are also shown in tables or summaries next to them. The Hindi translation does not yet cover every screen. [List any other known issues.]"
+          ]
+        },
+        {
+          "h": "Tell us",
+          "p": [
+            "If something is hard to use, email {{supportEmail}} with the page and what happened. We reply within five working days."
+          ]
+        }
+      ]
+    }
+  ]
+}

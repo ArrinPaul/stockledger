@@ -15,12 +15,14 @@ test.describe("Sign-up and email verification", () => {
     await page.getByLabel("Full name").fill("Nina Field");
     await page.getByLabel("Email").fill("nina@example.test");
     await page.getByLabel("Password").fill(STRONG);
+    await expect(page.getByRole("button", { name: "Create account" })).toBeDisabled();
+    await page.getByRole("checkbox", { name: /Terms of Service/ }).check();
     await page.getByRole("button", { name: "Create account" }).click();
 
     await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     await expect(page.getByText(/we sent a verification link to nina@example.test/)).toBeVisible();
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ path: "authApi:signUp", args: { email: "nina@example.test", name: "Nina Field", password: STRONG } });
+    expect(calls[0]).toMatchObject({ path: "authApi:signUp", args: { email: "nina@example.test", name: "Nina Field", password: STRONG, acceptedTerms: expect.any(String) } });
     expect(page.url()).not.toContain(STRONG);
   });
 

@@ -3,6 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { jwtVerify, createLocalJWKSet } from "jose";
 import { api } from "./_generated/api";
 import { publicJwks } from "./lib/jwt";
+import { TERMS_VERSION } from "./lib/legal";
 import { passwordPolicyError, hashPassword, verifyPassword } from "./lib/password";
 import { expectConvexError, newTest, type TestConvex } from "./test.setup";
 
@@ -34,7 +35,7 @@ function tokenFromLink(link: string) {
 }
 
 async function signUpAndVerify(t: TestConvex, email = "nina@farm.test") {
-  await t.action(api.authApi.signUp, { email, password: PASSWORD, name: "Nina Field" });
+  await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email, password: PASSWORD, name: "Nina Field" });
   await t.action(api.authApi.verifyEmail, { token: tokenFromLink(links[links.length - 1]) });
 }
 
@@ -60,11 +61,12 @@ describe("password helpers", () => {
 describe("sign-up and email verification", () => {
   it("creates an unverified account with its own organization and sends a link", async () => {
     const t = newTest();
-    const res = await t.action(api.authApi.signUp, { email: " Nina@Farm.test ", password: PASSWORD, name: "Nina Field" });
+    const res = await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: " Nina@Farm.test ", password: PASSWORD, name: "Nina Field" });
     expect(res.status).toBe("verification_sent");
     const users = await t.run(async (ctx) => ctx.db.query("users").collect());
     expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ email: "nina@farm.test", role: "ADMIN" });
+    expect(users[0]).toMatchObject({ email: "nina@farm.test", role: "ADMIN", termsAcceptedVersion: TERMS_VERSION });
+    expect(users[0].termsAcceptedAt).toBeTypeOf("number");
     expect(users[0].emailVerifiedAt).toBeUndefined();
     expect(users[0].passwordHash).not.toContain(PASSWORD);
     expect(users[0].organizationId).toBeDefined();
@@ -72,9 +74,17 @@ describe("sign-up and email verification", () => {
     expect(links[0]).toMatch(/^https:\/\/app\.test\/verify-email\?token=/);
   });
 
+  it("refuses a sign-up that did not agree to the current terms", async () => {
+    const t = newTest();
+    const base = { email: "nina@farm.test", password: PASSWORD, name: "Nina" };
+    await expectConvexError(t.action(api.authApi.signUp, base), /Terms of Service/);
+    await expectConvexError(t.action(api.authApi.signUp, { ...base, acceptedTerms: "2000-01-01" }), /Terms of Service/);
+    expect(await t.run(async (ctx) => ctx.db.query("users").collect())).toHaveLength(0);
+  });
+
   it("stores only a hash of the verification token", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     const token = tokenFromLink(links[0]);
     const rows = await t.run(async (ctx) => ctx.db.query("authTokens").collect());
     expect(rows).toHaveLength(1);
@@ -83,16 +93,16 @@ describe("sign-up and email verification", () => {
 
   it("rejects weak passwords, bad emails and empty names", async () => {
     const t = newTest();
-    await expectConvexError(t.action(api.authApi.signUp, { email: "a@x.test", password: "short", name: "A" }), /at least/);
-    await expectConvexError(t.action(api.authApi.signUp, { email: "nope", password: PASSWORD, name: "A" }), /valid email/);
-    await expectConvexError(t.action(api.authApi.signUp, { email: "a@x.test", password: PASSWORD, name: "  " }), /name/);
+    await expectConvexError(t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "a@x.test", password: "short", name: "A" }), /at least/);
+    await expectConvexError(t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nope", password: PASSWORD, name: "A" }), /valid email/);
+    await expectConvexError(t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "a@x.test", password: PASSWORD, name: "  " }), /name/);
     expect(await t.run(async (ctx) => ctx.db.query("users").collect())).toHaveLength(0);
   });
 
   it("does not reveal that an email is already registered and creates no second account", async () => {
     const t = newTest();
     await signUpAndVerify(t);
-    const res = await t.action(api.authApi.signUp, { email: "nina@farm.test", password: "Other-pass-99", name: "Mallory" });
+    const res = await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: "Other-pass-99", name: "Mallory" });
     expect(res.status).toBe("verification_sent");
     const users = await t.run(async (ctx) => ctx.db.query("users").collect());
     expect(users).toHaveLength(1);
@@ -103,9 +113,9 @@ describe("sign-up and email verification", () => {
     const t = newTest();
     const ATTACKER = "Attacker-pass-77";
     // 1. The attacker registers the victim's address with a password they know.
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: ATTACKER, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: ATTACKER, name: "Nina" });
     // 2. The real owner signs up with their own password and opens the link sent to their mailbox.
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await t.action(api.authApi.verifyEmail, { token: tokenFromLink(links[links.length - 1]) });
     // 3. Only the owner's password works.
     await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: ATTACKER }), /Incorrect|Invalid|email or password/i);
@@ -115,16 +125,16 @@ describe("sign-up and email verification", () => {
 
   it("finding 2: the first link (from the attacker's sign-up) stops working once the owner signs up", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: "Attacker-pass-77", name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: "Attacker-pass-77", name: "Nina" });
     const first = tokenFromLink(links[0]);
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await expectConvexError(t.action(api.authApi.verifyEmail, { token: first }), /invalid or has expired/);
   });
 
   it("finding 2: a resent link still carries the owner's password", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: "Attacker-pass-77", name: "Nina" });
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: "Attacker-pass-77", name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await t.action(api.authApi.resendVerification, { email: "nina@farm.test" });
     await t.action(api.authApi.verifyEmail, { token: tokenFromLink(links[links.length - 1]) });
     await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: "Attacker-pass-77" }), /./);
@@ -134,7 +144,7 @@ describe("sign-up and email verification", () => {
   it("finding 2: signing up again over a VERIFIED account changes nothing", async () => {
     const t = newTest();
     await signUpAndVerify(t);
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: "Attacker-pass-77", name: "X" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: "Attacker-pass-77", name: "X" });
     expect(links).toHaveLength(1); // no new link for a verified account
     await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: "Attacker-pass-77" }), /./);
     expect((await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD })).accessToken).toBeTruthy();
@@ -142,7 +152,7 @@ describe("sign-up and email verification", () => {
 
   it("verification links work once and then fail", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     const token = tokenFromLink(links[0]);
     await t.action(api.authApi.verifyEmail, { token });
     await expectConvexError(t.action(api.authApi.verifyEmail, { token }), /invalid or has expired/);
@@ -151,7 +161,7 @@ describe("sign-up and email verification", () => {
 
   it("rejects an expired verification link", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await t.run(async (ctx) => {
       for (const row of await ctx.db.query("authTokens").collect()) await ctx.db.patch(row._id, { expiresAt: Date.now() - 1 });
     });
@@ -161,7 +171,7 @@ describe("sign-up and email verification", () => {
   it("auto-verifies when verification is switched off", async () => {
     process.env.AUTH_REQUIRE_EMAIL_VERIFICATION = "false";
     const t = newTest();
-    const res = await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    const res = await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     expect(res.status).toBe("ready");
     expect(links).toHaveLength(0);
     const tokens = await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD });
@@ -172,7 +182,7 @@ describe("sign-up and email verification", () => {
 describe("sign-in", () => {
   it("blocks sign-in until the email is verified", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD }), /EMAIL_NOT_VERIFIED/);
   });
 
@@ -248,7 +258,7 @@ describe("sign-in", () => {
 
   it("junk tokens cannot block a real reset or verification for everyone else", async () => {
     const t = newTest();
-    await t.action(api.authApi.signUp, { email: "nina@farm.test", password: PASSWORD, name: "Nina Field" });
+    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina Field" });
     const verifyToken = tokenFromLink(links[links.length - 1]);
     for (let i = 0; i < 70; i++) {
       await expectConvexError(t.action(api.authApi.verifyEmail, { token: "junk-" + i }), /invalid or has expired/);
