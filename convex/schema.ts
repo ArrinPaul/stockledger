@@ -84,6 +84,8 @@ export default defineSchema({
     timezone: v.optional(v.string()),
     notificationEmail: v.optional(v.string()),
     emailNotificationsEnabled: v.optional(v.boolean()),
+    /** Opt-in Monday summary email, sent to the same address as alert emails. */
+    weeklyDigestEnabled: v.optional(v.boolean()),
     retentionDays: v.optional(v.number()),
     // Branding: logo file in Convex storage, brand colour (#RRGGBB), default theme for people who have not chosen
     logoStorageId: v.optional(v.id("_storage")),

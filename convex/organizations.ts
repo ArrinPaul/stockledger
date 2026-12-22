@@ -61,6 +61,7 @@ export const updateOrganization = mutation({
     timezone: v.optional(v.string()),
     notificationEmail: v.optional(v.string()),
     emailNotificationsEnabled: v.optional(v.boolean()),
+    weeklyDigestEnabled: v.optional(v.boolean()),
     customDomainConfig: v.optional(customDomainConfigValidator),
   },
   handler: async (ctx, args) => {
@@ -76,6 +77,7 @@ export const updateOrganization = mutation({
       timezone?: string;
       notificationEmail?: string;
       emailNotificationsEnabled?: boolean;
+      weeklyDigestEnabled?: boolean;
       customDomainConfig?: typeof args.customDomainConfig;
       updatedAt: number;
     } = {
@@ -130,6 +132,9 @@ export const updateOrganization = mutation({
     }
     if (args.emailNotificationsEnabled !== undefined) {
       updates.emailNotificationsEnabled = args.emailNotificationsEnabled;
+    }
+    if (args.weeklyDigestEnabled !== undefined) {
+      updates.weeklyDigestEnabled = args.weeklyDigestEnabled;
     }
     if (updates.capacityWarningPct !== undefined || updates.capacityCriticalPct !== undefined) {
       const current = await ctx.db.get(args.id);

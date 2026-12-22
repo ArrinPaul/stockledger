@@ -1131,6 +1131,8 @@ export const en = {
     open: "Open StockLedger",
   },
   alertEmail: {
+    weeklyDigest: "Also send a weekly summary every Monday",
+    weeklyDigestHelp: "Low stock, lots about to expire and open purchase orders, in one email. Nothing is sent in a week with nothing to report.",
     title: "Email alerts",
     help: "When a low-stock, capacity, expiry or overdue-order alert is raised, an email is sent to this address.",
     address: "Send alerts to",
