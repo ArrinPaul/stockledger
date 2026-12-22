@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
@@ -34,6 +35,61 @@ export const listLots = orgQuery({
       lots = lots.filter((l) => l.status === args.status);
     }
     return lots;
+  },
+});
+
+const DAY_MS = 86_400_000;
+const EXPIRY_READ_LIMIT = 2000;
+
+/**
+ * First-expired-first-out view: active lots that have stock and an expiry date, soonest first, each marked
+ * with how urgent it is. `useFirst` flags, per item, the lot to pick next: the soonest one that has not expired.
+ */
+export const listByExpiry = orgQuery({
+  args: { organizationId: v.id("organizations") },
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const lots = (
+      await ctx.db
+        .query("lots")
+        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+        .take(EXPIRY_READ_LIMIT)
+    ).filter((l) => l.status === "ACTIVE" && l.quantity > 0);
+
+    const dated = lots.filter((l) => l.expiresAt !== undefined).sort((a, b) => a.expiresAt! - b.expiresAt!);
+    const names = new Map<string, string>();
+    const places = new Map<string, string>();
+    const firstForItem = new Set<string>();
+    type Band = "expired" | "week" | "month" | "later";
+    const rows: {
+      lotId: Id<"lots">; lotNumber: string; itemId: Id<"items">; itemName: string; warehouseName: string | null;
+      quantity: number; expiresAt: number; daysLeft: number; band: Band; useFirst: boolean;
+    }[] = [];
+    for (const l of dated) {
+      if (!names.has(l.itemId)) names.set(l.itemId, (await ctx.db.get(l.itemId))?.name ?? "Unknown item");
+      if (l.warehouseId && !places.has(l.warehouseId)) places.set(l.warehouseId, (await ctx.db.get(l.warehouseId))?.name ?? "");
+      const daysLeft = Math.ceil((l.expiresAt! - now) / DAY_MS);
+      const band: Band = l.expiresAt! <= now ? "expired" : daysLeft <= 7 ? "week" : daysLeft <= 30 ? "month" : "later";
+      const useFirst = band !== "expired" && !firstForItem.has(l.itemId);
+      if (useFirst) firstForItem.add(l.itemId);
+      rows.push({
+        lotId: l._id,
+        lotNumber: l.lotNumber,
+        itemId: l.itemId,
+        itemName: names.get(l.itemId)!,
+        warehouseName: l.warehouseId ? places.get(l.warehouseId) || null : null,
+        quantity: l.quantity,
+        expiresAt: l.expiresAt!,
+        daysLeft,
+        band,
+        useFirst,
+      });
+    }
+    const count = (b: Band) => rows.filter((r) => r.band === b).length;
+    return {
+      rows,
+      counts: { expired: count("expired"), week: count("week"), month: count("month"), later: count("later"), noExpiry: lots.length - dated.length },
+    };
   },
 });
 
