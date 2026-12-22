@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { ConvexReactClient } from 'convex/react'
 import { ThemeProvider } from './contexts/ThemeContext.tsx'
 import { AuthProvider } from './auth/AuthProvider.tsx'
+import "@fontsource-variable/inter";
+import "@fontsource-variable/newsreader/opsz.css";
 import './index.css'
 import './i18n'
 import App from './App.tsx'

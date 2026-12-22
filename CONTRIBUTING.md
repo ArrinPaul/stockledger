@@ -15,7 +15,8 @@ Nothing goes straight to `master`. Every change is a branch, a pull request, and
 - **dependency-audit**: fails on any high or critical known vulnerability in either `package-lock.json`.
 - **secret-scan**: fails if a key or token appears anywhere in the code or its history.
 - **dependency-review**: on pull requests, flags newly added vulnerable packages.
-- **CodeQL**: separate workflow, scans the TypeScript for security bugs; also runs every Monday.
+- **codeql**: scans the TypeScript for security bugs. Part of the same CI workflow; there is no second workflow.
+- On a push to master only the scans and CodeQL run: the merged code already passed every check in its pull request.
 - **backend-e2e** is advisory (not required) until it has been green on GitHub for a while.
 - **CI gate** is the single required check. It is red if any required job is red or was skipped by mistake.
 
@@ -23,7 +24,7 @@ Nothing goes straight to `master`. Every change is a branch, a pull request, and
 Branch protection:
 1. Settings, Branches, Add branch ruleset (or "Add classic branch protection rule") for `master`.
 2. Turn on: *Require a pull request before merging* (1 approval, dismiss stale approvals, require review from Code Owners).
-3. Turn on: *Require status checks to pass*, and add **CI gate** and **CodeQL / CodeQL (JavaScript and TypeScript)** as required. Turn on *Require branches to be up to date*.
+3. Turn on: *Require status checks to pass*, and add **CI gate** as the only required check. Turn on *Require branches to be up to date*.
 4. Turn on: *Require conversation resolution*, *Block force pushes*, *Restrict deletions*. Turn on *Do not allow bypassing the above settings* (this applies it to admins too).
 5. If you work alone, GitHub will not let you approve your own pull request. Keep "1 approval" and add a second account, or set approvals to 0 and keep every other rule; the checks still gate the merge.
 

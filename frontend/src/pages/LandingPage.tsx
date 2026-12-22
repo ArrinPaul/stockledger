@@ -4,7 +4,8 @@ import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import BrandMark from "../components/BrandMark";
 import { useTheme } from "../contexts/ThemeContext";
 import { BRAND } from "../config/brand";
-import { TEMPLATE_COLOURS, WORKSPACE_TEMPLATES } from "../../../convex/lib/templates";
+import { WORKSPACE_TEMPLATES, type TemplateAlertRule } from "../../../convex/lib/templates";
+import { en } from "../i18n/locales/en";
 
 /* Public landing page. Mirrors marketing-site/. Every screen shown is the real app in demo mode. */
 
@@ -24,6 +25,63 @@ function Ledger({ title, rows, note, className = "" }: { title: string; rows: [s
         ))}
       </dl>
       {note}
+    </div>
+  );
+}
+
+function alertText(r: TemplateAlertRule) {
+  const n = r.thresholdValue;
+  if (r.ruleType === "LOW_STOCK") return `low stock under ${n}`;
+  if (r.ruleType === "EXPIRY_WINDOW") return `expiry within ${n} days`;
+  if (r.ruleType === "CAPACITY") return `bay over ${n}% full`;
+  return `order ${n} days late`;
+}
+
+/** The setup list: pick one, see exactly what applying it changes (read from the real template data). */
+function Setups() {
+  const [id, setId] = useState(WORKSPACE_TEMPLATES[0].id);
+  const t = WORKSPACE_TEMPLATES.find((x) => x.id === id) ?? WORKSPACE_TEMPLATES[0];
+  const rows: [string, string][] = [
+    ["Items are called", t.terms?.items ?? "Items"],
+    ["Places are called", t.terms?.warehouses ?? "Warehouses"],
+    ["Starter categories", t.categories.join(", ")],
+    ["Item fields", t.customFields.map((f) => f.name).join(", ") || "None, add your own"],
+    ["Units", t.units.map((u) => u.symbol).join(", ")],
+    ["Alerts", t.alertRules.map(alertText).join(", ") || "None"],
+    ["Modules on", t.modules.map((m) => en.modules.items[m as keyof typeof en.modules.items]?.name ?? m).join(", ") || "Core only"],
+  ];
+  return (
+    <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,360px)_1fr]">
+      <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+        {WORKSPACE_TEMPLATES.map((x) => (
+          <li key={x.id}>
+            <button
+              type="button"
+              aria-pressed={x.id === id}
+              onClick={() => setId(x.id)}
+              className={`flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-[15px] transition-colors ${
+                x.id === id ? "bg-[var(--surface)] font-medium text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {x.name}
+              {x.id === id && <ArrowRight size={16} aria-hidden="true" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-6" aria-live="polite">
+        <p className="font-mono text-xs text-[var(--text-muted)]">What this setup changes</p>
+        <h3 className="mt-2 font-display text-2xl font-medium">{t.name}</h3>
+        <p className="mt-2 max-w-xl text-[var(--text-secondary)]">{t.description}</p>
+        <dl className="mt-5">
+          {rows.map(([k, v]) => (
+            <div key={k} className="grid gap-1 border-t border-[var(--border-light)] py-2.5 sm:grid-cols-[160px_1fr] sm:gap-4">
+              <dt className="text-sm text-[var(--text-muted)]">{k}</dt>
+              <dd className="text-[15px]">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }
@@ -180,7 +238,7 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <section className={`${WRAP} grid items-center gap-12 pb-20 pt-10 lg:pt-16 lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
+      <section className={`${WRAP} grid items-center gap-12 pb-20 pt-10 lg:pb-32 lg:pt-16 lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
         <div className="lg:pt-6">
           <p className="text-sm text-[var(--text-muted)]">Inventory software for small warehouses</p>
           <h1 className="mt-4 font-display text-5xl font-medium leading-[1.02] tracking-[-0.02em] md:text-[68px]">
@@ -201,8 +259,8 @@ export default function LandingPage() {
         <div className="relative lg:pl-6">
           <Ledger
             title="Bay B · today"
-            rows={[["Receive · pallet 114", "+240"], ["Pick · order SO-2031", "−60", "neg"], ["Count adjust · approved", "−3", "neg"], ["On hand", "177"]]}
-            className="relative z-10 w-[300px] lg:absolute lg:-bottom-10 lg:-left-8"
+            rows={[["Receive · pallet 114", "+240"], ["Pick · order SO-2031", "−60", "neg"], ["On hand", "180"]]}
+            className="relative z-10 w-[280px] lg:absolute lg:-bottom-24 lg:-left-10"
           />
           <Frame
             src={theme === "dark" ? "/landing/hero-dark.jpg" : "/landing/hero.jpg"}
@@ -277,17 +335,7 @@ export default function LandingPage() {
         <div className={WRAP}>
           <h2 className="max-w-2xl font-display text-4xl font-medium leading-tight md:text-5xl">Start from a setup that fits your stockroom</h2>
           <p className="mt-4 max-w-2xl text-lg text-[var(--text-secondary)]">Each one sets the words, the dashboard, starter categories, units, item fields and alert rules. Change anything later.</p>
-          <ul className="mt-10 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            {WORKSPACE_TEMPLATES.map((t) => (
-              <li key={t.id} className="flex items-start gap-3 border-t border-[var(--border)] pt-3">
-                <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TEMPLATE_COLOURS[t.id] ?? "var(--text-muted)" }} aria-hidden="true" />
-                <span>
-                  <span className="block font-medium">{t.name}</span>
-                  <span className="block text-sm text-[var(--text-secondary)]">{t.description}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Setups />
         </div>
       </section>
 
