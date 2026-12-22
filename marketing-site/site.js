@@ -4,10 +4,15 @@
   var tb=d.querySelector('.topbar');
   function onScroll(){tb&&tb.classList.toggle('scrolled',window.scrollY>8)}
   onScroll();window.addEventListener('scroll',onScroll,{passive:true});
+  // Product screenshots follow the theme: img/x.jpg in light, img/x-dark.jpg in dark.
+  var shots=[].slice.call(d.querySelectorAll('.frame img,.pan img'));
+  function themeImages(){var dark=h.dataset.theme==='dark';shots.forEach(function(i){var l=i.dataset.light||(i.dataset.light=i.getAttribute('src'));i.src=dark?l.replace(/\.jpg$/,'-dark.jpg'):l})}
+  themeImages();
   var t=d.querySelector('.theme-toggle');
   if(t)t.addEventListener('click',function(){
     var n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;
     try{localStorage.setItem('sl_theme',n)}catch(e){}
+    themeImages();
   });
   var tl=d.querySelector('.tabs');
   if(tl){
@@ -15,6 +20,7 @@
     var pick=function(t,focus){tabs.forEach(function(x){var on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;var p=d.getElementById(x.getAttribute('aria-controls'));if(p)p.hidden=!on});if(focus)t.focus()};
     tabs.forEach(function(t,i){
       t.addEventListener('click',function(){pick(t,false)});
+      t.addEventListener('mouseenter',function(){pick(t,false)});
       t.addEventListener('keydown',function(e){var k=e.key,n=k==='ArrowRight'?i+1:k==='ArrowLeft'?i-1:k==='Home'?0:k==='End'?tabs.length-1:-1;if(n<0)return;e.preventDefault();pick(tabs[(n+tabs.length)%tabs.length],true)});
     });
   }

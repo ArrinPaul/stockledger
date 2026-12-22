@@ -1,10 +1,11 @@
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthShell, FormMessage, PasswordInput } from "../components/auth/AuthShell";
 import { Button, Input } from "../components/ui";
 import { errorMessage, signUp } from "../auth/authClient";
 import { useAuth } from "../auth/authContext";
+import { TERMS_VERSION } from "../../../convex/lib/legal";
 
 const MIN_LENGTH = 10;
 
@@ -18,6 +19,7 @@ export default function SignUpPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [agreed, setAgreed] = useState(false);
 
   const weak = password.length > 0 && (password.length < MIN_LENGTH || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password));
 
@@ -26,7 +28,7 @@ export default function SignUpPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await signUp(name, email, password);
+      const res = await signUp(name, email, password, TERMS_VERSION);
       if (res.status === "ready") {
         await signIn(email, password); // verification is switched off for this deployment
       } else {
@@ -72,8 +74,20 @@ export default function SignUpPage() {
             hint={t("auth.signup.hint", { min: MIN_LENGTH })}
             error={weak ? t("auth.signup.weak") : undefined}
           />
+          <label className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+            <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--ink)]" />
+            <span>
+              <Trans
+                i18nKey="auth.signup.agree"
+                components={{
+                  terms: <Link to="/terms" target="_blank" className="text-[var(--accent-text)] underline" />,
+                  privacy: <Link to="/privacy" target="_blank" className="text-[var(--accent-text)] underline" />,
+                }}
+              />
+            </span>
+          </label>
           {error && <FormMessage kind="error">{error}</FormMessage>}
-          <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!name || !email || !password || weak}>
+          <Button type="submit" variant="primary" loading={busy} className="w-full" disabled={!name || !email || !password || weak || !agreed}>
             {t("auth.signup.submit")}
           </Button>
         </form>

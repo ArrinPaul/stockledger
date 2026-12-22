@@ -3,6 +3,10 @@ export const en = {
   auth: {
     shell: {
       footerNote: "Admin, Manager, and Operator access · Organization isolated",
+      storage: "No tracking cookies. The app keeps only what it needs in your browser.",
+      privacy: "Privacy",
+      terms: "Terms",
+      cookies: "Cookies and storage",
       language: "Change language",
       theme: "Switch light or dark theme",
       showPassword: "Show characters",
@@ -33,6 +37,7 @@ export const en = {
       have: "Already have an account?",
       signIn: "Sign in",
       weak: "Password is too weak.",
+      agree: "I agree to the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>",
       hint: "At least {{min}} characters with a letter and a number.",
       sent: "If this address can be registered, we sent a verification link to {{email}}. Open it to finish creating your account.",
     },

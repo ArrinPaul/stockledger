@@ -70,6 +70,7 @@ export const createAccount = internalMutation({
     name: v.string(),
     passwordHash: v.string(),
     verified: v.boolean(),
+    termsVersion: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db
@@ -84,6 +85,8 @@ export const createAccount = internalMutation({
       name: args.name,
       passwordHash: args.passwordHash,
       emailVerifiedAt: args.verified ? now : undefined,
+      termsAcceptedVersion: args.termsVersion,
+      termsAcceptedAt: args.termsVersion ? now : undefined,
       role: "ADMIN",
       organizationId,
       createdAt: now,

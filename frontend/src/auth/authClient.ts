@@ -142,8 +142,8 @@ export async function signIn(email: string, password: string) {
   store(pair);
 }
 
-export async function signUp(name: string, email: string, password: string) {
-  return await http.action(api.authApi.signUp, { name, email, password });
+export async function signUp(name: string, email: string, password: string, acceptedTerms: string) {
+  return await http.action(api.authApi.signUp, { name, email, password, acceptedTerms });
 }
 
 export async function verifyEmail(token: string) {

@@ -41,8 +41,12 @@ import AcceptInvitePage from "./pages/AcceptInvitePage";
 import { getPendingInvite } from "./auth/authClient";
 import SignUpPage from "./pages/SignUpPage";
 import LandingPage from "./pages/LandingPage";
+import LegalPage from "./pages/LegalPage";
+import legal from "./legal/documents.json";
 import NotFoundPage from "./pages/NotFoundPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
+
+const LEGAL_SLUGS = legal.documents.map((d) => d.slug);
 const TeamPage = lazy(() => import("./pages/TeamPage"));
 const CustomFieldsPage = lazy(() => import("./pages/CustomFieldsPage"));
 
@@ -187,6 +191,7 @@ function App() {
             <Route path="/accept-invite" element={<AcceptInvitePage />} />
             <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
             <Route path="/home" element={<LandingPage />} />
+            {LEGAL_SLUGS.map((slug) => <Route key={slug} path={`/${slug}`} element={<LegalPage slug={slug} />} />)}
 
             {/* Root: Landing page when signed out, Dashboard when signed in */}
             <Route path="/" element={<RootEntry />}>

@@ -7,6 +7,7 @@
 //  - Verification / reset tokens: random, single-use, expiring, stored only as a SHA-256 hash.
 //  - Responses for unknown emails are generic so the API does not reveal who has an account.
 
+import { TERMS_VERSION } from "./lib/legal";
 import { ConvexError, v } from "convex/values";
 import { action } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
@@ -86,8 +87,11 @@ async function sendLink(
 }
 
 export const signUp = action({
-  args: { email: v.string(), password: v.string(), name: v.string() },
+  args: { email: v.string(), password: v.string(), name: v.string(), acceptedTerms: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    if (args.acceptedTerms !== TERMS_VERSION) {
+      throw new ConvexError("Agree to the Terms of Service and Privacy Policy to create an account.");
+    }
     const email = normalizeEmail(args.email);
     const name = args.name.trim().slice(0, 100);
     if (!isValidEmail(email)) throw new ConvexError("Enter a valid email address.");
@@ -103,6 +107,7 @@ export const signUp = action({
       name,
       passwordHash,
       verified,
+      termsVersion: TERMS_VERSION,
     });
 
     if (!userId) {
