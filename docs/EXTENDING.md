@@ -1,6 +1,6 @@
-# Extending StockLedger Without Code (Metadata-Driven Custom Fields)
+# Extending Stockwell Without Code (Metadata-Driven Custom Fields)
 
-StockLedger uses a metadata-driven custom field architecture inspired by Odoo Studio, ERPNext Customize Form, and Salesforce Custom Fields.
+Stockwell uses a metadata-driven custom field architecture inspired by Odoo Studio, ERPNext Customize Form, and Salesforce Custom Fields.
 
 ## 1. Why Convex Schema Cannot Be Edited at Runtime
 

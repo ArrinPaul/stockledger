@@ -5,7 +5,9 @@
 import { MODULE_IDS, type ModuleId } from "./modules";
 import type { TemplateAlertRule, TemplateField, TemplateTerms, TemplateUnit, TemplateWidget, WorkspaceTemplate } from "./templates";
 
-export const SETUP_FORMAT = "stockledger-setup";
+export const SETUP_FORMAT = "stockwell-setup";
+/** Files exported before the rename still load. */
+const LEGACY_SETUP_FORMAT = "stockledger-setup";
 export const SETUP_VERSION = 1;
 export const SETUP_MAX_BYTES = 64 * 1024;
 
@@ -56,7 +58,7 @@ export function parseSetup(raw: string, knownWidgetTypes: readonly string[]): Pa
     }
     if (!isObject(data)) return fail("The file must hold one JSON object");
     onlyKeys(data, TOP_KEYS, "setup");
-    if (data.format !== SETUP_FORMAT) fail("This is not a StockLedger setup file");
+    if (data.format !== SETUP_FORMAT && data.format !== LEGACY_SETUP_FORMAT) fail("This is not a Stockwell setup file");
     if (data.version !== SETUP_VERSION) fail("This setup file has a version this app cannot read");
 
     const industry = data.industry;

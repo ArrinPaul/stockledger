@@ -1,6 +1,6 @@
 # Methodology
 
-How StockLedger decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects item demand, and when it raises alerts. Everything here is implemented in `convex/`.
+How Stockwell decides whether an allocation can go ahead, how it estimates when a resource will run out, how it projects item demand, and when it raises alerts. Everything here is implemented in `convex/`.
 
 There is no machine learning and no AI model in this project. The Insights page (`convex/insights.ts`) is plain arithmetic on your own records, and this document says exactly which rules it uses, so you can judge how far to trust them.
 

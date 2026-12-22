@@ -20,7 +20,7 @@ export function useTheme() {
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [theme, setTheme] = useState<Theme>(() => {
         if (typeof window !== "undefined") {
-            const saved = localStorage.getItem("agrotech-theme") as Theme | null;
+            const saved = localStorage.getItem("stockwell-theme") as Theme | null;
             if (saved) return saved;
             return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
@@ -34,15 +34,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         } else {
             root.classList.remove("dark");
         }
-        localStorage.setItem("agrotech-theme", theme);
+        localStorage.setItem("stockwell-theme", theme);
     }, [theme]);
 
     const toggleTheme = () => {
-        try { localStorage.setItem("agrotech-theme-chosen", "1"); } catch { /* ignore */ }
+        try { localStorage.setItem("stockwell-theme-chosen", "1"); } catch { /* ignore */ }
         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
     };
     const applyDefaultTheme = (next: Theme) => {
-        try { if (localStorage.getItem("agrotech-theme-chosen")) return; } catch { /* ignore */ }
+        try { if (localStorage.getItem("stockwell-theme-chosen")) return; } catch { /* ignore */ }
         setTheme(next);
     };
 

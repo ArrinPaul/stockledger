@@ -14,7 +14,9 @@ The full list is `WEBHOOK_EVENTS` in `convex/lib/webhookEvents.ts`. Management a
   "entityType": "item", "entityId": "…", "data": { "name": "Bolts" } }
 ```
 
-Headers: `X-StockLedger-Event`, `X-StockLedger-Timestamp` (seconds), `X-StockLedger-Signature`.
+Headers: `X-Stockwell-Event`, `X-Stockwell-Timestamp` (seconds), `X-Stockwell-Signature`.
+
+The same three are also sent under their old names (`X-StockLedger-Event`, `X-StockLedger-Timestamp`, `X-StockLedger-Signature`) so receivers written before the rename keep working. Switch to the new names; the old ones will be dropped in a later release.
 
 ## Check the signature
 

@@ -1,4 +1,4 @@
-// Security utilities for the StockLedger platform
+// Security utilities for the Stockwell platform
 
 /**
  * Input validation utilities

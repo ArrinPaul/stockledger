@@ -1133,7 +1133,7 @@ export const hi: DeepStrings<Messages> = {
     signIn: "स्वीकार करने के लिए साइन-इन करें",
     createAccount: "खाता बनाएँ",
     accepted: "आप संगठन में शामिल हो गए।",
-    open: "StockLedger खोलें",
+    open: "Stockwell खोलें",
   },
   alertEmail: {
     weeklyDigest: "हर सोमवार साप्ताहिक सारांश भी भेजें",

@@ -1,6 +1,6 @@
 {
-  "name": "StockLedger — Warehouse & Inventory Operations",
-  "short_name": "StockLedger",
+  "name": "Stockwell — Warehouse & Inventory Operations",
+  "short_name": "Stockwell",
   "description": "Universal multi-tenant warehouse and inventory operations platform.",
   "start_url": "/",
   "display": "standalone",

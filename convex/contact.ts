@@ -63,7 +63,7 @@ export const notify = internalAction({
     }
     const m = await ctx.runQuery(internal.contact.getMessage, { id: args.id });
     if (!m) return { sent: false as const };
-    const from = process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>";
+    const from = process.env.RESEND_FROM_EMAIL || "Stockwell <onboarding@resend.dev>";
     const html =
       `<p><b>${escapeHtml(m.name)}</b> &lt;${escapeHtml(m.email)}&gt;</p>` +
       (m.kind ? `<p>Stores: ${escapeHtml(m.kind)}</p>` : "") +

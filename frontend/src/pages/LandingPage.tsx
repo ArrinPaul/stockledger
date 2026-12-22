@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
+import BrandMark from "../components/BrandMark";
 import { useTheme } from "../contexts/ThemeContext";
 import { BRAND } from "../config/brand";
 
@@ -82,7 +83,7 @@ export default function LandingPage() {
       <header className="max-w-[1180px] mx-auto px-6 h-[72px] flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="w-8 h-8 flex items-center justify-center" style={{ background: "#F2B84B", color: "#1D1A14" }} aria-hidden="true">
-            <BookOpen size={17} />
+            <BrandMark size={17} />
           </span>
           <span className="font-display font-bold text-xl">{BRAND.name}</span>
         </Link>
@@ -113,7 +114,7 @@ export default function LandingPage() {
             <span style={{ background: "linear-gradient(transparent 62%, #F2B84B 62%)" }}>before</span> you promise it.
           </h1>
           <p className="font-display text-xl leading-relaxed mt-6 max-w-xl" style={{ color: "var(--text-secondary)" }}>
-            StockLedger is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once,
+            Stockwell is for small operators with one or a few stockrooms. Every unit in, out or moved is written down once,
             and nothing leaves a bay that cannot hold it.
           </p>
           <div className="flex flex-wrap items-center gap-5 mt-9">
@@ -147,7 +148,7 @@ export default function LandingPage() {
             <Eyebrow dark>The idea</Eyebrow>
             <h2 className="font-display font-bold text-5xl mt-3">Written down once.</h2>
             <p className="font-display text-xl leading-relaxed mt-5" style={{ color: "#D2C9AF" }}>
-              A spreadsheet lets anyone overwrite last week. A ledger does not. StockLedger keeps stock as a list of movements,
+              A spreadsheet lets anyone overwrite last week. A ledger does not. Stockwell keeps stock as a list of movements,
               so the number on screen can always be explained.
             </p>
           </div>

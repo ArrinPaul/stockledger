@@ -1,4 +1,4 @@
-// Generates the RSA key used to sign StockLedger access tokens.
+// Generates the RSA key used to sign Stockwell access tokens.
 // Usage:  node scripts/generate-auth-keys.mjs
 // Then:   npx convex env set JWT_PRIVATE_KEY "<printed value>"
 // Keep the key secret. Never commit it.

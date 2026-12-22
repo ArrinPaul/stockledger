@@ -147,7 +147,7 @@ test.describe("Email change confirmation", () => {
 
 test.describe("Language", () => {
   test("a saved Hindi preference translates the sign-in page", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("stockledger_locale", "hi"));
+    await page.addInitScript(() => localStorage.setItem("stockwell_locale", "hi"));
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "साइन इन करें" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);

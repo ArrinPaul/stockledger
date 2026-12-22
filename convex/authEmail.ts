@@ -22,16 +22,16 @@ export const sendAuthEmail = internalAction({
         : args.kind === "changeEmail"
           ? "Confirm your new email address"
           : args.kind === "invite"
-            ? `You are invited to join ${args.organizationName ?? "a StockLedger workspace"}`
+            ? `You are invited to join ${args.organizationName ?? "a Stockwell workspace"}`
             : "Reset your password";
     const intro =
       args.kind === "verify"
-        ? "Welcome to StockLedger. Confirm your email address to finish creating your account."
+        ? "Welcome to Stockwell. Confirm your email address to finish creating your account."
         : args.kind === "invite"
-          ? `${args.inviterName ?? "An administrator"} invited you to join ${args.organizationName ?? "their workspace"} on StockLedger. Sign in or create an account with this email address to accept.`
+          ? `${args.inviterName ?? "An administrator"} invited you to join ${args.organizationName ?? "their workspace"} on Stockwell. Sign in or create an account with this email address to accept.`
         : args.kind === "changeEmail"
-          ? "Confirm that this address should become the sign-in email for your StockLedger account. If this was not you, ignore this email."
-          : "We received a request to reset your StockLedger password. If this was not you, ignore this email.";
+          ? "Confirm that this address should become the sign-in email for your Stockwell account. If this was not you, ignore this email."
+          : "We received a request to reset your Stockwell password. If this was not you, ignore this email.";
     const action = args.kind === "verify" ? "Verify email" : args.kind === "changeEmail" ? "Confirm email" : args.kind === "invite" ? "Accept invitation" : "Reset password";
     const apiKey = process.env.RESEND_API_KEY;
 
@@ -43,7 +43,7 @@ export const sendAuthEmail = internalAction({
       return { sent: false as const };
     }
 
-    const from = process.env.AUTH_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "StockLedger <onboarding@resend.dev>";
+    const from = process.env.AUTH_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || "Stockwell <onboarding@resend.dev>";
     // Organization and inviter names are typed by users, so everything is escaped before it goes into HTML.
     const html = `<p>${escapeHtml(intro)}</p><p><a href="${escapeHtml(args.link)}">${escapeHtml(action)}</a></p><p>This link expires soon and works once.</p>`;
     try {

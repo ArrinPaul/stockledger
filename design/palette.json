@@ -1,5 +1,5 @@
 {
-  "_note": "The one source for StockLedger's core colours. Edit here, then run `npm run palette`. The app (frontend/src/index.css) and the marketing site (marketing-site/site.css) are generated from this; `npm run verify` fails if they drift.",
+  "_note": "The one source for Stockwell's core colours. Edit here, then run `npm run palette`. The app (frontend/src/index.css) and the marketing site (marketing-site/site.css) are generated from this; `npm run verify` fails if they drift.",
   "light": {
     "paper": "#F3ECD9",
     "surface": "#FFFDF6",

@@ -1,15 +1,17 @@
 <div align="center">
 
-# StockLedger
+# Stockwell
 
 **Inventory and warehouse software for small operators.**
 Pick a template, switch on the modules you need, shape the dashboard, and give every organization its own look. Every record belongs to one organization, and nobody can see another organization's data.
 
-![A tour of StockLedger: dashboard, customize mode, templates, modules, branding, announcements, insights, dark theme and Hindi](docs/img/tour.gif)
+![A tour of Stockwell: dashboard, customize mode, templates, modules, branding, announcements, insights, dark theme and Hindi](docs/img/tour.gif)
 
 <sub>The tour above is made from the screenshots below. Click any image to see it full size.</sub>
 
 </div>
+
+*Formerly called StockLedger. Old links and clones keep working.*
 
 **Stack:** React 19, Vite, Tailwind 4 (`frontend/`) · Convex backend (`convex/`) · built-in email and password sign-in with short-lived JWTs · Vitest and convex-test for the backend · Playwright for end-to-end tests · a static marketing site (`marketing-site/`).
 
@@ -64,6 +66,16 @@ Preview shows exactly what a template changes before you apply it.
 <summary><b>First-run setup</b>: nothing opens until the admin finishes</summary>
 
 [![First-run setup](docs/img/onboarding.jpg)](docs/img/onboarding.jpg)
+</details>
+
+<details>
+<summary><b>Expiry and first out, and counting on a phone</b></summary>
+
+[![Expiry page](docs/img/expiry.jpg)](docs/img/expiry.jpg)
+
+<img src="docs/img/stock-take.jpg" alt="Stock-take screen on a phone" width="280">
+
+The expiry page lists active lots soonest first and marks the one to use first. The phone screen counts one line at a time with the expected quantity hidden.
 </details>
 
 <details>

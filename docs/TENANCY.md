@@ -1,6 +1,6 @@
 # Multi-Tenancy & Authorization Architecture
 
-StockLedger enforces strict organization-level isolation across every Convex table and public function.
+Stockwell enforces strict organization-level isolation across every Convex table and public function.
 
 ## 1. Schema Rules
 

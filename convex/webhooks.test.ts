@@ -70,12 +70,15 @@ describe("webhooks", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string; headers: Record<string, string> }];
     expect(url).toBe(URL_A);
-    expect(init.headers["X-StockLedger-Event"]).toBe("CREATE_ITEM");
-    const ts = init.headers["X-StockLedger-Timestamp"];
+    expect(init.headers["X-Stockwell-Event"]).toBe("CREATE_ITEM");
+    expect(init.headers["X-StockLedger-Event"]).toBe("CREATE_ITEM"); // legacy name still sent
+    const ts = init.headers["X-Stockwell-Timestamp"];
+    expect(init.headers["X-StockLedger-Timestamp"]).toBe(ts);
     expect(Math.abs(Number(ts) - Date.now() / 1000)).toBeLessThan(5);
     // the signature covers "<timestamp>.<body>", so an old captured call cannot be replayed with a new timestamp
-    expect(init.headers["X-StockLedger-Signature"]).toBe(`sha256=${await hmacHex(secret, `${ts}.${init.body}`)}`);
-    expect(init.headers["X-StockLedger-Signature"]).not.toBe(`sha256=${await hmacHex(secret, init.body)}`);
+    expect(init.headers["X-Stockwell-Signature"]).toBe(`sha256=${await hmacHex(secret, `${ts}.${init.body}`)}`);
+    expect(init.headers["X-StockLedger-Signature"]).toBe(init.headers["X-Stockwell-Signature"]);
+    expect(init.headers["X-Stockwell-Signature"]).not.toBe(`sha256=${await hmacHex(secret, init.body)}`);
     const body = JSON.parse(init.body);
     expect(body).toMatchObject({ event: "CREATE_ITEM", organizationId: a.orgId, entityType: "item", entityId: itemId });
     expect(body.id).toBeTruthy();
@@ -101,7 +104,7 @@ describe("webhooks", () => {
     await a.as.ADMIN.mutation(api.integrations.createApiKey, { organizationId: a.orgId, name: "ci", scopes: ["items:read"] });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ headers: { "X-StockLedger-Event": "CREATE_ITEM" } });
+    expect((fetchMock.mock.calls[0] as unknown[])[1]).toMatchObject({ headers: { "X-Stockwell-Event": "CREATE_ITEM", "X-StockLedger-Event": "CREATE_ITEM" } });
   });
 
   it("a receiver that is down does not break the action that caused the event", async () => {

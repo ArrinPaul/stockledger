@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-do
 import {
   LayoutDashboard, Warehouse, Package, PackageOpen,
   ArrowRightLeft, ScanBarcode, Hourglass, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
-  Settings as SettingsIcon, Menu, X, LogOut, BookOpen as BrandIcon, Sun, Moon, Keyboard,
+  Settings as SettingsIcon, Menu, X, LogOut, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe, ChevronDown,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +29,7 @@ import {
   KeyboardShortcutsHelp,
 } from "../components/AccessibilityUI";
 
+import BrandMark from "../components/BrandMark";
 import { useModules, ROUTE_MODULE } from "../hooks/useModules";
 import { useApplyBranding } from "../hooks/useBranding";
 
@@ -128,7 +129,7 @@ export default function MainLayout() {
   async function handleLogout() {
     await signOut();
     try {
-      localStorage.removeItem("agrotech_current_org");
+      localStorage.removeItem("stockwell_current_org");
     } catch {
       /* ignore */
     }
@@ -191,7 +192,7 @@ export default function MainLayout() {
   // Menu groups the person has folded away. The group that holds the open page always stays open.
   const [foldedGroups, setFoldedGroups] = useState<string[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("stockledger_nav_folded") ?? "[]");
+      const saved = JSON.parse(localStorage.getItem("stockwell_nav_folded") ?? "[]");
       return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
     } catch {
       return [];
@@ -201,7 +202,7 @@ export default function MainLayout() {
     setFoldedGroups((cur) => {
       const next = cur.includes(section) ? cur.filter((s) => s !== section) : [...cur, section];
       try {
-        localStorage.setItem("stockledger_nav_folded", JSON.stringify(next));
+        localStorage.setItem("stockwell_nav_folded", JSON.stringify(next));
       } catch {
         /* storage unavailable */
       }
@@ -223,7 +224,7 @@ export default function MainLayout() {
             {branding?.logoUrl ? (
               <img src={branding.logoUrl} alt="" className="h-full w-full rounded-lg bg-white object-contain p-0.5" />
             ) : (
-              <BrandIcon size={17} />
+              <BrandMark size={17} />
             )}
           </div>
           {expanded && (

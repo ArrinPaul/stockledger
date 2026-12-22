@@ -318,6 +318,10 @@ export const dispatchWebhookEvent = internalAction({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Stockwell-Event": args.event,
+          "X-Stockwell-Timestamp": timestamp,
+          "X-Stockwell-Signature": `sha256=${sigHex}`,
+          // The old names, sent alongside for a while so receivers written before the rename keep working.
           "X-StockLedger-Event": args.event,
           "X-StockLedger-Timestamp": timestamp,
           "X-StockLedger-Signature": `sha256=${sigHex}`,

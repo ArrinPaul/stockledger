@@ -7,7 +7,7 @@ import { expectConvexError, seedWorld } from "./test.setup";
 
 const WIDGETS = Object.keys(WIDGET_REQUIRED_ROLES);
 const file = (over: Record<string, unknown> = {}) =>
-  JSON.stringify({ format: "stockledger-setup", version: 1, industry: "RETAIL", ...over });
+  JSON.stringify({ format: "stockwell-setup", version: 1, industry: "RETAIL", ...over });
 const bad = (raw: string) => {
   const r = parseSetup(raw, WIDGETS);
   expect(r.ok).toBe(false);
@@ -18,7 +18,7 @@ describe("reading a setup file", () => {
   it("accepts a minimal file and every built-in template written out as a file", () => {
     expect(parseSetup(file(), WIDGETS).ok).toBe(true);
     for (const t of WORKSPACE_TEMPLATES) {
-      const r = parseSetup(JSON.stringify({ format: "stockledger-setup", version: 1, ...t, id: undefined }), WIDGETS);
+      const r = parseSetup(JSON.stringify({ format: "stockwell-setup", version: 1, ...t, id: undefined }), WIDGETS);
       expect(r.ok, `${t.id}: ${r.ok ? "" : r.error}`).toBe(true);
     }
   });
@@ -31,7 +31,7 @@ describe("reading a setup file", () => {
   it("refuses anything that is not plain, known data", () => {
     expect(bad("not json")).toMatch(/valid JSON/);
     expect(bad("[]")).toMatch(/one JSON object/);
-    expect(bad(JSON.stringify({ format: "other", version: 1, industry: "RETAIL" }))).toMatch(/not a StockLedger/);
+    expect(bad(JSON.stringify({ format: "other", version: 1, industry: "RETAIL" }))).toMatch(/not a Stockwell/);
     expect(bad(file({ version: 2 }))).toMatch(/version/);
     expect(bad(file({ industry: "SPACE" }))).toMatch(/industry/);
     // things a setup file must never carry
