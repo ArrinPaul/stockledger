@@ -56,6 +56,18 @@ export const sendAlertEmail = internalAction({
       });
       return { status: "SKIPPED" as const };
     }
+    if ((await ctx.runMutation(internal.usage.consumeDaily, { organizationId: args.organizationId, what: "emails" })) !== null) {
+      await ctx.runMutation(internal.notifications.recordNotificationDelivery, {
+        organizationId: args.organizationId,
+        alertId: args.alertId,
+        channel: "email",
+        recipient: args.recipient,
+        subject: args.subject,
+        status: "SKIPPED",
+        error: "Daily email limit reached",
+      });
+      return { status: "SKIPPED" as const };
+    }
 
     try {
       const res = await fetch("https://api.resend.com/emails", {

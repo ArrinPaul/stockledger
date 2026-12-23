@@ -43,6 +43,10 @@ const dashboardSummary = {
 
 export const byFunction: Record<string, unknown> = {
   "auth:getCurrentUser": user,
+  "usage:getUsage": {
+    held: [["members", 4, 25], ["warehouses", 3, 50], ["items", 10, 5000], ["resources", 3, 1000], ["suppliers", 2, 500], ["apiKeys", 1, 10], ["webhooks", 8, 10]].map(([key, used, limit]) => ({ key, used, limit })),
+    daily: [{ key: "emails", used: 12, limit: 50 }, { key: "apiCalls", used: 340, limit: 5000 }],
+  },
   "organizations:listOrganizations": [{ ...organization, role: "ADMIN" }],
   "organizations:getOrganization": organization,
   "warehouses:listWarehouses": warehouses,

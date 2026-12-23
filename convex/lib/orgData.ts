@@ -37,5 +37,6 @@ export const ORG_TABLES = [
   "dashboardLayouts",
   "templateApplications",
   "savedViews",
+  "usageCounters",
   "auditLogs",
 ] as const;

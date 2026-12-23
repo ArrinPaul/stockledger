@@ -7,6 +7,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { logAudit } from "./lib/activity";
 import { assertCanMoveIntoOrganization } from "./lib/membership";
+import { reserve } from "./lib/usageLimits";
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -53,6 +54,7 @@ export const createInviteRecord = internalMutation({
     for (const inv of earlier) {
       if (!inv.acceptedAt && !inv.revokedAt) await ctx.db.patch(inv._id, { revokedAt: now });
     }
+    await reserve(ctx, args.organizationId, "members");
     const id = await ctx.db.insert("orgInvites", {
       organizationId: args.organizationId,
       email: args.email,

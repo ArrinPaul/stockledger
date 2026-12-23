@@ -9,6 +9,7 @@ import { logAudit } from "./lib/activity";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
 import { applyItemQuantityChange, recordStockMovement } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
+import { reserve } from "./lib/usageLimits";
 
 export async function allocatedQuantityForItem(ctx: QueryCtx, itemId: Id<"items">) {
   const allocations = await ctx.db
@@ -89,6 +90,7 @@ export const createItem = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "create_item");
+    await reserve(ctx, ctx.orgId, "items");
     if (!Number.isFinite(args.quantity) || args.quantity < 0) {
       throw new ConvexError("Quantity cannot be negative");
     }

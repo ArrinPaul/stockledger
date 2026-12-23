@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { orgQuery } from "./lib/orgFunctions";
 import { allocationsInRange, capped, type CapState } from "./lib/reportRead";
+import { namesNoHiddenWarehouse } from "./lib/hiddenWarehouses";
 
 // Warehouse utilization report
 export const getWarehouseReport = orgQuery({
@@ -420,7 +421,7 @@ export const getDashboardSummary = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
     const t: CapState = { truncated: false };
-    const [allWarehouses, items, resources, allAllocations, auditLogs] = await Promise.all([
+    const [allWarehouses, items, resources, allAllocations, recentLogs] = await Promise.all([
       capped(ctx.db
         .query("warehouses")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t),
@@ -437,9 +438,10 @@ export const getDashboardSummary = orgQuery({
         .query("auditLogs")
         .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
         .order("desc")
-        .take(10),
+        .take(ctx.permittedWarehouseIds ? 100 : 10),
     ]);
     const warehouses = allWarehouses.filter((w) => ctx.canAccessWarehouse(w._id, "read"));
+    const auditLogs = recentLogs.filter(await namesNoHiddenWarehouse(ctx)).slice(0, 10);
     const allocations = allAllocations.filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
     
     // Calculate warehouse utilization

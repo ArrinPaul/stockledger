@@ -5,6 +5,8 @@ import { mutation, query } from "../_generated/server";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import { ALL_ROLES, requireUser, type Role } from "./auth";
+import { enforceKeyedRateLimit } from "./rateLimit";
+import { WRITES_PER_HOUR } from "./usageLimits";
 
 export interface WarehouseAccessHelper {
   /** Null when the user has unrestricted org-wide warehouse access (ADMIN or no overrides). */
@@ -146,6 +148,7 @@ export function orgMutation<ArgsValidator extends PropertyValidators, Output>(co
     args: config.args,
     handler: (async (ctx: MutationCtx, args: ObjectType<ArgsValidator>): Promise<Output> => {
       const extra = await buildOrgContext(ctx, args as Record<string, unknown>, allowedRoles);
+      await enforceKeyedRateLimit(ctx, `writes:${extra.user._id}`, WRITES_PER_HOUR);
       const orgCtx: OrgMutationCtx = Object.assign(Object.create(ctx), extra);
       return await config.handler(orgCtx, args);
     }) as never,

@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, logAudit, raiseAlert } from "./lib/activity";
+import { namesNoHiddenWarehouse } from "./lib/hiddenWarehouses";
 
 // Alerts are created automatically by allocations, deallocations and stock
 // changes (see lib/activity.ts). There is deliberately no public createAlert.
@@ -23,6 +24,8 @@ export const listAlerts = orgQuery({
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .order("desc")
       .take(500);
+    const visible = await namesNoHiddenWarehouse(ctx);
+    alerts = alerts.filter((a) => visible({ ...a, text: `${a.title} ${a.message}` }));
     if (args.unreadOnly) alerts = alerts.filter((a) => !a.read && !a.dismissed);
     if (args.limit) alerts = alerts.slice(0, args.limit);
     return alerts;
@@ -37,7 +40,8 @@ export const getUnreadCount = orgQuery({
       .query("alerts")
       .withIndex("by_read", (q) => q.eq("organizationId", args.organizationId).eq("read", false))
       .collect();
-    return alerts.filter((a) => !a.dismissed).length;
+    const visible = await namesNoHiddenWarehouse(ctx);
+    return alerts.filter((a) => !a.dismissed && visible({ ...a, text: `${a.title} ${a.message}` })).length;
   },
 });
 

@@ -65,6 +65,38 @@ describe("per-warehouse limits hold on every path", () => {
     expect(warehouseUtilization.map((w) => w.id)).toEqual([open]);
   });
 
+  it("the audit log and alerts do not mention it, even after it is deleted", async () => {
+    const { t, a, open, hidden, org } = await restricted();
+    await t.run(async (ctx) => {
+      const log = (action: string, entityType: string, entityId: string, details: object) =>
+        ctx.db.insert("auditLogs", { action, entityType, entityId, details, performedBy: a.userIds.ADMIN, organizationId: a.orgId, timestamp: Date.now() });
+      await log("BY_NAME", "transfer", "x", { from: "Open", to: "Hidden" });
+      await log("BY_ID", "transfer", "x", { toWarehouseId: hidden });
+      await log("ITSELF", "warehouse", hidden, {});
+      await log("ALLOWED", "warehouse", open, { name: "Open" });
+      const alert = (title: string, entityId: string) =>
+        ctx.db.insert("alerts", { organizationId: a.orgId, type: "CAPACITY_WARNING", title, message: "", severity: "warning", entityType: "warehouse", entityId, read: false, dismissed: false, createdAt: Date.now() });
+      await alert("Hidden is full", hidden);
+      await alert("Open is full", open);
+    });
+    const op = a.as.OPERATOR;
+    const actions = async () => (await op.query(api.auditLogs.listAuditLogs, org)).map((l) => l.action);
+    const secret = ["BY_NAME", "BY_ID", "ITSELF"];
+    expect(await actions()).toContain("ALLOWED");
+    expect((await actions()).filter((x) => secret.includes(x))).toEqual([]);
+    expect((await op.query(api.auditLogs.getRecentActivity, { ...org, limit: 50 })).filter((l) => secret.includes(l.action))).toEqual([]);
+    expect(await op.query(api.auditLogs.getLogsForEntity, { entityType: "warehouse", entityId: hidden })).toEqual([]);
+    expect(JSON.stringify((await op.query(api.reports.getDashboardSummary, org)).recentActivity)).not.toContain("Hidden");
+    expect((await op.query(api.alerts.listAlerts, org)).map((x) => x.title)).toEqual(["Open is full"]);
+    expect(await op.query(api.alerts.getUnreadCount, org)).toBe(1);
+
+    await t.run((ctx) => ctx.db.delete(hidden));
+    expect((await actions()).filter((x) => x === "BY_ID" || x === "ITSELF")).toEqual([]);
+    // An admin still sees the full log.
+    const all = (await a.as.ADMIN.query(api.auditLogs.listAuditLogs, org)).map((l) => l.action);
+    expect(all).toEqual(expect.arrayContaining([...secret, "ALLOWED"]));
+  });
+
   it("writes to the hidden warehouse are refused", async () => {
     const { t, a, hidden, itemId, org } = await restricted();
     const op = a.as.OPERATOR;

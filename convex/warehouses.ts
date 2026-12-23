@@ -9,6 +9,7 @@ import { warehouseInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
 import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
+import { reserve } from "./lib/usageLimits";
 
 function cleanText(value: string, label: string, max: number) {
   const t = value.trim();
@@ -29,6 +30,7 @@ export const createWarehouse = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "create_warehouse");
+    await reserve(ctx, ctx.orgId, "warehouses");
     if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
       throw new ConvexError("Total capacity must be greater than 0");
     }

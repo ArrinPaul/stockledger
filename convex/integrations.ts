@@ -5,6 +5,7 @@ import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { logAudit } from "./lib/activity";
 import { ALL_EVENTS, isWebhookEvent, wantsEvent } from "./lib/webhookEvents";
+import { reserve } from "./lib/usageLimits";
 
 async function sha256Hex(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -62,6 +63,7 @@ export const createApiKey = orgMutation({
     const rawKey = `sl_${randomHex(24)}`;
     const keyPrefix = rawKey.slice(0, 11);
     const keyHash = await sha256Hex(rawKey);
+    await reserve(ctx, ctx.orgId, "apiKeys");
     const id = await ctx.db.insert("apiKeys", {
       organizationId: args.organizationId,
       name,
@@ -212,6 +214,7 @@ export const createWebhook = orgMutation({
     }
     const secret = `whsec_${randomHex(24)}`;
     const now = Date.now();
+    await reserve(ctx, ctx.orgId, "webhooks");
     const id = await ctx.db.insert("webhooks", {
       organizationId: args.organizationId,
       url,
