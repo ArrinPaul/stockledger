@@ -6,6 +6,7 @@ import { enforceRateLimit } from "./lib/rateLimit";
 import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
 import { resourceTypeValidator as typeValidator } from "./lib/domain";
+import { reserve } from "./lib/usageLimits";
 
 function cleanName(name: string) {
   const t = name.trim();
@@ -35,6 +36,7 @@ export const createResource = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "create_resource");
+    await reserve(ctx, ctx.orgId, "resources");
     checkStock(args.stockQuantity);
     if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
       throw new ConvexError("Unit cost cannot be negative");

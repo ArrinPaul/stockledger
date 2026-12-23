@@ -421,6 +421,15 @@ export default defineSchema({
     .index("by_last_seen", ["lastSeen"]),
 
   // Rate limiting table
+  // Running counts for the large tables that have a limit (see lib/usageLimits.ts).
+  usageCounters: defineTable({
+    organizationId: v.id("organizations"),
+    key: v.string(),
+    count: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_org_key", ["organizationId", "key"]),
+
   rateLimits: defineTable({
     key: v.string(),
     attempts: v.number(),

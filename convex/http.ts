@@ -3,6 +3,7 @@ import { httpRouter } from "convex/server";
 import { ConvexError } from "convex/values";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { publicJwks } from "./lib/jwt";
 import { clientAddress } from "./lib/rateLimit";
 
@@ -44,6 +45,16 @@ async function authenticateApiRequest(
   return key;
 }
 
+/** Counts this call against the workspace's daily allowance. Returns the reply to send when it is used up. */
+async function overApiLimit(ctx: Parameters<Parameters<typeof httpAction>[0]>[0], organizationId: Id<"organizations">) {
+  const wait = await ctx.runMutation(internal.usage.consumeDaily, { organizationId, what: "apiCalls" });
+  if (wait === null) return null;
+  return new Response(JSON.stringify({ error: "Daily API limit reached" }), {
+    status: 429,
+    headers: { "Content-Type": "application/json", "Retry-After": String(wait) },
+  });
+}
+
 http.route({
   path: "/api/v1/items",
   method: "GET",
@@ -55,6 +66,8 @@ http.route({
         headers: { "Content-Type": "application/json" },
       });
     }
+    const limited = await overApiLimit(ctx, auth.organizationId);
+    if (limited) return limited;
     const params = new URL(request.url).searchParams;
     const limit = Number(params.get("limit") ?? "100");
     const { items, nextCursor } = await ctx.runQuery(internal.integrations.listItemsForApi, {
@@ -80,6 +93,8 @@ http.route({
         headers: { "Content-Type": "application/json" },
       });
     }
+    const limited = await overApiLimit(ctx, auth.organizationId);
+    if (limited) return limited;
     const movements = await ctx.runQuery(internal.integrations.listMovementsForApi, {
       organizationId: auth.organizationId,
     });

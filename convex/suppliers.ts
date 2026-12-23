@@ -4,6 +4,7 @@ import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { supplierInUse } from "./lib/openReferences";
 import { logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
+import { reserve } from "./lib/usageLimits";
 
 export const createSupplier = orgMutation({
   args: {
@@ -26,6 +27,7 @@ export const createSupplier = orgMutation({
     }
     const customFields = await validateCustomFields(ctx, args.organizationId, "supplier", args.customFields);
     const now = Date.now();
+    await reserve(ctx, ctx.orgId, "suppliers");
     const id = await ctx.db.insert("suppliers", {
       name,
       contactEmail: args.contactEmail?.trim() || undefined,

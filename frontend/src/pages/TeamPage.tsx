@@ -8,6 +8,7 @@ import AccessSection from "./team/AccessSection";
 import GeneralSection from "./team/GeneralSection";
 import TemplatesSection from "./team/TemplatesSection";
 import ModulesSection from "./team/ModulesSection";
+import UsageSection from "./team/UsageSection";
 import AnnouncementsSection from "./team/AnnouncementsSection";
 import BrandingSection from "./team/BrandingSection";
 import RegionalSection from "./team/RegionalSection";
@@ -31,7 +32,7 @@ export default function TeamPage({
     | "access"
     | "general"
     | "templates"
-    | "modules"
+    | "modules" | "usage"
     | "branding"
     | "announcements"
     | "regional"
@@ -122,6 +123,14 @@ export default function TeamPage({
             >
               {t("settings.announcements")}
             </button>
+            <button
+              type="button"
+              onClick={() => setTab("usage")}
+              aria-current={tab === "usage" ? "page" : undefined}
+              className={`whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${tab === "usage" ? "bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"}`}
+            >
+              {t("settings.usage")}
+            </button>
             <p className="hidden md:block px-3 pb-1 text-[11px] font-medium text-[var(--text-muted)] md:pt-4">{t("settings.groupInventory")}</p>
             <button
               type="button"
@@ -185,6 +194,7 @@ export default function TeamPage({
             {tab === "general" && <GeneralSection key={`${selectedOrganization?.industry}-${selectedOrganization?.capacityWarningPct}-${selectedOrganization?.capacityCriticalPct}`} />}
             {tab === "templates" && <TemplatesSection />}
             {tab === "modules" && <ModulesSection />}
+            {tab === "usage" && <UsageSection />}
             {tab === "branding" && <BrandingSection key={selectedOrganization?._id} />}
             {tab === "announcements" && <AnnouncementsSection />}
             {tab === "regional" && <RegionalSection key={`${selectedOrganization?.locale}-${selectedOrganization?.currency}-${selectedOrganization?.timezone}-${selectedOrganization?.valuationMethod}`} />}

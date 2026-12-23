@@ -150,6 +150,8 @@ Every business table has an `organizationId`, and every function checks it throu
 
 Each function states which roles may call it (`convex/lib/orgFunctions.ts`). Custom roles and per-warehouse permissions narrow this further.
 
+Every workspace has the same usage limits (members, warehouses, items, supplies, suppliers, API keys, webhooks, daily emails and API calls), and each person has an hourly limit on saves. All the numbers are in `convex/lib/usageLimits.ts`. Admins see their usage in Settings, Usage and limits.
+
 ## Quick start
 
 You need Node 22 and a Convex account.

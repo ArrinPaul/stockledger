@@ -6,6 +6,7 @@ import { checkResourceAlert, logAudit } from "./lib/activity";
 import { recordStockMovement } from "./lib/stockLedger";
 import { itemStatusValidator, resourceTypeValidator } from "./lib/domain";
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
+import { reserve } from "./lib/usageLimits";
 
 const MAX_IMPORT_ROWS = 200;
 
@@ -28,6 +29,7 @@ export const bulkImportWarehouses = orgMutation({
     if (args.rows.length > MAX_IMPORT_ROWS) {
       throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
     }
+    await reserve(ctx, ctx.orgId, "warehouses", args.rows.length);
 
     const now = Date.now();
     let imported = 0;
@@ -99,6 +101,7 @@ export const bulkImportItems = orgMutation({
     if (args.rows.length > MAX_IMPORT_ROWS) {
       throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
     }
+    await reserve(ctx, ctx.orgId, "items", args.rows.length);
 
     const now = Date.now();
     let imported = 0;
@@ -196,6 +199,7 @@ export const bulkImportResources = orgMutation({
     if (args.rows.length > MAX_IMPORT_ROWS) {
       throw new ConvexError(`Maximum ${MAX_IMPORT_ROWS} rows per import`);
     }
+    await reserve(ctx, ctx.orgId, "resources", args.rows.length);
 
     const now = Date.now();
     let imported = 0;

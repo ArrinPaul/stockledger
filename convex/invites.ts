@@ -45,6 +45,9 @@ export const sendInvite = action({
       throw new ConvexError("That person is already in your organization.");
     }
 
+    const wait = await ctx.runMutation(internal.usage.consumeDaily, { organizationId: args.organizationId, what: "emails" });
+    if (wait !== null) throw new ConvexError("This workspace has sent all the emails it can today. Please try again tomorrow.");
+
     const token = randomToken();
     await ctx.runMutation(internal.invitesInternal.createInviteRecord, {
       organizationId: args.organizationId,
