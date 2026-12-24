@@ -6,6 +6,7 @@ export const ORG_TABLES = [
   "allocations",
   "transfers",
   "salesOrderLines",
+  "lotShipments",
   "salesOrders",
   "cycleCountLines",
   "cycleCounts",

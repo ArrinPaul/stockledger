@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { LOW_STOCK_THRESHOLD } from "./lib/activity";
+import { daysLeft, todayIn } from "./lib/expiry";
 
 const DAY = 86_400_000;
 const ORGS_PER_PAGE = 20;
@@ -45,6 +46,7 @@ async function factsFor(ctx: { db: import("./_generated/server").MutationCtx["db
     ctx.db.query("purchaseOrders").withIndex("by_organization", (q) => q.eq("organizationId", org._id)).take(READ_LIMIT),
   ]);
   const live = lots.filter((l) => l.status === "ACTIVE" && l.quantity > 0 && l.expiresAt !== undefined);
+  const today = todayIn(org.timezone, now);
   const open = orders.filter((o) => o.status === "DRAFT" || o.status === "ORDERED" || o.status === "PARTIALLY_RECEIVED");
   return {
     orgName: org.name,
@@ -52,8 +54,8 @@ async function factsFor(ctx: { db: import("./_generated/server").MutationCtx["db
       .map((r) => ({ name: r.name, stock: r.stockQuantity, min: r.minStockThreshold ?? LOW_STOCK_THRESHOLD }))
       .filter((r) => r.stock < r.min)
       .sort((a, b) => a.stock - b.stock),
-    expiredLots: live.filter((l) => l.expiresAt! <= now).length,
-    expiringLots: live.filter((l) => l.expiresAt! > now && l.expiresAt! <= now + 30 * DAY).length,
+    expiredLots: live.filter((l) => daysLeft(l.expiresAt!, today) < 0).length,
+    expiringLots: live.filter((l) => daysLeft(l.expiresAt!, today) >= 0 && daysLeft(l.expiresAt!, today) <= 30).length,
     openOrders: open.length,
     draftOrders: open.filter((o) => o.status === "DRAFT").length,
     appUrl: process.env.SITE_URL || undefined,

@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { isAmount } from "./lib/amount";
+import { isAmount, tidy } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
@@ -235,7 +235,10 @@ export const approveCycleCount = orgMutation({
           );
         }
         if (variance < 0) {
-          await consumeAllocations(ctx, held, -variance);
+          for (const part of await consumeAllocations(ctx, held, -variance)) {
+            const lot = part.lotId && (await ctx.db.get(part.lotId));
+            if (lot) await ctx.db.patch(lot._id, { quantity: tidy(Math.max(0, lot.quantity - part.quantity)), updatedAt: now });
+          }
         } else {
           await ctx.db.insert("allocations", {
             itemId,

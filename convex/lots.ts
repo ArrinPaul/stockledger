@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { isAmount } from "./lib/amount";
+import { daysLeft, orgToday } from "./lib/expiry";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
@@ -35,53 +36,55 @@ export const listLots = orgQuery({
     if (args.status) {
       lots = lots.filter((l) => l.status === args.status);
     }
-    return lots;
+    return lots.filter((l) => !l.warehouseId || ctx.canAccessWarehouse(l.warehouseId, "read"));
   },
 });
 
-const DAY_MS = 86_400_000;
-const EXPIRY_READ_LIMIT = 2000;
+const EXPIRY_READ_LIMIT = 5000;
 
 /**
- * First-expired-first-out view: active lots that have stock and an expiry date, soonest first, each marked
- * with how urgent it is. `useFirst` flags, per item, the lot to pick next: the soonest one that has not expired.
+ * First-expired-first-out view: stock with an expiry date, soonest first, each marked with how urgent it is.
+ * Lots, and stock put away with a date but no lot. `useFirst` flags, per item, the one to pick next: the soonest
+ * that is free to use and has not expired. Held and recalled lots are listed too, with their status.
  */
 export const listByExpiry = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const now = Date.now();
-    const lots = (
-      await ctx.db
-        .query("lots")
-        .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
-        .take(EXPIRY_READ_LIMIT)
-    ).filter((l) => l.status === "ACTIVE" && l.quantity > 0);
+    const today = await orgToday(ctx, ctx.orgId);
+    const [allLots, allocations] = await Promise.all([
+      ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("desc").take(EXPIRY_READ_LIMIT + 1),
+      ctx.db.query("allocations").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).order("desc").take(EXPIRY_READ_LIMIT + 1),
+    ]);
+    const lots = allLots
+      .slice(0, EXPIRY_READ_LIMIT)
+      .filter((l) => l.status !== "EXPIRED" && l.quantity > 0 && (!l.warehouseId || ctx.canAccessWarehouse(l.warehouseId, "read")));
+    const loose = allocations
+      .slice(0, EXPIRY_READ_LIMIT)
+      .filter((a) => !a.lotId && a.itemId && a.expiresAt !== undefined && ctx.canAccessWarehouse(a.warehouseId, "read"));
 
-    const dated = lots.filter((l) => l.expiresAt !== undefined).sort((a, b) => a.expiresAt! - b.expiresAt!);
+    const dated = [
+      ...lots.map((l) => ({ key: l._id as string, lotNumber: l.lotNumber, itemId: l.itemId, warehouseId: l.warehouseId, quantity: l.quantity, expiresAt: l.expiresAt, status: l.status })),
+      ...loose.map((a) => ({ key: a._id as string, lotNumber: a.batchNumber ?? "—", itemId: a.itemId!, warehouseId: a.warehouseId as Id<"warehouses"> | undefined, quantity: a.allocatedQuantity, expiresAt: a.expiresAt, status: "ACTIVE" as const })),
+    ].filter((r) => r.expiresAt !== undefined).sort((a, b) => a.expiresAt! - b.expiresAt!);
+
     const names = new Map<string, string>();
     const places = new Map<string, string>();
     const firstForItem = new Set<string>();
     type Band = "expired" | "week" | "month" | "later";
-    const rows: {
-      lotId: Id<"lots">; lotNumber: string; itemId: Id<"items">; itemName: string; warehouseName: string | null;
-      quantity: number; expiresAt: number; daysLeft: number; band: Band; useFirst: boolean;
-    }[] = [];
-    for (const l of dated) {
-      if (!names.has(l.itemId)) names.set(l.itemId, (await ctx.db.get(l.itemId))?.name ?? "Unknown item");
-      if (l.warehouseId && !places.has(l.warehouseId)) places.set(l.warehouseId, (await ctx.db.get(l.warehouseId))?.name ?? "");
-      const daysLeft = Math.ceil((l.expiresAt! - now) / DAY_MS);
-      const band: Band = l.expiresAt! <= now ? "expired" : daysLeft <= 7 ? "week" : daysLeft <= 30 ? "month" : "later";
-      const useFirst = band !== "expired" && !firstForItem.has(l.itemId);
-      if (useFirst) firstForItem.add(l.itemId);
+    const rows: ((typeof dated)[number] & { expiresAt: number; itemName: string; warehouseName: string | null; daysLeft: number; band: Band; useFirst: boolean })[] = [];
+    for (const r of dated) {
+      if (!names.has(r.itemId)) names.set(r.itemId, (await ctx.db.get(r.itemId))?.name ?? "Unknown item");
+      if (r.warehouseId && !places.has(r.warehouseId)) places.set(r.warehouseId, (await ctx.db.get(r.warehouseId))?.name ?? "");
+      const left = daysLeft(r.expiresAt!, today);
+      const band: Band = left < 0 ? "expired" : left <= 7 ? "week" : left <= 30 ? "month" : "later";
+      const useFirst = band !== "expired" && r.status === "ACTIVE" && !firstForItem.has(r.itemId);
+      if (useFirst) firstForItem.add(r.itemId);
       rows.push({
-        lotId: l._id,
-        lotNumber: l.lotNumber,
-        itemId: l.itemId,
-        itemName: names.get(l.itemId)!,
-        warehouseName: l.warehouseId ? places.get(l.warehouseId) || null : null,
-        quantity: l.quantity,
-        expiresAt: l.expiresAt!,
-        daysLeft,
+        ...r,
+        expiresAt: r.expiresAt!,
+        itemName: names.get(r.itemId)!,
+        warehouseName: r.warehouseId ? places.get(r.warehouseId) || null : null,
+        daysLeft: left,
         band,
         useFirst,
       });
@@ -89,7 +92,14 @@ export const listByExpiry = orgQuery({
     const count = (b: Band) => rows.filter((r) => r.band === b).length;
     return {
       rows,
-      counts: { expired: count("expired"), week: count("week"), month: count("month"), later: count("later"), noExpiry: lots.length - dated.length },
+      counts: {
+        expired: count("expired"),
+        week: count("week"),
+        month: count("month"),
+        later: count("later"),
+        noExpiry: lots.filter((l) => l.expiresAt === undefined).length,
+      },
+      truncated: allLots.length > EXPIRY_READ_LIMIT || allocations.length > EXPIRY_READ_LIMIT,
     };
   },
 });
@@ -121,32 +131,38 @@ export const createLot = orgMutation({
     if (!item || item.organizationId !== args.organizationId) {
       throw new ConvexError("Item not found");
     }
-    const dup = await ctx.db
-      .query("lots")
-      .withIndex("by_org_lot", (q) =>
-        q.eq("organizationId", args.organizationId).eq("lotNumber", lotNumber)
-      )
-      .first();
-    if (dup) {
-      throw new ConvexError(`Lot "${lotNumber}" already exists`);
+    const serialNumbers: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of args.serialNumbers ?? []) {
+      const serial = raw.trim();
+      if (serial.length > 100) throw new ConvexError("A serial number may be at most 100 characters.");
+      if (!serial || seen.has(serial.toLowerCase())) continue;
+      seen.add(serial.toLowerCase());
+      serialNumbers.push(serial);
     }
+    if (serialNumbers.length > args.quantity) {
+      throw new ConvexError(`There are ${serialNumbers.length} serial numbers but only ${args.quantity} units in the lot.`);
+    }
+    if ((args.notes?.length ?? 0) > 2000) throw new ConvexError("Notes may be at most 2,000 characters.");
+    // Capitals do not make a different lot or serial: a recall would find both.
+    const others = await ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect();
+    if (others.some((l) => l.lotNumber.toLowerCase() === lotNumber.toLowerCase())) throw new ConvexError(`Lot "${lotNumber}" already exists`);
+    const taken = others.flatMap((l) => l.serialNumbers ?? []).find((s) => seen.has(s.toLowerCase()));
+    if (taken) throw new ConvexError(`Serial number "${taken}" is already on another lot.`);
 
     if (args.warehouseId) {
       const wh = await ctx.db.get(args.warehouseId);
       if (!wh || wh.organizationId !== args.organizationId) {
         throw new ConvexError("Warehouse not found");
       }
+      ctx.requireWarehouse(args.warehouseId, "write");
     }
     if (args.binId) {
       const bin = await ctx.db.get(args.binId);
-      if (!bin || bin.organizationId !== args.organizationId) {
-        throw new ConvexError("Storage bin not found");
+      if (!bin || bin.organizationId !== args.organizationId || bin.warehouseId !== args.warehouseId) {
+        throw new ConvexError("Storage bin not found in the selected warehouse");
       }
     }
-
-    const serialNumbers = args.serialNumbers
-      ? Array.from(new Set(args.serialNumbers.map((s) => s.trim()).filter(Boolean)))
-      : undefined;
     const customFields = await validateCustomFields(ctx, args.organizationId, "lot", args.customFields);
 
     const now = Date.now();
@@ -154,7 +170,7 @@ export const createLot = orgMutation({
       organizationId: args.organizationId,
       itemId: args.itemId,
       lotNumber,
-      serialNumbers: serialNumbers && serialNumbers.length > 0 ? serialNumbers : undefined,
+      serialNumbers: serialNumbers.length > 0 ? serialNumbers : undefined,
       quantity: args.quantity,
       status: args.status ?? "ACTIVE",
       expiresAt: args.expiresAt,
@@ -229,12 +245,39 @@ export const recallLookup = orgQuery({
       return false;
     });
 
+    const travelling = await ctx.db
+      .query("transfers")
+      .withIndex("by_status", (q) => q.eq("organizationId", args.organizationId).eq("status", "IN_TRANSIT"))
+      .collect();
+
     return await Promise.all(
       matchedLots.map(async (lot) => {
-        const [item, allocations] = await Promise.all([
+        const [item, allocations, shipments] = await Promise.all([
           ctx.db.get(lot.itemId),
           ctx.db.query("allocations").withIndex("by_lot", (q) => q.eq("lotId", lot._id)).collect(),
+          ctx.db.query("lotShipments").withIndex("by_lot", (q) => q.eq("lotId", lot._id)).collect(),
         ]);
+        const can = (id: Id<"warehouses">) => ctx.canAccessWarehouse(id, "read");
+        const nameOf = async (id: Id<"warehouses">) => (await ctx.db.get(id))?.name ?? "Unknown";
+        const moving = travelling
+          .map((x) => ({ ...x, quantity: (x.slices ?? []).filter((p) => p.lotId === lot._id).reduce((n, p) => n + p.quantity, 0) }))
+          .filter((x) => x.quantity > 0);
+        const inTransit = await Promise.all(
+          moving
+            .filter((x) => can(x.fromWarehouseId) && can(x.toWarehouseId))
+            .map(async (x) => ({ transferId: x._id, from: await nameOf(x.fromWarehouseId), to: await nameOf(x.toWarehouseId), quantity: x.quantity }))
+        );
+        const shipped = await Promise.all(
+          shipments
+            .filter((x) => can(x.warehouseId))
+            .map(async (x) => {
+              const order = await ctx.db.get(x.salesOrderId);
+              return { id: x._id, orderNumber: order?.orderNumber ?? "Unknown", customerName: order?.customerName ?? "Unknown", quantity: x.quantity, shippedAt: x.shippedAt };
+            })
+        );
+        const placeHidden = lot.warehouseId !== undefined && !can(lot.warehouseId);
+        const bin = lot.binId && !placeHidden ? await ctx.db.get(lot.binId) : null;
+        const recordedAt = lot.warehouseId && !placeHidden ? `${await nameOf(lot.warehouseId)}${bin ? ` (${bin.code})` : ""}` : null;
         const readable = allocations.filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read"));
         const locations = await Promise.all(
           readable.map(async (a) => {
@@ -253,7 +296,15 @@ export const recallLookup = orgQuery({
           })
         );
         // A recall must not look complete when part of it is out of this person's sight, so say how much is.
-        return { lot, itemName: item?.name ?? "Unknown", locations, hiddenLocations: allocations.length - readable.length };
+        return {
+          lot: placeHidden ? { ...lot, warehouseId: undefined, binId: undefined } : lot,
+          itemName: item?.name ?? "Unknown",
+          locations,
+          inTransit,
+          shipped,
+          recordedAt,
+          hiddenLocations: allocations.length - readable.length + (moving.length - inTransit.length) + (shipments.length - shipped.length),
+        };
       })
     );
   },
