@@ -172,7 +172,7 @@ export default defineSchema({
   items: defineTable({
     name: v.string(),
     sku: v.optional(v.string()),
-    barcode: v.optional(v.string()),
+    barcode: v.optional(v.string()), // no longer used; kept so records saved with one stay valid
     category: v.optional(v.string()),
     unit: v.optional(v.string()),
     unitCost: v.optional(v.number()),
@@ -195,14 +195,13 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["status"])
     .index("by_category", ["categoryId"])
-    .index("by_parent_item", ["parentItemId"])
-    .index("by_org_barcode", ["organizationId", "barcode"]),
+    .index("by_parent_item", ["parentItemId"]),
 
   // Resources / Supplies table
   resources: defineTable({
     name: v.string(),
     type: resourceTypeValidator,
-    barcode: v.optional(v.string()),
+    barcode: v.optional(v.string()), // no longer used; kept so records saved with one stay valid
     stockQuantity: v.number(),
     unit: v.optional(v.string()),
     unitCost: v.optional(v.number()),
@@ -215,8 +214,7 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_organization", ["organizationId"])
-    .index("by_type", ["type"])
-    .index("by_org_barcode", ["organizationId", "barcode"]),
+    .index("by_type", ["type"]),
 
   // Item-Resource linking table (BOM / required supplies)
   itemResources: defineTable({

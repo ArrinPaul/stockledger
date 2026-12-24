@@ -8,7 +8,7 @@ const header = (cfg: typeof app, key: string) =>
 // Demo and test servers send none of these headers, so a header that breaks a feature would first show in production.
 describe("production headers", () => {
   it("let the features that need them work", () => {
-    expect(header(app, "Permissions-Policy")).toContain("camera=(self)"); // barcode scanner
+    expect(header(app, "Permissions-Policy")).toContain("camera=()"); // nothing in the app uses it
     expect(header(app, "Content-Security-Policy")).toMatch(/img-src [^;]*https:\/\/\*\.convex\.cloud/); // workspace logos
   });
 

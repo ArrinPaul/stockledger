@@ -28,7 +28,6 @@ export function ResourceForm({
     name: initial?.name ?? "",
     type: initial?.type ?? domain.resourceTypes[0]?.value ?? "FERTILIZER",
     stockQuantity: initial?.stockQuantity ?? "",
-    barcode: initial?.barcode ?? "",
     unitCost: initial?.unitCost ?? "",
     minStockThreshold: initial?.minStockThreshold ?? "",
     reorderQuantity: initial?.reorderQuantity ?? "",
@@ -177,23 +176,7 @@ export function ResourceForm({
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label
-            htmlFor={`${uid}-bar`}
-            className="block text-[13px] font-medium mb-1.5"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            {t("items.barcodeQr")}
-          </label>
-          <input
-            id={`${uid}-bar`}
-            value={form.barcode}
-            onChange={(e) => set("barcode", e.target.value)}
-            className="input font-mono"
-            placeholder={t("items.scanOrEnterCode")}
-          />
-        </div>
+      <div>
         <div>
           <label
             htmlFor={`${uid}-cost`}

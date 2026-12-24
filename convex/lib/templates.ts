@@ -147,7 +147,6 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     units: [PIECE, DOZEN, BOX],
     customFields: [
       { name: "Brand", key: "brand", fieldType: "text" },
-      { name: "Barcode", key: "barcode", fieldType: "text" },
       { name: "Season", key: "season", fieldType: "select", options: ["All year", "Summer", "Winter", "Festive"] },
     ],
     alertRules: [
@@ -357,7 +356,6 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
     units: [PIECE, BOX],
     customFields: [
       { name: "Sales channels", key: "sales_channels", fieldType: "multiselect", options: ["Own website", "Amazon", "Flipkart", "Marketplace", "Social"] },
-      { name: "Barcode", key: "barcode", fieldType: "text" },
       { name: "Return window (days)", key: "return_window_days", fieldType: "number" },
     ],
     alertRules: [

@@ -55,7 +55,6 @@ export type FormData = {
   name: string;
   quantity: string;
   sku: string;
-  barcode: string;
   category: string;
   categoryId: string;
   parentItemId: string;
