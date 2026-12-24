@@ -29,7 +29,7 @@ describe("lots.listByExpiry", () => {
     expect(r.counts).toEqual({ expired: 1, week: 1, month: 1, later: 1, noExpiry: 0 });
   });
 
-  it("leaves out held, recalled, empty and other-organization lots, and counts lots with no date", async () => {
+  it("lists held and recalled lots without offering them, leaves out empty ones, and counts lots with no date", async () => {
     const { a, b, milk, lot } = await world();
     const soon = Date.now() + DAY;
     await lot(milk, "HOLD", { expiresAt: soon, status: "QA_HOLD" });
@@ -37,7 +37,7 @@ describe("lots.listByExpiry", () => {
     await lot(milk, "EMPTY", { expiresAt: soon, quantity: 0 });
     await lot(milk, "NODATE", {});
     const r = await a.as.ADMIN.query(api.lots.listByExpiry, { organizationId: a.orgId });
-    expect(r.rows).toEqual([]);
+    expect(r.rows.map((x) => [x.lotNumber, x.status, x.useFirst]).sort()).toEqual([["HOLD", "QA_HOLD", false], ["RECALLED", "RECALLED", false]]);
     expect(r.counts.noExpiry).toBe(1);
     await expectConvexError(b.as.ADMIN.query(api.lots.listByExpiry, { organizationId: a.orgId }));
   });

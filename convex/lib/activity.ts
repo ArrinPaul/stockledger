@@ -26,6 +26,16 @@ export async function logAudit(
   await queueWebhooks(ctx, { id, ...args, details, timestamp });
 }
 
+/** "unitCost: 38 → 40; sku: B-1 → none", for the fields in `updates` that really differ. Undefined when none do. */
+export function describeChanges(before: object, updates: object): string | undefined {
+  const old = before as Record<string, unknown>;
+  const show = (x: unknown) => (x === undefined || x === null || x === "" ? "none" : typeof x === "object" ? JSON.stringify(x) : String(x));
+  const parts = Object.entries(updates)
+    .filter(([key, value]) => key !== "updatedAt" && show(old[key]) !== show(value))
+    .map(([key, value]) => `${key}: ${show(old[key])} → ${show(value)}`);
+  return parts.length > 0 ? parts.join("; ").slice(0, 1000) : undefined;
+}
+
 /** Schedules the delivery of one event, but only when an enabled webhook of the organization asked for it. */
 async function queueWebhooks(
   ctx: MutationCtx,

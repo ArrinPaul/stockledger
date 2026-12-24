@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireOrganization } from "./lib/auth";
-import { logAudit } from "./lib/activity";
+import { describeChanges, logAudit } from "./lib/activity";
 import { industryValidator } from "./lib/domain";
 import { isValidEmail, normalizeEmail } from "./lib/password";
 
@@ -144,16 +144,14 @@ export const updateOrganization = mutation({
         throw new ConvexError("The warning threshold must be lower than the critical threshold");
       }
     }
+    const before = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_ORGANIZATION", entityType: "organization", entityId: args.id,
       performedBy: me._id, organizationId: args.id,
       details: {
-        name: updates.name,
-        industry: updates.industry,
-        capacityWarningPct: updates.capacityWarningPct,
-        capacityCriticalPct: updates.capacityCriticalPct,
-        customDomainConfigUpdated: updates.customDomainConfig !== undefined,
+        changed: describeChanges(before ?? {}, { ...updates, customDomainConfig: undefined }),
+        customDomainConfigUpdated: updates.customDomainConfig !== undefined || undefined,
       },
     });
     return args.id;

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { formatDate } from "../utils/formatDate";
+import { formatDate, formatDay } from "../utils/formatDate";
 import { useState, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "convex/react";
@@ -367,13 +367,13 @@ export default function AllocationsPage() {
                       )}
                       {a.expiresAt && (
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
- a.expiresAt < now
+ a.expiresAt + 86400000 <= now
                             ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
                             : a.expiresAt < now + 14 * 86400000
                               ? "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
                               : "bg-[var(--status-info-bg)] text-[var(--status-info-text)]  "
                         }`}>
-                          {t("allocations.exp")} {formatDate(a.expiresAt)}
+                          {t("allocations.exp")} {formatDay(a.expiresAt)}
                         </span>
                       )}
                     </div>

@@ -325,3 +325,26 @@ export function exportDashboardSummaryPDF(
     sections: [],
   });
 }
+
+export function exportValuationReportPDF(
+  data: {
+    method: string;
+    totalInventoryValue: number;
+    items: { name: string; quantity: number; unitCost: number; totalValue: number }[];
+    resources: { name: string; stockQuantity: number; unitCost: number; totalValue: number }[];
+  },
+  organization: string
+) {
+  const row = (name: string, quantity: number, unitCost: number, value: number) => [name, quantity.toLocaleString(), unitCost.toFixed(2), value.toFixed(2)];
+  const headers = ["Name", "Quantity", "Unit cost", "Total value"];
+  return exportToPDF({
+    title: "Inventory Valuation",
+    subtitle: data.method,
+    organization,
+    summary: { "Total value": data.totalInventoryValue.toFixed(2) },
+    sections: [
+      { title: "Items", headers, rows: data.items.map((r) => row(r.name, r.quantity, r.unitCost, r.totalValue)) },
+      { title: "Supplies", headers, rows: data.resources.map((r) => row(r.name, r.stockQuantity, r.unitCost, r.totalValue)) },
+    ],
+  });
+}

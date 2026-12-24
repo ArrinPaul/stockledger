@@ -5,7 +5,7 @@ import i18n from "../i18n";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useOrganization } from "./OrganizationContext";
 import type { 
-  Warehouse, Item, Resource, Allocation, AuditLog, 
+  Warehouse, Item, Resource, Allocation,
   ItemResource, Suggestion, ItemStatus, ResourceType, CustomFieldValue 
 } from "../types";
 
@@ -59,7 +59,6 @@ interface DataContextType {
   getAllocationsForItem: (itemId: Id<"items">) => Allocation[];
   
   // Audit Logs
-  auditLogs: AuditLog[] | undefined;
   
   // AI Suggestions
   suggestions: Suggestion[];
@@ -106,11 +105,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     currentOrgId ? { organizationId: currentOrgId } : "skip"
   ) as Allocation[] | undefined;
   
-  const auditLogs = useQuery(
-    api.auditLogs.listAuditLogs,
-    currentOrgId ? { organizationId: currentOrgId } : "skip"
-  ) as AuditLog[] | undefined;
-
   const currentOrg = useQuery(
     api.organizations.getOrganization,
     currentOrgId ? { id: currentOrgId } : "skip"
@@ -420,7 +414,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         deallocate,
         getAllocationsForWarehouse,
         getAllocationsForItem,
-        auditLogs,
         suggestions,
         recommendWarehouse,
         isLoading,

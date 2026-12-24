@@ -1,9 +1,12 @@
-import { describeAction } from "../utils/activityText";
-import { formatDate } from "../utils/formatDate";
+import { describeAction, detailSummary, humanKey } from "../utils/activityText";
+import { formatDateTime } from "../i18n";
+import { useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
 import { ClipboardList, Download } from "lucide-react";
-import { useData } from "../contexts/DataContext";
+import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import SearchBar from "../components/SearchBar";
 import Pagination from "../components/Pagination";
@@ -32,16 +35,8 @@ const ACTION_COLORS: Record<string, string> = {
   UNLINK_RESOURCE: "bg-[var(--status-info-bg)] text-[var(--status-info-text)]",
 };
 
-// "crop" is the pre-rename name of "item"; older audit entries still carry it.
-const ENTITY_FILTERS = ["ALL", "warehouse", "item", "crop", "resource", "allocation", "user"];
-
-/** The name of what changed, when the log recorded one (items, warehouses, announcements and more do). */
-function entityName(details: unknown): string {
-  if (!details || typeof details !== "object") return "";
-  const d = details as Record<string, unknown>;
-  for (const k of ["name", "title", "itemName", "warehouseName", "lotNumber"]) if (typeof d[k] === "string") return d[k] as string;
-  return "";
-}
+const LIMIT = 1000;
+const ENTITY_TYPES = ["warehouse", "storageBin", "item", "resource", "supplier", "allocation", "transfer", "lot", "purchaseOrder", "salesOrder", "workOrder", "cycleCount", "user", "organization", "apiKey", "webhook"];
 
 /** Colour by what the action did: additions green, removals red, everything else quiet. */
 function verbTone(action: string): string {
@@ -53,23 +48,39 @@ function verbTone(action: string): string {
 
 export default function AuditLogPage() {
   const { t } = useTranslation();
-  const { auditLogs, isLoading } = useData();
+  const { currentOrgId, selectedOrganization } = useOrganization();
   const { addToast } = useToast();
   const [search, setSearch] = useState("");
-  const [entityFilter, setEntityFilter] = useState("ALL");
+  const [entityType, setEntityType] = useState("");
+  const [performedBy, setPerformedBy] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const members = useQuery(api.users.listUsers, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const swapped = Boolean(from && to && from > to);
+  const loaded = useQuery(
+    api.auditLogs.listAuditLogs,
+    currentOrgId && !swapped
+      ? {
+          organizationId: currentOrgId,
+          limit: LIMIT,
+          entityType: entityType || undefined,
+          performedBy: performedBy ? (performedBy as Id<"users">) : undefined,
+          startDate: from ? new Date(`${from}T00:00:00`).getTime() : undefined,
+          endDate: to ? new Date(`${to}T23:59:59.999`).getTime() : undefined,
+        }
+      : "skip"
+  );
+  const isLoading = loaded === undefined && !swapped;
+  const auditLogs = useMemo(() => loaded ?? [], [loaded]);
+  const isFiltered = Boolean(search || entityType || performedBy || from || to);
 
   const filtered = useMemo(() => {
-    return auditLogs.filter((l) => {
-      const matchSearch = !search ||
-        (l.action ?? "").toLowerCase().includes(search.toLowerCase()) ||
-        (l.performedByName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-        (l.entityType ?? "").toLowerCase().includes(search.toLowerCase());
-      const matchEntity = entityFilter === "ALL" || l.entityType === entityFilter;
-      return matchSearch && matchEntity;
-    });
-  }, [auditLogs, search, entityFilter]);
-
-  const sorted = useMemo(() => [...filtered].sort((a, b) => b.timestamp - a.timestamp), [filtered]);
+    const q = search.trim().toLowerCase();
+    if (!q) return auditLogs;
+    return auditLogs.filter((l) =>
+      [l.action, describeAction(l.action), l.performedByName, l.performedByEmail, humanKey(l.entityType), detailSummary(l.details, 20)].some((x) => x.toLowerCase().includes(q))
+    );
+  }, [auditLogs, search]);
 
   const {
     paginatedData,
@@ -77,16 +88,19 @@ export default function AuditLogPage() {
     itemsPerPage,
     setPage,
     setItemsPerPage,
-  } = usePagination(sorted, { initialPage: 1, itemsPerPage: 15 });
+  } = usePagination(filtered, { initialPage: 1, itemsPerPage: 15, resetKey: [search, entityType, performedBy, from, to].join("|") });
 
   function handleExport() {
-    const headers = ["Timestamp", "Action", "Entity Type", "Performed By"];
-    const rows = sorted.map(l => [
-      new Date(l.timestamp).toLocaleString(),
-      l.action.replace(/_/g, " "),
-      l.entityType,
-      l.performedByName ?? l.performedBy
+    const headers = ["Timestamp", "Action", "Entity type", "Details", "Performed by", "Email"];
+    const rows = filtered.map((l) => [
+      formatDateTime(l.timestamp, selectedOrganization?.timezone),
+      describeAction(l.action),
+      humanKey(l.entityType),
+      detailSummary(l.details, 20),
+      l.performedByName,
+      l.performedByEmail,
     ]);
+    if (auditLogs.length >= LIMIT) rows.push([t("auditLog.capped", { count: LIMIT })]);
     exportToCsv(headers, rows, `audit_log_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("auditLog.auditLogExportedToCsv"), "success");
   }
@@ -95,7 +109,7 @@ export default function AuditLogPage() {
     <div className="space-y-5">
       <PageHeader
         title={t("nav.auditLog")}
-        description={`${sorted.length} of ${auditLogs.length} recorded operational events`}
+        description={auditLogs.length >= LIMIT ? t("auditLog.capped", { count: LIMIT }) : t("auditLog.shown", { count: filtered.length })}
         actions={
           <Button variant="secondary" onClick={handleExport}>
             <Download size={14} aria-hidden="true" />
@@ -108,28 +122,29 @@ export default function AuditLogPage() {
       <div className="flex gap-3 flex-wrap">
         <SearchBar
           placeholder={t("auditLog.searchLogs")}
-          onSearch={(q) => { setSearch(q); setPage(1); }}
+          onSearch={setSearch}
           delay={300}
           className="flex-1 min-w-48"
         />
-        <div className="flex gap-1 flex-wrap">
-          {ENTITY_FILTERS.filter((f) => f !== "crop" || auditLogs.some((l) => l.entityType === "crop")).map((f) => (
-            <button key={f} type="button" aria-pressed={entityFilter === f} onClick={() => { setEntityFilter(f); setPage(1); }}
-              className={`px-3 py-2 text-xs font-medium rounded-lg transition-colors capitalize ${entityFilter === f
- ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]"}`}>
-              {f === "ALL" ? t("common.all", { defaultValue: "All" }) : f}
-            </button>
-          ))}
-        </div>
+        <select className="input w-auto text-sm" aria-label={t("auditLog.entity")} value={entityType} onChange={(e) => setEntityType(e.target.value)}>
+          <option value="">{t("auditLog.everything")}</option>
+          {ENTITY_TYPES.map((x) => <option key={x} value={x}>{humanKey(x)}</option>)}
+        </select>
+        <select className="input w-auto text-sm" aria-label={t("auditLog.performedBy")} value={performedBy} onChange={(e) => setPerformedBy(e.target.value)}>
+          <option value="">{t("auditLog.everyone")}</option>
+          {(members ?? []).map((m) => <option key={m._id} value={m._id}>{m.name || m.email}</option>)}
+        </select>
+        <input type="date" className="input w-auto text-sm" aria-label={t("reports.startDate")} value={from} onChange={(e) => setFrom(e.target.value)} />
+        <input type="date" className="input w-auto text-sm" aria-label={t("reports.endDate")} value={to} onChange={(e) => setTo(e.target.value)} />
       </div>
 
-      {isLoading && auditLogs.length === 0 ? (
+      {swapped && <p role="alert" className="text-sm text-[var(--status-danger-text)]">{t("reports.datesSwapped")}</p>}
+      {isLoading ? (
         <SkeletonTable rows={6} cols={4} />
-      ) : auditLogs.length === 0 ? (
+      ) : auditLogs.length === 0 && !isFiltered ? (
         <EmptyState icon={<ClipboardList size={28} />} title={t("auditLog.noAuditEntriesYet")} description={t("pageText.auditEmpty")} />
       ) : (
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--surface-hover)" }}>
@@ -146,7 +161,7 @@ export default function AuditLogPage() {
             {paginatedData.items.map((l) => (
               <tr key={l._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 <td className="px-5 py-3 whitespace-nowrap" style={{ color: "var(--text-muted)" }}>
-                  {formatDate(l.timestamp)} {new Date(l.timestamp).toLocaleTimeString()}
+                  {formatDateTime(l.timestamp, selectedOrganization?.timezone)}
                 </td>
                 <td className="px-5 py-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] ?? verbTone(l.action ?? "")}`}>
@@ -154,10 +169,10 @@ export default function AuditLogPage() {
                   </span>
                 </td>
                 <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>
-                  <span className="capitalize">{l.entityType}</span>
-                  {entityName(l.details) && <span className="block text-xs text-[var(--text-muted)]">{entityName(l.details)}</span>}
+                  {humanKey(l.entityType)}
+                  <span className="block max-w-md break-words text-xs text-[var(--text-muted)]">{detailSummary(l.details, 6)}</span>
                 </td>
-                <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>{l.performedByName ?? l.performedBy}</td>
+                <td className="px-5 py-3" style={{ color: "var(--text-secondary)" }}>{l.performedByName}</td>
               </tr>
             ))}
           </tbody>

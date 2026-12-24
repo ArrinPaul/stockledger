@@ -30,5 +30,22 @@ export function allocationsInRange(ctx: QueryCtx, organizationId: Id<"organizati
     if (startDate !== undefined) return org.gte("createdAt", startDate);
     if (endDate !== undefined) return org.lte("createdAt", endDate);
     return org;
-  });
+  }).order("desc"); // when there are too many rows, the newest are the ones worth keeping
+}
+
+/** Every name in one read per table. Looking each row up on its own passes the limit of 4,096 reads at about 1,400 rows. */
+export async function namesOf(ctx: QueryCtx, organizationId: Id<"organizations">, table: "items" | "warehouses" | "users" | "resources") {
+  const rows = await ctx.db.query(table).withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect();
+  return new Map<string, string>(rows.map((r): [string, string] => [r._id, r.name || "Unknown"]));
+}
+
+export function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
+  for (const row of rows) {
+    const k = key(row);
+    const group = groups.get(k);
+    if (group) group.push(row);
+    else groups.set(k, [row]);
+  }
+  return groups;
 }

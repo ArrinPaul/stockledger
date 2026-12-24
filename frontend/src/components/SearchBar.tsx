@@ -94,9 +94,15 @@ export default function SearchBar({
   }, [autoFocus]);
 
   // Handle search with debouncing
+  // Only when the text changes. Pages pass a new function on every redraw, and calling that one each time
+  // sent them back to page 1.
+  const latestOnSearch = useRef(onSearch);
   useEffect(() => {
-    onSearch(debouncedSearch);
-  }, [debouncedSearch, onSearch]);
+    latestOnSearch.current = onSearch;
+  });
+  useEffect(() => {
+    latestOnSearch.current(debouncedSearch);
+  }, [debouncedSearch]);
 
   // Handle external value changes (adjust state during render, no effect needed)
   const [prevValue, setPrevValue] = useState(value);

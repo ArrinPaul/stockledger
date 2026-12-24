@@ -4,7 +4,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { resourceInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
+import { LOW_STOCK_THRESHOLD, checkResourceAlert, describeChanges, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
 import { resourceTypeValidator as typeValidator } from "./lib/domain";
 import { reserve } from "./lib/usageLimits";
@@ -196,7 +196,10 @@ export const updateResource = orgMutation({
     await logAudit(ctx, {
       action: "UPDATE_RESOURCE", entityType: "resource", entityId: args.id,
       performedBy: ctx.user._id, organizationId: resource.organizationId,
-      details: { ...updates, updatedAt: undefined, stockQuantity: args.stockQuantity, previousStock: resource.stockQuantity },
+      details: {
+        name: updates.name ?? resource.name,
+        changed: describeChanges(resource, args.stockQuantity === undefined ? updates : { ...updates, stockQuantity: args.stockQuantity }),
+      },
     });
     await checkResourceAlert(ctx, args.id);
     return args.id;

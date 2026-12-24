@@ -625,6 +625,18 @@ export default defineSchema({
     .index("by_order", ["salesOrderId"])
     .index("by_organization", ["organizationId"]),
 
+  // Which lots went out with which sales order, so a recall can name the customers.
+  lotShipments: defineTable({
+    organizationId: v.id("organizations"),
+    lotId: v.id("lots"),
+    salesOrderId: v.id("salesOrders"),
+    warehouseId: v.id("warehouses"),
+    quantity: v.number(),
+    shippedAt: v.number(),
+  })
+    .index("by_organization", ["organizationId"])
+    .index("by_lot", ["lotId"]),
+
   // Cycle counts & stock adjustments with approval
   cycleCounts: defineTable({
     organizationId: v.id("organizations"),

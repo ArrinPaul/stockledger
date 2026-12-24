@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isAmount } from "./lib/amount";
+import { dayText, daysLeft, orgToday } from "./lib/expiry";
 import { assertNotReserved } from "./lib/reserved";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { toPublicUser } from "./lib/auth";
@@ -120,6 +121,18 @@ export const allocateItemToWarehouse = orgMutation({
       if (lot.status !== "ACTIVE") {
         throw new ConvexError(`Cannot allocate lot ${lot.lotNumber}: status is ${lot.status}`);
       }
+      if (lot.expiresAt !== undefined && daysLeft(lot.expiresAt, await orgToday(ctx, args.organizationId)) < 0) {
+        throw new ConvexError(`Cannot allocate lot ${lot.lotNumber}: it expired on ${dayText(lot.expiresAt)}`);
+      }
+      const [placed, travelling] = await Promise.all([
+        ctx.db.query("allocations").withIndex("by_lot", (q) => q.eq("lotId", lot._id)).collect(),
+        ctx.db.query("transfers").withIndex("by_status", (q) => q.eq("organizationId", args.organizationId).eq("status", "IN_TRANSIT")).collect(),
+      ]);
+      const left =
+        lot.quantity -
+        placed.reduce((s, a) => s + a.allocatedQuantity, 0) -
+        travelling.flatMap((x) => x.slices ?? []).filter((x) => x.lotId === lot._id).reduce((s, x) => s + x.quantity, 0);
+      if (args.quantity > left) throw new ConvexError(`Lot ${lot.lotNumber} has only ${left} units left to allocate, not ${args.quantity}`);
       lotBatchNumber = lotBatchNumber ?? lot.lotNumber;
       lotExpiresAt = lotExpiresAt ?? lot.expiresAt;
     }

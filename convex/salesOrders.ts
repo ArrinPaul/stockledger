@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import { getReservedQuantity } from "./lib/reserved";
-import { isAmount } from "./lib/amount";
+import { isAmount, tidy } from "./lib/amount";
+import { daysLeft, orgToday } from "./lib/expiry";
 import { openAndRecent } from "./lib/openAndRecent";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
@@ -9,7 +10,7 @@ import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
-import { consumeAllocations } from "./lib/allocationStock";
+import { consumeAllocations, mergeSlices } from "./lib/allocationStock";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 
@@ -22,8 +23,7 @@ async function shippableAllocations(
   ctx: QueryCtx,
   warehouseId: Id<"warehouses">,
   itemId: Id<"items">,
-  lotId: Id<"lots"> | undefined,
-  now: number
+  lotId: Id<"lots"> | undefined
 ): Promise<Doc<"allocations">[]> {
   if (lotId) {
     const lot = await ctx.db.get(lotId);
@@ -36,17 +36,19 @@ async function shippableAllocations(
     .query("allocations")
     .withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouseId))
     .collect();
+  const warehouse = await ctx.db.get(warehouseId);
+  const today = warehouse ? await orgToday(ctx, warehouse.organizationId) : Date.now();
   const lots = new Map<Id<"lots">, Doc<"lots"> | null>();
   const result: Doc<"allocations">[] = [];
   for (const a of all) {
     if (a.itemId !== itemId) continue;
     if (lotId && a.lotId !== lotId) continue;
-    if (a.expiresAt !== undefined && a.expiresAt < now) continue;
+    if (a.expiresAt !== undefined && daysLeft(a.expiresAt, today) < 0) continue;
     if (a.lotId) {
       if (!lots.has(a.lotId)) lots.set(a.lotId, await ctx.db.get(a.lotId));
       const lot = lots.get(a.lotId);
       if (!lot || lot.status !== "ACTIVE") continue;
-      if (lot.expiresAt !== undefined && lot.expiresAt < now) continue;
+      if (lot.expiresAt !== undefined && daysLeft(lot.expiresAt, today) < 0) continue;
     }
     result.push(a);
   }
@@ -205,11 +207,10 @@ export const reserveSalesOrder = orgMutation({
       .collect();
     for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
 
-    const now = Date.now();
     // Lines of this same order that were already counted, so two lines cannot both claim the same stock.
     const claimed: typeof lines = [];
     for (const line of lines) {
-      const shippable = await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now);
+      const shippable = await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId);
       const allocated = shippable.reduce((sum, a) => sum + a.allocatedQuantity, 0);
       if (line.binId) {
         const inBin = shippable.filter((a) => a.binId === line.binId).reduce((sum, a) => sum + a.allocatedQuantity, 0);
@@ -308,6 +309,13 @@ export const pickSalesOrder = orgMutation({
       .collect();
     for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
     for (const line of lines) {
+      // A lot may have expired or been recalled since the order was reserved. Say so before somebody picks it.
+      const fit = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId)).reduce((s, a) => s + a.allocatedQuantity, 0);
+      if (fit < line.quantity) {
+        throw new ConvexError(
+          `Only ${fit} of ${line.quantity} units can still be shipped: the rest has expired, is on hold or was recalled. Cancel the order or allocate other stock.`
+        );
+      }
       await ctx.db.patch(line._id, { pickedQuantity: line.quantity });
     }
     await ctx.db.patch(order._id, { status: "PICKED", updatedAt: Date.now() });
@@ -341,7 +349,7 @@ export const shipSalesOrder = orgMutation({
     const touchedWarehouses = new Set<Id<"warehouses">>();
 
     for (const line of lines) {
-      const allocs = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now))
+      const allocs = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId))
         // The bin the line names, then FEFO (expiring soonest), then FIFO
         .sort(
           (a, b) =>
@@ -357,7 +365,19 @@ export const shipSalesOrder = orgMutation({
         );
       }
 
-      await consumeAllocations(ctx, allocs, line.quantity);
+      for (const part of mergeSlices((await consumeAllocations(ctx, allocs, line.quantity)).map((x) => ({ lotId: x.lotId, quantity: x.quantity })))) {
+        if (!part.lotId) continue;
+        const lot = await ctx.db.get(part.lotId);
+        if (lot) await ctx.db.patch(lot._id, { quantity: tidy(Math.max(0, lot.quantity - part.quantity)), updatedAt: now });
+        await ctx.db.insert("lotShipments", {
+          organizationId: order.organizationId,
+          lotId: part.lotId,
+          salesOrderId: order._id,
+          warehouseId: line.warehouseId,
+          quantity: part.quantity,
+          shippedAt: now,
+        });
+      }
 
       const wh = await ctx.db.get(line.warehouseId);
       if (wh) {

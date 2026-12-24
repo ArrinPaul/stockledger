@@ -4,6 +4,8 @@ import { paginate, type PaginatedResult } from "../utils/performance";
 interface UsePaginationOptions {
   initialPage?: number;
   itemsPerPage?: number;
+  /** What the list is filtered by. When it changes, the list starts at page 1 again. */
+  resetKey?: string;
 }
 
 interface UsePaginationReturn<T> {
@@ -28,6 +30,11 @@ export function usePagination<T>(
   const { initialPage = 1, itemsPerPage: initialItemsPerPage = 10 } = options;
 
   const [currentPage, setCurrentPage] = useState(initialPage);
+  const [seenKey, setSeenKey] = useState(options.resetKey);
+  if (options.resetKey !== seenKey) {
+    setSeenKey(options.resetKey);
+    setCurrentPage(1);
+  }
   const [itemsPerPage, setItemsPerPage] = useState(initialItemsPerPage);
 
   // Memoize paginated data to avoid recalculation on every render

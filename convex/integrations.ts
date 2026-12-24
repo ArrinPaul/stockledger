@@ -175,6 +175,9 @@ export function webhookUrlProblem(url: string): string | null {
   return null;
 }
 
+/** Many services put a token in the address, so only the host is written down. */
+const withoutSecrets = (url: string) => new URL(url).origin;
+
 function validateWebhookUrl(url: string) {
   const problem = webhookUrlProblem(url);
   if (problem) throw new ConvexError(problem);
@@ -231,7 +234,7 @@ export const createWebhook = orgMutation({
       entityId: id,
       performedBy: ctx.user._id,
       organizationId: args.organizationId,
-      details: { url, events },
+      details: { url: withoutSecrets(url), events },
     });
     return { id, secret };
   },
@@ -267,7 +270,7 @@ export const deleteWebhook = orgMutation({
       entityId: args.id,
       performedBy: ctx.user._id,
       organizationId: doc.organizationId,
-      details: { url: doc.url },
+      details: { url: withoutSecrets(doc.url) },
     });
     return args.id;
   },

@@ -51,6 +51,23 @@ export function formatDate(value: number | string | Date, locale?: string): stri
   return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
+/** Date and time on the workspace's clock, so two people look at the same record and read the same time. */
+export function formatDateTime(value: number, timeZone?: string, locale?: string): string {
+  const loc = (locale || i18n.language) === "hi" ? "hi-IN" : "en-GB";
+  const style = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
+  try {
+    return new Intl.DateTimeFormat(loc, { ...style, timeZone: timeZone || undefined }).format(value);
+  } catch {
+    return new Intl.DateTimeFormat(loc, style).format(value); // a time zone this browser does not know
+  }
+}
+
+/** A calendar day, such as an expiry date. It is stored as midnight UTC and must read the same in every time zone. */
+export function formatDay(value: number, locale?: string): string {
+  const loc = locale || i18n.language || "en";
+  return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(value);
+}
+
 export function formatCurrency(value: number, currency = "USD", locale?: string): string {
   const loc = locale || i18n.language || "en";
   return new Intl.NumberFormat(loc === "hi" ? "hi-IN" : "en-US", {

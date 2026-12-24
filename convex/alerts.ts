@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { dayText, daysLeft, orgToday } from "./lib/expiry";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { checkResourceAlert, checkWarehouseAlert, logAudit, raiseAlert } from "./lib/activity";
@@ -139,45 +140,47 @@ async function checkExpiringForOrg(ctx: MutationCtx, organizationId: Id<"organiz
   if (rule && !rule.enabled) return;
   const windowDays = rule ? rule.thresholdValue : 14;
   const now = Date.now();
-  const windowMs = windowDays * 86400_000;
-  const allocations = await ctx.db
-    .query("allocations")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
-  const existing = await ctx.db
-    .query("alerts")
-    .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
-    .collect();
+  const today = await orgToday(ctx, organizationId, now);
+  const [allocations, lots, existing] = await Promise.all([
+    ctx.db.query("allocations").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+    ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+    ctx.db.query("alerts").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect(),
+  ]);
+  const placedLots = new Set(allocations.map((a) => a.lotId));
+  // Stock in a warehouse, and lots that are not in one yet: nobody else would warn about those.
+  const dated = [
+    ...allocations.map((a) => ({ id: a._id as string, kind: "allocation", itemId: a.itemId, batch: a.batchNumber, quantity: a.allocatedQuantity, expiresAt: a.expiresAt })),
+    ...lots
+      .filter((l) => l.status === "ACTIVE" && l.quantity > 0 && !placedLots.has(l._id))
+      .map((l) => ({ id: l._id as string, kind: "lot", itemId: l.itemId, batch: l.lotNumber as string | undefined, quantity: l.quantity, expiresAt: l.expiresAt })),
+  ];
 
-  for (const alloc of allocations) {
-    if (!alloc.expiresAt) continue;
-    const isExpired = alloc.expiresAt < now;
-    const isSoon = alloc.expiresAt <= now + windowMs;
-    if (!isExpired && !isSoon) continue;
-
+  for (const row of dated) {
+    if (!row.expiresAt) continue;
+    const left = daysLeft(row.expiresAt, today);
+    if (left > windowDays) continue;
+    const isExpired = left < 0;
     const severity = isExpired ? "critical" : "warning";
     const alertType = rule ? "EXPIRY_WARNING" : "SYSTEM_ALERT";
     const already = existing.some(
       (a) =>
         (a.type === "SYSTEM_ALERT" || a.type === "EXPIRY_WARNING") &&
-        a.entityId === alloc._id &&
+        a.entityId === row.id &&
         a.severity === severity &&
         !a.dismissed
     );
     if (already) continue;
 
-    const item = alloc.itemId ? await ctx.db.get(alloc.itemId) : null;
-    const label = alloc.batchNumber ? `${item?.name ?? "Item"} (${alloc.batchNumber})` : item?.name ?? "Batch";
+    const item = row.itemId ? await ctx.db.get(row.itemId) : null;
+    const label = row.batch ? `${item?.name ?? "Item"} (${row.batch})` : item?.name ?? "Batch";
     await raiseAlert(ctx, {
       organizationId,
       type: alertType,
       title: isExpired ? `Expired Batch: ${label}` : `Expiring Soon: ${label}`,
-      message: isExpired
-        ? `${label} (${alloc.allocatedQuantity} units) expired on ${new Date(alloc.expiresAt).toLocaleDateString()}.`
-        : `${label} (${alloc.allocatedQuantity} units) expires on ${new Date(alloc.expiresAt).toLocaleDateString()}.`,
+      message: `${label} (${row.quantity} units) ${isExpired ? "expired" : "expires"} on ${dayText(row.expiresAt)}.`,
       severity,
-      entityType: "allocation",
-      entityId: alloc._id,
+      entityType: row.kind,
+      entityId: row.id,
       read: false,
       dismissed: false,
       createdAt: now,

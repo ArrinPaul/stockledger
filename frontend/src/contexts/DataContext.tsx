@@ -12,7 +12,7 @@ import { useData as useConvexData } from "./ConvexDataContext";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import type {
   Warehouse, Item, Resource, ItemResource,
-  Allocation, AuditLog, Suggestion, ItemStatus, ResourceType, CustomFieldValue,
+  Allocation, Suggestion, ItemStatus, ResourceType, CustomFieldValue,
 } from "../types";
 
 // Re-export the warehouse recommendation type
@@ -27,7 +27,6 @@ export function useData() {
   const resources: Resource[] = useMemo(() => ctx.resources ?? [], [ctx.resources]);
   const itemResources: ItemResource[] = ctx.itemResources ?? [];
   const allocations: Allocation[] = ctx.allocations ?? [];
-  const auditLogs: AuditLog[] = ctx.auditLogs ?? [];
   const suggestions: Suggestion[] = ctx.suggestions ?? [];
 
   // Every mutation resolves to null on success or a user-friendly error message.
@@ -127,7 +126,6 @@ export function useData() {
     resources,
     itemResources,
     allocations,
-    auditLogs,
     suggestions,
     
     // Organization

@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery } from "convex/react";
 import { isWidgetAccent, WIDGET_ACCENTS, type WidgetAccent } from "../../../convex/lib/widgetAccents";
 import { useTranslation } from "react-i18next";
-import { formatDate, formatNumber } from "../i18n";
+import { formatDate, formatDay, formatNumber } from "../i18n";
 import { api } from "../../../convex/_generated/api";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -631,17 +631,15 @@ export default function DashboardPage() {
               ) : (
                 <ul className="divide-y divide-[var(--border-light)]">
                   {lots
-                    .filter((l) => l.status !== "ACTIVE" || l.expiresAt !== undefined)
+                    .filter((l) => l.quantity > 0 && (l.status !== "ACTIVE" || l.expiresAt !== undefined))
+                    .sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity))
                     .slice(0, 6)
                     .map((l) => (
                       <li key={l._id} className="px-5 py-3 flex items-center justify-between text-xs">
                         <span className="font-mono font-medium text-[var(--text-primary)]">{l.lotNumber}</span>
                         <span className="text-[var(--text-secondary)]">
-                          {l.status !== "ACTIVE"
-                            ? l.status
-                            : l.expiresAt
-                              ? `Exp ${formatDate(l.expiresAt)}`
-                              : "Active"}
+                          {l.status !== "ACTIVE" ? `${t(`lots.status_${l.status}`)} ` : ""}
+                          {l.expiresAt ? `${t("allocations.exp")} ${formatDay(l.expiresAt)}` : ""}
                         </span>
                       </li>
                     ))}

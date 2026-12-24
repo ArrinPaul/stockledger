@@ -129,7 +129,7 @@ export const createTransfer = orgMutation({
       type: "TRANSFER_OUT",
       delta: -args.quantity,
       balanceAfter: target.quantity,
-      reason: `Transfer out from ${fromWh.name} to ${toWh.name}`,
+      reason: `Transfer out of ${fromWh.name}`,
       referenceType: "transfer",
       referenceId: transferId,
       performedBy: ctx.user._id,
@@ -355,8 +355,8 @@ export const listTransfers = orgQuery({
         return {
           ...t,
           itemName: name,
-          fromWarehouseName: fromWh?.name ?? "Unknown Warehouse",
-          toWarehouseName: toWh?.name ?? "Unknown Warehouse",
+          fromWarehouseName: ctx.canAccessWarehouse(t.fromWarehouseId, "read") ? (fromWh?.name ?? "Unknown Warehouse") : "Another warehouse",
+          toWarehouseName: ctx.canAccessWarehouse(t.toWarehouseId, "read") ? (toWh?.name ?? "Unknown Warehouse") : "Another warehouse",
           createdByName: creator?.name ?? creator?.email ?? "Unknown",
         };
       })

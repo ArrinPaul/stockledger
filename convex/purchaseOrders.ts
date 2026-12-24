@@ -213,6 +213,8 @@ export const listPurchaseOrders = orgQuery({
   },
 });
 
+const PRICE_HISTORY_ROWS = 200; // newest; every row costs two more reads
+
 export const getSupplierPriceHistory = orgQuery({
   args: {
     organizationId: v.id("organizations"),
@@ -227,18 +229,18 @@ export const getSupplierPriceHistory = orgQuery({
             q.eq("supplierId", args.supplierId!).eq("resourceId", args.resourceId!)
           )
           .order("desc")
-          .collect()
+          .take(PRICE_HISTORY_ROWS)
       : args.resourceId
         ? await ctx.db
             .query("supplierPriceHistory")
             .withIndex("by_resource", (q) => q.eq("resourceId", args.resourceId!))
             .order("desc")
-            .collect()
+            .take(PRICE_HISTORY_ROWS)
         : await ctx.db
             .query("supplierPriceHistory")
             .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
             .order("desc")
-            .collect();
+            .take(PRICE_HISTORY_ROWS);
 
     rows = rows.filter((r) => r.organizationId === args.organizationId);
     if (args.supplierId) rows = rows.filter((r) => r.supplierId === args.supplierId);

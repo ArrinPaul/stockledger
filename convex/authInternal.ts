@@ -6,6 +6,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { logAudit } from "./lib/activity";
 import { consumeKeyedRateLimit } from "./lib/rateLimit";
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -33,6 +34,13 @@ async function voidUserTokens(ctx: MutationCtx, userId: Id<"users">) {
   const now = Date.now();
   const tokens = await ctx.db.query("authTokens").withIndex("by_user_type", (q) => q.eq("userId", userId)).collect();
   for (const t of tokens) if (!t.usedAt) await ctx.db.patch(t._id, { usedAt: now });
+}
+
+/** What people do to their own account is on record in their workspace too. */
+async function logAccount(ctx: MutationCtx, userId: Id<"users">, action: string, details?: Record<string, unknown>) {
+  const user = await ctx.db.get(userId);
+  if (!user?.organizationId) return;
+  await logAudit(ctx, { action, entityType: "user", entityId: userId, performedBy: userId, organizationId: user.organizationId, details: { name: user.name, ...details } });
 }
 
 export async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) {
@@ -181,6 +189,7 @@ export const setPassword = internalMutation({
     });
     await revokeUserSessions(ctx, args.userId);
     await voidUserTokens(ctx, args.userId);
+    await logAccount(ctx, args.userId, "CHANGE_PASSWORD");
   },
 });
 
@@ -266,6 +275,7 @@ export const revokeAllSessions = internalMutation({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
     await revokeUserSessions(ctx, args.userId);
+    await logAccount(ctx, args.userId, "SIGN_OUT_EVERYWHERE");
   },
 });
 
@@ -296,6 +306,7 @@ export const revokeSessionForUser = internalMutation({
     const session = await ctx.db.get(args.sessionId);
     if (!session || session.userId !== args.userId) return false;
     await ctx.db.delete(session._id);
+    await logAccount(ctx, args.userId, "END_SESSION");
     return true;
   },
 });
@@ -321,6 +332,7 @@ export const applyEmailChange = internalMutation({
       .withIndex("by_email", (q) => q.eq("email", newEmail))
       .first();
     if (taken && taken._id !== token.userId) return false;
+    await logAccount(ctx, token.userId, "CHANGE_EMAIL");
     await ctx.db.patch(token.userId, { email: newEmail, emailVerifiedAt: now, updatedAt: now });
     await revokeUserSessions(ctx, token.userId);
     await voidUserTokens(ctx, token.userId);

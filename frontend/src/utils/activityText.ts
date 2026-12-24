@@ -16,7 +16,7 @@ export function detailSummary(details: unknown, max = 3): string {
   const d = details as Record<string, unknown>;
   if (typeof d.field === "string" && d.from !== undefined && d.to !== undefined) return `${humanKey(d.field)}: ${String(d.from)} → ${String(d.to)}`;
   return Object.entries(details as Record<string, unknown>)
-    .filter(([, v]) => ["string", "number", "boolean"].includes(typeof v))
+    .filter(([k, v]) => ["string", "number", "boolean"].includes(typeof v) && !/Id$/.test(k))
     .slice(0, max)
     .map(([k, v]) => `${humanKey(k)}: ${String(v)}`)
     .join(" · ");
