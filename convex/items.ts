@@ -6,7 +6,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { itemInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { logAudit } from "./lib/activity";
+import { describeChanges, logAudit } from "./lib/activity";
 import { itemStatusValidator as statusValidator } from "./lib/domain";
 import { applyItemQuantityChange, recordStockMovement } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
@@ -312,7 +312,12 @@ export const updateItem = orgMutation({
       entityId: args.id,
       performedBy: ctx.user._id,
       organizationId: item.organizationId,
-      details: { name: updates.name, quantity: args.quantity, status: updates.status, previousStatus: item.status },
+      details: {
+        name: updates.name ?? item.name,
+        changed: describeChanges(item, args.quantity === undefined ? updates : { ...updates, quantity: args.quantity }),
+        status: updates.status,
+        previousStatus: item.status,
+      },
     });
     return args.id;
   },

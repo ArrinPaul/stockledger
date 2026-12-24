@@ -66,7 +66,7 @@ export const updateUserRole = orgMutation({
     const ended = target.role === "ADMIN" && args.role !== "ADMIN" ? await endIntegrationsOf(ctx, args.userId) : {};
     await logAudit(ctx, {
       action: "UPDATE_USER_ROLE", entityType: "user", entityId: args.userId,
-      performedBy: ctx.user._id, organizationId: ctx.orgId, details: { role: args.role, ...ended },
+      performedBy: ctx.user._id, organizationId: ctx.orgId, details: { name: target.name || target.email, role: args.role, previousRole: target.role, ...ended },
     });
     return args.userId;
   },

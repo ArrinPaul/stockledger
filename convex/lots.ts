@@ -187,7 +187,7 @@ export const createLot = orgMutation({
       entityId: lotId,
       performedBy: ctx.user._id,
       organizationId: args.organizationId,
-      details: { itemId: args.itemId, lotNumber, quantity: args.quantity, status: args.status ?? "ACTIVE" },
+      details: { itemId: args.itemId, warehouseId: args.warehouseId, lotNumber, quantity: args.quantity, status: args.status ?? "ACTIVE" },
     });
     return lotId;
   },
@@ -214,7 +214,7 @@ export const updateLotStatus = orgMutation({
       entityId: args.id,
       performedBy: ctx.user._id,
       organizationId: doc.organizationId,
-      details: { lotNumber: doc.lotNumber, from: doc.status, to: args.status },
+      details: { warehouseId: doc.warehouseId, lotNumber: doc.lotNumber, from: doc.status, to: args.status },
     });
     return args.id;
   },

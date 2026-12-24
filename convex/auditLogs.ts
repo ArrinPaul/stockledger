@@ -21,6 +21,12 @@ async function withUserNames(ctx: QueryCtx, logs: Doc<"auditLogs">[]) {
 
 const MAX_SCAN = 5000;
 
+/** Records about keys and webhooks are for admins, like the settings page they come from. */
+async function visibleTo(ctx: Parameters<typeof namesNoHiddenWarehouse>[0] & { role: string }) {
+  const named = await namesNoHiddenWarehouse(ctx);
+  return (log: Doc<"auditLogs">) => (ctx.role === "ADMIN" || !["webhook", "apiKey"].includes(log.entityType)) && named(log);
+}
+
 // List audit logs (newest first)
 export const listAuditLogs = orgQuery({
   args: {
@@ -35,19 +41,23 @@ export const listAuditLogs = orgQuery({
     // Newest first, stopping once enough matches are found or MAX_SCAN rows were looked at, so the
     // cost does not grow with the age of the organization.
     const limit = Math.min(Math.max(Math.floor(args.limit ?? 500), 1), 1000);
-    const visible = await namesNoHiddenWarehouse(ctx);
+    const visible = await visibleTo(ctx);
     const logs: Doc<"auditLogs">[] = [];
     let scanned = 0;
     for await (const log of ctx.db
       .query("auditLogs")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      // The dates go to the index, so an old period is found without reading everything after it.
+      .withIndex("by_organization", (q) =>
+        q
+          .eq("organizationId", args.organizationId)
+          .gte("_creationTime", args.startDate ?? 0)
+          .lte("_creationTime", args.endDate ?? Number.MAX_SAFE_INTEGER)
+      )
       .order("desc")) {
       if (++scanned > MAX_SCAN) break;
       if (args.entityType && log.entityType !== args.entityType) continue;
       if (args.performedBy && log.performedBy !== args.performedBy) continue;
       if (!visible(log)) continue;
-      if (args.startDate !== undefined && log.timestamp < args.startDate) continue;
-      if (args.endDate !== undefined && log.timestamp > args.endDate) continue;
       logs.push(log);
       if (logs.length >= limit) break;
     }
@@ -62,7 +72,7 @@ export const listAuditLogs = orgQuery({
 export const getLogsForEntity = orgQuery({
   args: { entityType: v.string(), entityId: v.string() },
   handler: async (ctx, args) => {
-    const visible = await namesNoHiddenWarehouse(ctx);
+    const visible = await visibleTo(ctx);
     const logs = (
       await ctx.db
         .query("auditLogs")
@@ -80,7 +90,7 @@ export const getLogsForEntity = orgQuery({
 export const getLogsByUser = orgQuery({
   args: { userId: v.id("users") },
   handler: async (ctx, args) => {
-    const visible = await namesNoHiddenWarehouse(ctx);
+    const visible = await visibleTo(ctx);
     const logs = (
       await ctx.db
         .query("auditLogs")
@@ -98,7 +108,7 @@ export const getRecentActivity = orgQuery({
   args: { organizationId: v.id("organizations"), limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const limit = Math.min(Math.max(args.limit ?? 10, 1), 100);
-    const visible = await namesNoHiddenWarehouse(ctx);
+    const visible = await visibleTo(ctx);
     const recent = await ctx.db
       .query("auditLogs")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))

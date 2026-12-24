@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { orgQuery } from "./lib/orgFunctions";
-import { allocationsInRange, capped, type CapState } from "./lib/reportRead";
+import { dayKey } from "./lib/expiry";
+import { allocationsInRange, capped, groupBy, namesOf, type CapState } from "./lib/reportRead";
 import { namesNoHiddenWarehouse } from "./lib/hiddenWarehouses";
 
 // Warehouse utilization report
@@ -106,49 +107,47 @@ export const getAllocationReport = orgQuery({
     });
     
     // Enrich with related data
-    const enrichedAllocations = await Promise.all(
-      allocations.map(async (allocation) => {
-        const target = allocation.itemId
-          ? await ctx.db.get(allocation.itemId)
-          : null;
-        const warehouse = allocation.warehouseId ? await ctx.db.get(allocation.warehouseId) : null;
-        const user = allocation.createdBy ? await ctx.db.get(allocation.createdBy) : null;
-        
-        return {
-          allocationId: allocation._id,
-          itemName: target?.name || "Unknown",
-          warehouseName: warehouse?.name || "Unknown",
-          quantity: allocation.allocatedQuantity,
-          createdBy: user?.name || "Unknown",
-          createdAt: allocation.createdAt,
-        };
-      })
-    );
-    
+    const [itemNames, warehouseNames, userNames] = await Promise.all([
+      namesOf(ctx, args.organizationId, "items"),
+      namesOf(ctx, args.organizationId, "warehouses"),
+      namesOf(ctx, args.organizationId, "users"),
+    ]);
+    const enrichedAllocations = allocations.map((allocation) => ({
+      allocationId: allocation._id,
+      itemId: allocation.itemId ?? "unknown",
+      warehouseId: allocation.warehouseId,
+      itemName: itemNames.get(allocation.itemId ?? "") ?? "Unknown",
+      warehouseName: warehouseNames.get(allocation.warehouseId) ?? "Unknown",
+      quantity: allocation.allocatedQuantity,
+      createdBy: userNames.get(allocation.createdBy) ?? "Unknown",
+      createdAt: allocation.createdAt,
+    }));
+
     // Group by item
     const byItem: Record<string, { itemName: string; totalQuantity: number; allocationCount: number }> = {};
     for (const allocation of enrichedAllocations) {
-      if (!byItem[allocation.itemName]) {
-        byItem[allocation.itemName] = { itemName: allocation.itemName, totalQuantity: 0, allocationCount: 0 };
+      if (!byItem[allocation.itemId]) {
+        byItem[allocation.itemId] = { itemName: allocation.itemName, totalQuantity: 0, allocationCount: 0 };
       }
-      byItem[allocation.itemName].totalQuantity += allocation.quantity;
-      byItem[allocation.itemName].allocationCount += 1;
+      byItem[allocation.itemId].totalQuantity += allocation.quantity;
+      byItem[allocation.itemId].allocationCount += 1;
     }
     
     // Group by warehouse
     const byWarehouse: Record<string, { warehouseName: string; totalQuantity: number; allocationCount: number }> = {};
     for (const allocation of enrichedAllocations) {
-      if (!byWarehouse[allocation.warehouseName]) {
-        byWarehouse[allocation.warehouseName] = { warehouseName: allocation.warehouseName, totalQuantity: 0, allocationCount: 0 };
+      if (!byWarehouse[allocation.warehouseId]) {
+        byWarehouse[allocation.warehouseId] = { warehouseName: allocation.warehouseName, totalQuantity: 0, allocationCount: 0 };
       }
-      byWarehouse[allocation.warehouseName].totalQuantity += allocation.quantity;
-      byWarehouse[allocation.warehouseName].allocationCount += 1;
+      byWarehouse[allocation.warehouseId].totalQuantity += allocation.quantity;
+      byWarehouse[allocation.warehouseId].allocationCount += 1;
     }
     
     // Group by time period (daily)
+    const timezone = (await ctx.db.get(args.organizationId))?.timezone;
     const byDate: Record<string, { date: string; count: number; totalQuantity: number }> = {};
     for (const allocation of enrichedAllocations) {
-      const date = new Date(allocation.createdAt).toISOString().split('T')[0];
+      const date = dayKey(timezone, allocation.createdAt);
       if (!byDate[date]) {
         byDate[date] = { date, count: 0, totalQuantity: 0 };
       }
@@ -209,7 +208,9 @@ export const getResourceUsageReport = orgQuery({
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     
     // Get allocations in date range to calculate resource consumption
-    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
+    let allocations = (await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t)).filter((a) =>
+      ctx.canAccessWarehouse(a.warehouseId, "read")
+    );
     
     // Filter by date range
     allocations = allocations.filter((a) => {
@@ -226,12 +227,10 @@ export const getResourceUsageReport = orgQuery({
     );
 
     // Calculate resource consumption per resource
+    const allLinks = await ctx.db.query("itemResources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect();
     const resourceUsage = await Promise.all(
       resources.map(async (resource) => {
-        const itemResourceLinks = await ctx.db
-          .query("itemResources")
-          .withIndex("by_resource", (q) => q.eq("resourceId", resource._id))
-          .collect();
+        const itemResourceLinks = allLinks.filter((l) => l.resourceId === resource._id);
         const linkByTarget = new Map<string, number>(
           itemResourceLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
         );
@@ -332,7 +331,9 @@ export const getItemReport = orgQuery({
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), t);
     
     // Get allocations for date range
-    let allocations = await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t);
+    let allocations = (await capped(allocationsInRange(ctx, args.organizationId, args.startDate, args.endDate), t)).filter((a) =>
+      ctx.canAccessWarehouse(a.warehouseId, "read")
+    );
     
     allocations = allocations.filter((a) => {
       if (args.startDate && a.createdAt < args.startDate) return false;
@@ -340,30 +341,28 @@ export const getItemReport = orgQuery({
       return true;
     });
     
-    const itemPerformance = await Promise.all(
-      items.map(async (item) => {
-        const itemAllocations = allocations.filter((a) => a.itemId === item._id);
+    const [allLinks, resourceNames, travelling] = await Promise.all([
+      ctx.db.query("itemResources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      namesOf(ctx, args.organizationId, "resources"),
+      ctx.db.query("transfers").withIndex("by_status", (q) => q.eq("organizationId", args.organizationId).eq("status", "IN_TRANSIT")).collect(),
+    ]);
+    const allocationsOf = groupBy(allocations, (a) => a.itemId);
+    const linksOf = groupBy(allLinks, (l) => l.itemId);
+    const itemPerformance = (
+      items.map((item) => {
+        const itemAllocations = allocationsOf.get(item._id) ?? [];
+        const onTheWay = travelling.filter((x) => x.itemId === item._id).reduce((sum, x) => sum + x.quantity, 0);
         const totalAllocated = itemAllocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
         const allocationCount = itemAllocations.length;
         const averageAllocation = allocationCount > 0 ? Math.round(totalAllocated / allocationCount) : 0;
         
         // Get resource requirements
-        const resourceLinks = await ctx.db
-          .query("itemResources")
-          .withIndex("by_item", (q) => q.eq("itemId", item._id))
-          .collect();
-        
-        const resourceRequirements = await Promise.all(
-          resourceLinks.map(async (link) => {
-            const resource = link.resourceId ? await ctx.db.get(link.resourceId) : null;
-            return {
-              resourceName: resource?.name || "Unknown",
-              requiredPerUnit: link.requiredQuantity,
-              totalUsed: link.requiredQuantity * totalAllocated,
-            };
-          })
-        );
-        
+        const resourceRequirements = (linksOf.get(item._id) ?? []).map((link) => ({
+          resourceName: resourceNames.get(link.resourceId) ?? "Unknown",
+          requiredPerUnit: link.requiredQuantity,
+          totalUsed: link.requiredQuantity * totalAllocated,
+        }));
+
         return {
           itemId: item._id,
           itemName: item.name,
@@ -371,7 +370,7 @@ export const getItemReport = orgQuery({
           status: item.status,
           totalQuantity: item.quantity,
           totalAllocated,
-          remainingQuantity: item.quantity - totalAllocated,
+          remainingQuantity: item.quantity - totalAllocated - onTheWay,
           allocationCount,
           averageAllocation,
           allocationRate: item.quantity > 0 ? Math.round((totalAllocated / item.quantity) * 100) : 0,
@@ -456,9 +455,10 @@ export const getDashboardSummary = orgQuery({
     const recentAllocations = allocations.filter(a => a.createdAt >= thirtyDaysAgo);
     
     // Group by day
+    const timezone = (await ctx.db.get(args.organizationId))?.timezone;
     const allocationTrend: Record<string, number> = {};
     recentAllocations.forEach(a => {
-      const date = new Date(a.createdAt).toISOString().split('T')[0];
+      const date = dayKey(timezone, a.createdAt);
       allocationTrend[date] = (allocationTrend[date] || 0) + 1;
     });
     

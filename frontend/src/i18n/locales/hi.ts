@@ -458,6 +458,11 @@ export const hi: DeepStrings<Messages> = {
     backTo: "वापस जाएँ:",
   },
   auditLog: {
+    capped: "सबसे नई {{count}} घटनाएँ दिख रही हैं। पुरानी देखने के लिए तिथियाँ चुनें।",
+    shown_one: "{{count}} घटना",
+    shown_other: "{{count}} घटनाएँ",
+    everything: "सब कुछ",
+    everyone: "सभी लोग",
     exportCsv: "CSV निर्यात करें",
     timestamp: "समय-चिह्न",
     action: "क्रिया",
@@ -946,6 +951,10 @@ export const hi: DeepStrings<Messages> = {
     supplier: "आपूर्तिकर्ता:",
   },
   reports: {
+    dateMissing: "आरंभ और अंत की तिथि चुनें।",
+    datesSwapped: "आरंभ तिथि अंत तिथि के बाद है।",
+    cutOff: "अधूरा: हर प्रकार की केवल सबसे नई 3,000 पंक्तियाँ पढ़ी गईं।",
+    pdfNoHindi: "PDF में हिंदी या इमोजी नहीं दिख सकते। Print दबाकर Save as PDF चुनें।",
     partial: "इस संगठन में एक रिपोर्ट के लिए ज़रूरत से ज़्यादा रिकॉर्ड हैं, इसलिए आँकड़े केवल पहले हिस्से के हैं। सही कुल के लिए तारीख़ की सीमा घटाएँ।",
     pleaseSelectAnOrganization: "कृपया एक संगठन चुनें",
     loadingReport: "रिपोर्ट लोड हो रही है...",

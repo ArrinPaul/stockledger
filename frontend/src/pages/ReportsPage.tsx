@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { getDomainConfig } from "../config/domain";
 import { formatCurrency } from "../config/i18n";
@@ -32,7 +31,7 @@ const COLORS = [
     "var(--chart-5)",
 ];
 
-function toCSV(headers: string[], rows: string[][]) {
+function makeCSV(headers: string[], rows: string[][]) {
     return [headers, ...rows].map((r) => r.map(escapeCsvCell).join(",")).join("\n");
 }
 
@@ -46,14 +45,13 @@ function downloadCSV(filename: string, csv: string) {
     URL.revokeObjectURL(url);
 }
 
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const round2 = (n: number) => String(Math.round(n * 100) / 100);
+
 export default function ReportsPage() {
   const { t } = useTranslation();
     const { selectedOrganization } = useOrganization();
-    const { items, resources } = useData();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
-    const totalValuation =
-        items.reduce((s, c) => s + (c.quantity ?? 0) * (c.unitCost ?? 0), 0) +
-        resources.reduce((s, r) => s + (r.stockQuantity ?? 0) * (r.unitCost ?? 0), 0);
     const { addToast } = useToast();
     const [tab, setTab] = useState<Tab>("dashboard");
     const [valMethod, setValMethod] = useState<ValuationMethod | "DEFAULT">("DEFAULT");
@@ -61,39 +59,42 @@ export default function ReportsPage() {
 
     // Date range — default last 90 days
     const [startDate, setStartDate] = useState(() => {
-        const d = new Date(Date.now() - 90 * 86400000);
-        return d.toISOString().slice(0, 10);
+        const d = new Date();
+        d.setDate(d.getDate() - 90);
+        return localDay(d);
     });
-    const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [endDate, setEndDate] = useState(() => localDay(new Date()));
 
-    const startTs = new Date(startDate).getTime();
-    const endTs = new Date(endDate).getTime() + 86400000; // inclusive end
+    // From the start of the first day to the end of the last one, on this person's clock.
+    const startTs = new Date(`${startDate}T00:00:00`).getTime();
+    const endTs = new Date(`${endDate}T23:59:59.999`).getTime();
+    const rangeProblem = !startDate || !endDate ? t("reports.dateMissing") : startTs > endTs ? t("reports.datesSwapped") : null;
 
     // Query Convex reports
     const warehouseReport = useQuery(
         api.reports.getWarehouseReport,
-        tab === "warehouse" && selectedOrganization
+        tab === "warehouse" && selectedOrganization && !rangeProblem
             ? { organizationId: selectedOrganization._id, startDate: startTs, endDate: endTs }
             : "skip"
     );
 
     const allocationReport = useQuery(
         api.reports.getAllocationReport,
-        tab === "allocation" && selectedOrganization
+        tab === "allocation" && selectedOrganization && !rangeProblem
             ? { organizationId: selectedOrganization._id, groupBy, startDate: startTs, endDate: endTs }
             : "skip"
     );
 
     const resourceReport = useQuery(
         api.reports.getResourceUsageReport,
-        tab === "resource" && selectedOrganization
+        tab === "resource" && selectedOrganization && !rangeProblem
             ? { organizationId: selectedOrganization._id, startDate: startTs, endDate: endTs }
             : "skip"
     );
 
     const itemReport = useQuery(
         api.reports.getItemReport,
-        tab === "item" && selectedOrganization
+        tab === "item" && selectedOrganization && !rangeProblem
             ? { organizationId: selectedOrganization._id, startDate: startTs, endDate: endTs }
             : "skip"
     );
@@ -107,16 +108,21 @@ export default function ReportsPage() {
 
     const valuationReport = useQuery(
         api.reports.getValuationReport,
-        tab === "valuation" && selectedOrganization
+        (tab === "valuation" || tab === "dashboard") && selectedOrganization
             ? {
                 organizationId: selectedOrganization._id,
-                method: valMethod === "DEFAULT" ? undefined : valMethod,
+                method: tab === "dashboard" || valMethod === "DEFAULT" ? undefined : valMethod,
             }
             : "skip"
     );
 
+    const totalValuation = valuationReport?.totalInventoryValue ?? 0;
+
     // Export handlers
     function handleExport() {
+        const current = { dashboard: dashboardSummary, warehouse: warehouseReport, allocation: allocationReport, resource: resourceReport, item: itemReport, valuation: valuationReport }[tab];
+        const toCSV = (headers: string[], rows: string[][]) =>
+            makeCSV(headers, current?.truncated ? [...rows, [t("reports.cutOff")]] : rows);
         if (tab === "warehouse" && warehouseReport) {
             const csv = toCSV(
                 ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Status", "Allocations"],
@@ -130,7 +136,7 @@ export default function ReportsPage() {
             const csv = toCSV(
                 ["Group", "Count", "Total quantity", "Avg Quantity"],
                 allocationReport.groups.map((a) => [
-                    a.groupKey, String(a.count), String(a.totalQuantity), String(a.avgQuantity)
+                    a.groupKey, String(a.count), round2(a.totalQuantity), round2(a.avgQuantity)
                 ])
             );
             downloadCSV("allocation_report.csv", csv);
@@ -163,11 +169,28 @@ export default function ReportsPage() {
                 ]
             );
             downloadCSV("dashboard_summary.csv", csv);
+        } else if (tab === "valuation" && valuationReport) {
+            const csv = toCSV(
+                ["Kind", "Name", "Quantity", "Unit cost", "Total value"],
+                [
+                    ...valuationReport.items.map((r) => ["Item", r.name, round2(r.quantity), String(r.unitCost), String(r.totalValue)]),
+                    ...valuationReport.resources.map((r) => ["Supply", r.name, round2(r.stockQuantity), String(r.unitCost), String(r.totalValue)]),
+                    ["Total", valuationReport.method, "", "", String(valuationReport.totalInventoryValue)],
+                ]
+            );
+            downloadCSV("valuation_report.csv", csv);
         }
     }
 
     async function handleExportPDF() {
         const orgName = selectedOrganization?.name || "Unknown";
+        const shown = { dashboard: dashboardSummary, warehouse: warehouseReport, allocation: allocationReport, resource: resourceReport, item: itemReport, valuation: valuationReport }[tab];
+        // The PDF font only has Latin letters; the browser's own "Save as PDF" has all of them.
+        // eslint-disable-next-line no-control-regex
+        if (/[^\u0000-\u024F\u2000-\u206F]/.test(orgName + JSON.stringify(shown ?? ""))) {
+            addToast(t("reports.pdfNoHindi"), "info");
+            return;
+        }
         const range = tab !== "dashboard" ? { start: startDate, end: endDate } : undefined;
         try {
             const pdf = await import("../utils/pdfExport");
@@ -186,6 +209,9 @@ export default function ReportsPage() {
                 exported = true;
             } else if (tab === "dashboard" && dashboardSummary) {
                 pdf.exportDashboardSummaryPDF(dashboardSummary, orgName);
+                exported = true;
+            } else if (tab === "valuation" && valuationReport) {
+                pdf.exportValuationReportPDF(valuationReport, orgName);
                 exported = true;
             }
             if (!exported) {
@@ -210,13 +236,13 @@ export default function ReportsPage() {
     const UTIL_COLOR = (pct: number) => pct > 95 ? "var(--chart-danger)" : pct > 80 ? "var(--chart-3)" : "var(--chart-1)";
 
     // Loading states
-    const isLoading =
+    const isLoading = !(rangeProblem && tab !== "dashboard" && tab !== "valuation") && (
         (tab === "dashboard" && !dashboardSummary) ||
         (tab === "warehouse" && !warehouseReport) ||
         (tab === "allocation" && !allocationReport) ||
         (tab === "resource" && !resourceReport) ||
         (tab === "item" && !itemReport) ||
-        (tab === "valuation" && !valuationReport);
+        (tab === "valuation" && !valuationReport));
 
     if (!selectedOrganization) {
         return (
@@ -259,24 +285,26 @@ export default function ReportsPage() {
             />
 
             {/* Tabs */}
+            <div className="no-print">
             <Tabs
                 ariaLabel={t("ui.reportTypes")}
                 value={tab}
                 onChange={setTab}
                 items={tabs.map(({ key, label, icon: Icon }) => ({ id: key, label, icon: <Icon size={14} aria-hidden="true" /> }))}
             />
+            </div>
 
             {/* Date Range + GroupBy for Allocation */}
             {tab !== "dashboard" && (
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-2 text-sm">
+                <div className="no-print flex items-center justify-between flex-wrap gap-3">
+                    {tab !== "valuation" && <div className="flex flex-wrap items-center gap-2 text-sm">
                         <Calendar size={15} style={{ color: "var(--text-muted)" }} />
                         <input
                             type="date"
                             aria-label={t("reports.startDate")}
                             value={startDate}
                             onChange={(e) => setStartDate(e.target.value)}
-                            className="input text-sm"
+                            className="input text-sm w-auto min-w-0"
                         />
                         <span style={{ color: "var(--text-muted)" }}>to</span>
                         <input
@@ -284,9 +312,9 @@ export default function ReportsPage() {
                             aria-label={t("reports.endDate")}
                             value={endDate}
                             onChange={(e) => setEndDate(e.target.value)}
-                            className="input text-sm"
+                            className="input text-sm w-auto min-w-0"
                         />
-                    </div>
+                    </div>}
 
                     {tab === "allocation" && (
                         <div className="flex items-center gap-2">
@@ -308,6 +336,10 @@ export default function ReportsPage() {
                         </div>
                     )}
                 </div>
+            )}
+
+            {rangeProblem && tab !== "dashboard" && tab !== "valuation" && (
+                <p role="alert" className="text-sm text-[var(--status-danger-text)]">{rangeProblem}</p>
             )}
 
             {[dashboardSummary, warehouseReport, allocationReport, resourceReport, itemReport, valuationReport].some((r) => r?.truncated) && (

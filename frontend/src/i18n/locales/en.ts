@@ -454,6 +454,11 @@ export const en = {
     backTo: "Back to",
   },
   auditLog: {
+    capped: "Showing the newest {{count}} events. Choose dates to see older ones.",
+    shown_one: "{{count}} event",
+    shown_other: "{{count}} events",
+    everything: "Everything",
+    everyone: "Everyone",
     exportCsv: "Export CSV",
     timestamp: "Timestamp",
     action: "Action",
@@ -942,6 +947,10 @@ export const en = {
     supplier: "Supplier:",
   },
   reports: {
+    dateMissing: "Choose a start and an end date.",
+    datesSwapped: "The start date is after the end date.",
+    cutOff: "Cut off: only the newest 3,000 rows of each kind were read.",
+    pdfNoHindi: "PDF export cannot show Hindi or emoji. Use Print and choose Save as PDF instead.",
     partial: "This organization has more records than a report can read at once, so the figures cover only the first part. Narrow the date range for exact totals.",
     pleaseSelectAnOrganization: "Please select an organization",
     loadingReport: "Loading report...",

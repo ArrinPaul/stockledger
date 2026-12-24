@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { logAudit } from "./lib/activity";
 import { getCurrentUser as loadCurrentUser, requireUser, toPublicUser } from "./lib/auth";
 import { TERMS_VERSION } from "./lib/legal";
 
@@ -22,5 +23,8 @@ export const acceptPolicies = mutation({
     const user = await requireUser(ctx);
     if (args.version !== TERMS_VERSION) throw new ConvexError("The policies have changed. Reload the page to read the current ones.");
     await ctx.db.patch(user._id, { policiesAcceptedVersion: args.version, policiesAcceptedAt: Date.now() });
+    if (user.organizationId) {
+      await logAudit(ctx, { action: "ACCEPT_POLICIES", entityType: "user", entityId: user._id, performedBy: user._id, organizationId: user.organizationId, details: { name: user.name, version: args.version } });
+    }
   },
 });

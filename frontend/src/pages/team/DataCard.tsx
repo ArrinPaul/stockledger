@@ -26,6 +26,7 @@ export default function DataCard() {
     if (!currentOrgId) return;
     setExporting(true);
     try {
+      await convex.mutation(api.governance.recordExport, { organizationId: currentOrgId });
       const overview = await convex.query(api.governance.exportOrganizationData, { organizationId: currentOrgId });
       const data: Record<string, unknown[]> = {};
       for (const table of overview.tables) {

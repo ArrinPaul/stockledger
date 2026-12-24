@@ -103,6 +103,15 @@ export const exportOrganizationPage = orgQuery({
   },
 });
 
+/** The export itself is read-only, so the page records it here before it starts. */
+export const recordExport = orgMutation({
+  args: { organizationId: v.id("organizations") },
+  roles: ["ADMIN"],
+  handler: async (ctx, args) => {
+    await logAudit(ctx, { action: "EXPORT_WORKSPACE_DATA", entityType: "organization", entityId: args.organizationId, performedBy: ctx.user._id, organizationId: args.organizationId });
+  },
+});
+
 /** Purge expired alerts & notification deliveries older than `retentionDays`. */
 export const purgeOrgExpiredRecords = orgMutation({
   args: {
@@ -139,6 +148,9 @@ export const purgeOrgExpiredRecords = orgMutation({
     const more =
       (alerts.length === BATCH && alerts[alerts.length - 1].createdAt < cutoff) ||
       (deliveries.length === BATCH && deliveries[deliveries.length - 1].createdAt < cutoff);
+    if (deleted > 0) {
+      await logAudit(ctx, { action: "PURGE_OLD_RECORDS", entityType: "organization", entityId: args.organizationId, performedBy: ctx.user._id, organizationId: args.organizationId, details: { deleted, retentionDays: args.retentionDays } });
+    }
     return { deleted, more };
   },
 });

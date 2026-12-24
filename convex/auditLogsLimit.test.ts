@@ -19,7 +19,7 @@ describe("audit log list (finding 11)", () => {
     const items = await a.as.ADMIN.query(api.auditLogs.listAuditLogs, { organizationId: a.orgId, entityType: "item" });
     expect(items).toHaveLength(15);
     expect(items.every((l) => l.entityType === "item")).toBe(true);
-    const ranged = await a.as.ADMIN.query(api.auditLogs.listAuditLogs, { organizationId: a.orgId, startDate: 1010, endDate: 1019 });
+    const ranged = await a.as.ADMIN.query(api.auditLogs.listAuditLogs, { organizationId: a.orgId, startDate: all[19]._creationTime, endDate: all[10]._creationTime });
     expect(ranged.map((l) => l.timestamp)).toEqual([1019, 1018, 1017, 1016, 1015, 1014, 1013, 1012, 1011, 1010]);
   });
 });

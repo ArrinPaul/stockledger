@@ -8,7 +8,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { warehouseInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkWarehouseAlert, logAudit } from "./lib/activity";
+import { checkWarehouseAlert, describeChanges, logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 import { reserve } from "./lib/usageLimits";
 
@@ -127,7 +127,7 @@ export const updateWarehouse = orgMutation({
     await logAudit(ctx, {
       action: "UPDATE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
       performedBy: ctx.user._id, organizationId: warehouse.organizationId,
-      details: { name: updates.name, location: updates.location, totalCapacity: updates.totalCapacity },
+      details: { name: updates.name ?? warehouse.name, changed: describeChanges(warehouse, updates) },
     });
     await checkWarehouseAlert(ctx, args.id);
     return args.id;
