@@ -18,6 +18,7 @@ test("an admin posts an announcement, everyone sees it on the dashboard, and dis
   await page.getByRole("button", { name: "Post announcement" }).click();
   await expect(page.getByRole("list", { name: "Posted announcements" }).getByText("New dock hours")).toBeVisible();
   await page.getByRole("button", { name: "Delete New dock hours" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByText("Nothing posted yet")).toBeVisible();
 });
 
