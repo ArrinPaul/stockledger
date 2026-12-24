@@ -24,7 +24,7 @@ export type HeldThing = keyof typeof HOLD_LIMITS;
 export const DAILY_LIMITS = { emails: 50, apiCalls: 5000 } as const;
 export type DailyThing = keyof typeof DAILY_LIMITS;
 
-/** Saves by one person. A fast scanner makes about 1,200 an hour. */
+/** Saves by one person. Someone counting stock quickly makes about 1,200 an hour. */
 export const WRITES_PER_HOUR = { maxAttempts: 2000, windowMs: HOUR };
 
 const WORDS: Record<HeldThing, string> = {

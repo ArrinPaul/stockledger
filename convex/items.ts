@@ -74,7 +74,6 @@ export const createItem = orgMutation({
     quantity: v.number(),
     status: v.optional(statusValidator),
     sku: v.optional(v.string()),
-    barcode: v.optional(v.string()),
     category: v.optional(v.string()),
     categoryId: v.optional(v.id("itemCategories")),
     parentItemId: v.optional(v.id("items")),
@@ -111,7 +110,6 @@ export const createItem = orgMutation({
     const itemId = await ctx.db.insert("items", {
       name,
       sku: args.sku?.trim() || undefined,
-      barcode: args.barcode?.trim() || undefined,
       category,
       categoryId: args.categoryId,
       parentItemId: args.parentItemId,
@@ -190,7 +188,6 @@ export const updateItem = orgMutation({
     quantity: v.optional(v.number()),
     status: v.optional(statusValidator),
     sku: v.optional(v.string()),
-    barcode: v.optional(v.string()),
     category: v.optional(v.string()),
     categoryId: v.optional(v.id("itemCategories")),
     variantAttributes: v.optional(v.record(v.string(), v.string())),
@@ -206,7 +203,6 @@ export const updateItem = orgMutation({
       args.name === undefined &&
       args.quantity === undefined &&
       args.sku === undefined &&
-      args.barcode === undefined &&
       args.category === undefined &&
       args.categoryId === undefined &&
       args.variantAttributes === undefined &&
@@ -234,7 +230,6 @@ export const updateItem = orgMutation({
       name?: string;
       status?: typeof item.status;
       sku?: string;
-      barcode?: string;
       category?: string;
       categoryId?: Id<"itemCategories">;
       variantAttributes?: Record<string, string>;
@@ -251,7 +246,6 @@ export const updateItem = orgMutation({
     if (args.name !== undefined) updates.name = cleanName(args.name);
     if (args.status !== undefined) updates.status = args.status;
     if (args.sku !== undefined) updates.sku = args.sku.trim() || undefined;
-    if (args.barcode !== undefined) updates.barcode = args.barcode.trim() || undefined;
     if (args.categoryId !== undefined) {
       updates.categoryId = args.categoryId;
       if (args.category === undefined && categoryName) updates.category = categoryName;

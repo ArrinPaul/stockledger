@@ -35,7 +35,6 @@ export function ItemForm({
     name: initial?.name ?? "",
     quantity: initial?.quantity ?? "",
     sku: initial?.sku ?? "",
-    barcode: initial?.barcode ?? "",
     category: initial?.category ?? "",
     categoryId: initial?.categoryId ?? "",
     parentItemId: initial?.parentItemId ?? "",
@@ -348,23 +347,7 @@ export function ItemForm({
           </div>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label
-            htmlFor={`${uid}-bar`}
-            className="block text-[13px] font-medium mb-1.5"
-            style={{ color: "var(--text-secondary)" }}
-          >
-            {t("items.barcodeQr")}
-          </label>
-          <input
-            id={`${uid}-bar`}
-            value={form.barcode}
-            onChange={(e) => set("barcode", e.target.value)}
-            className="input font-mono"
-            placeholder={t("items.scanOrEnterCode")}
-          />
-        </div>
+      <div>
         <div>
           <label
             htmlFor={`${uid}-cost`}

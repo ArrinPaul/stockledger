@@ -119,7 +119,6 @@ export interface Item {
   _id: string;
   name: string;
   sku?: string;
-  barcode?: string;
   category?: string;
   categoryId?: string;
   parentItemId?: string;
@@ -140,7 +139,6 @@ export interface Resource {
   _id: string;
   name: string;
   type: ResourceType;
-  barcode?: string;
   stockQuantity: number;
   unit?: string;
   baseUnitId?: string;

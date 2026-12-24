@@ -124,7 +124,6 @@ feat("06","Teams, roles and separate workspaces","Invite people by email and giv
  <div><b>Custom fields</b><span>Add your own fields to items, lots, orders and suppliers.</span></div>
  <div><b>Industry presets</b><span>Rename things to match your trade.</span></div>
  <div><b>Import and export</b><span>CSV in, CSV and Excel out.</span></div>
- <div><b>Barcode scanning</b><span>Use a camera or a USB scanner to look things up.</span></div>
  <div><b>Valuation</b><span>First in first out, first expired first out, or weighted average.</span></div>
  <div><b>English and Hindi</b><span>Each person chooses their language.</span></div>
  <div><b>API keys and webhooks</b><span>Connect other tools when you need to.</span></div>

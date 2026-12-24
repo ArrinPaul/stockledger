@@ -20,7 +20,6 @@ export type FormData = {
   name: string;
   type: ResourceType;
   stockQuantity: string;
-  barcode: string;
   unitCost: string;
   minStockThreshold: string;
   reorderQuantity: string;

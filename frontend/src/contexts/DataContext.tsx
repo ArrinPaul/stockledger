@@ -61,19 +61,19 @@ export function useData() {
       run(() => ctx.updateWarehouse(id as never, data)),
     [ctx, run]
   );
-  const createItem = useCallback((data: { name: string; quantity: number; status?: ItemStatus; sku?: string; barcode?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => run(() => ctx.createItem(data as never)), [ctx, run]);
+  const createItem = useCallback((data: { name: string; quantity: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => run(() => ctx.createItem(data as never)), [ctx, run]);
   const updateItem = useCallback(
-    (id: string, data: Partial<{ name: string; quantity: number; status: ItemStatus; sku: string; barcode: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, CustomFieldValue> }>) =>
+    (id: string, data: Partial<{ name: string; quantity: number; status: ItemStatus; sku: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, CustomFieldValue> }>) =>
       run(() => ctx.updateItem(id as never, data as never)),
     [ctx, run]
   );
   const createResource = useCallback(
-    (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; barcode?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: string }) =>
+    (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: string }) =>
       run(() => ctx.createResource(data as never)),
     [ctx, run]
   );
   const updateResource = useCallback(
-    (id: string, data: Partial<{ name: string; type: ResourceType; stockQuantity: number; unit: string; barcode: string; unitCost: number; minStockThreshold: number; reorderQuantity: number; supplierId: string }>) =>
+    (id: string, data: Partial<{ name: string; type: ResourceType; stockQuantity: number; unit: string; unitCost: number; minStockThreshold: number; reorderQuantity: number; supplierId: string }>) =>
       run(() => ctx.updateResource(id as never, data as never)),
     [ctx, run]
   );

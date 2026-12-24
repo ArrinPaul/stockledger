@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, useMemo } from "react";
-import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart, QrCode, Printer } from "lucide-react";
+import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -12,8 +12,6 @@ import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
-import BarcodeScannerModal from "../components/BarcodeScannerModal";
-import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
@@ -49,7 +47,6 @@ export default function ResourcesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   usePageShortcut("n", () => setCreateOpen(true), canManage);
   const [importOpen, setImportOpen] = useState(false);
-  const [scanOpen, setScanOpen] = useState(false);
   const [suppliersOpen, setSuppliersOpen] = useState(false);
   const [posOpen, setPosOpen] = useState(false);
   const createPO = useMutation(api.purchaseOrders.createPurchaseOrder);
@@ -64,7 +61,7 @@ export default function ResourcesPage() {
   const filtered = useMemo(() => {
     return resources.filter((r) => {
       const q = search.toLowerCase();
-      const matchSearch = !search || (r.name ?? "").toLowerCase().includes(q) || (r.barcode ?? "").toLowerCase().includes(q);
+      const matchSearch = !search || (r.name ?? "").toLowerCase().includes(q);
       const matchType = typeFilter === "ALL" || r.type === typeFilter;
       return matchSearch && matchType;
     });
@@ -82,7 +79,6 @@ export default function ResourcesPage() {
   async function handleCreate(form: FormData) {
     const qty = Number(form.stockQuantity);
     if (qty < 0) { addToast(t("resources.stockCannotBeNegative"), "error"); return; }
-    const barcode = form.barcode.trim() || undefined;
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const minStockThreshold = form.minStockThreshold.trim() ? Number(form.minStockThreshold) : undefined;
     const reorderQuantity = form.reorderQuantity.trim() ? Number(form.reorderQuantity) : undefined;
@@ -90,7 +86,6 @@ export default function ResourcesPage() {
       name: form.name.trim(),
       type: form.type,
       stockQuantity: qty,
-      barcode,
       unitCost,
       minStockThreshold,
       reorderQuantity,
@@ -104,7 +99,6 @@ export default function ResourcesPage() {
   async function handleEdit(form: FormData) {
     if (!editTarget) return;
     const id = editTarget._id;
-    const barcode = form.barcode.trim() || undefined;
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const minStockThreshold = form.minStockThreshold.trim() ? Number(form.minStockThreshold) : undefined;
     const reorderQuantity = form.reorderQuantity.trim() ? Number(form.reorderQuantity) : undefined;
@@ -112,7 +106,6 @@ export default function ResourcesPage() {
       name: form.name.trim(),
       type: form.type,
       stockQuantity: Number(form.stockQuantity),
-      barcode,
       unitCost,
       minStockThreshold,
       reorderQuantity,
@@ -197,25 +190,6 @@ export default function ResourcesPage() {
         actions={
           <>
             <ActionMenu label={t("common.more")}>
-            <ActionMenuItem onClick={() => setScanOpen(true)}>
-              <QrCode size={14} aria-hidden="true" />
-              {t("items.scan")}
-            </ActionMenuItem>
-            <ActionMenuItem
-              onClick={() =>
-                exportBarcodeLabels(
-                  filtered.map((r) => ({
-                    title: r.name,
-                    code: r.barcode || r._id,
-                    subtitle: `${r.stockQuantity} ${r.unit ?? "units"} • ${r.type}`,
-                  })),
-                  "resource_labels.pdf"
-                )
-              }
-            >
-              <Printer size={14} aria-hidden="true" />
-              {t("items.labels")}
-            </ActionMenuItem>
             <ActionMenuItem onClick={() => setPosOpen(true)}>
               <ShoppingCart size={14} aria-hidden="true" />
               {t("resources.purchaseOrders")}
@@ -477,7 +451,6 @@ export default function ResourcesPage() {
               name: editTarget.name,
               type: editTarget.type,
               stockQuantity: String(editTarget.stockQuantity),
-              barcode: editTarget.barcode ?? "",
               unitCost: editTarget.unitCost !== undefined ? String(editTarget.unitCost) : "",
               minStockThreshold: editTarget.minStockThreshold !== undefined ? String(editTarget.minStockThreshold) : "",
               reorderQuantity: editTarget.reorderQuantity !== undefined ? String(editTarget.reorderQuantity) : "",
@@ -541,14 +514,6 @@ export default function ResourcesPage() {
         onConfirm={handleDelete}
         title={t("resources.deleteResource")}
         message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
-      />
-
-      <BarcodeScannerModal
-        open={scanOpen}
-        onClose={() => setScanOpen(false)}
-        onSelect={(res) => {
-          if (res.kind === "resource") setAdjustTarget(res.resource as Resource);
-        }}
       />
     </div>
   );

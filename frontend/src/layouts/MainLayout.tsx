@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, Warehouse, Package, PackageOpen,
-  ArrowRightLeft, ScanBarcode, Hourglass, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
+  ArrowRightLeft, Tags, Hourglass, Receipt, ClipboardCheck, Wrench, Lightbulb, ScrollText, BarChart3,
   Settings as SettingsIcon, Menu, X, LogOut, Sun, Moon, Keyboard,
   PanelLeftClose, PanelLeft, Users, SlidersHorizontal, Globe, ChevronDown,
 } from "lucide-react";
@@ -39,7 +39,7 @@ const NAV = [
   { to: "/items", get label() { return i18n.t("nav.items"); }, icon: Package, section: "Operations" },
   { to: "/resources", get label() { return i18n.t("nav.resources"); }, icon: PackageOpen, section: "Operations" },
   { to: "/allocations", get label() { return i18n.t("nav.allocations"); }, icon: ArrowRightLeft, section: "Operations" },
-  { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: ScanBarcode, section: "Operations" },
+  { to: "/lots", get label() { return i18n.t("nav.lots"); }, icon: Tags, section: "Operations" },
   { to: "/expiry", get label() { return i18n.t("nav.expiry"); }, icon: Hourglass, section: "Operations" },
   { to: "/sales-orders", get label() { return i18n.t("nav.salesOrders"); }, icon: Receipt, section: "Operations" },
   { to: "/cycle-counts", get label() { return i18n.t("nav.cycleCounts"); }, icon: ClipboardCheck, section: "Operations" },

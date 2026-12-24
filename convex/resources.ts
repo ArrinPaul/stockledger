@@ -24,7 +24,6 @@ export const createResource = orgMutation({
   args: {
     name: v.string(),
     type: typeValidator,
-    barcode: v.optional(v.string()),
     stockQuantity: v.number(),
     unit: v.optional(v.string()),
     unitCost: v.optional(v.number()),
@@ -58,7 +57,6 @@ export const createResource = orgMutation({
     const resourceId = await ctx.db.insert("resources", {
       name,
       type: args.type,
-      barcode: args.barcode?.trim() || undefined,
       stockQuantity: args.stockQuantity,
       unit: args.unit?.trim() || undefined,
       unitCost: args.unitCost,
@@ -126,7 +124,6 @@ export const updateResource = orgMutation({
     id: v.id("resources"),
     name: v.optional(v.string()),
     type: v.optional(typeValidator),
-    barcode: v.optional(v.string()),
     stockQuantity: v.optional(v.number()),
     unit: v.optional(v.string()),
     unitCost: v.optional(v.number()),
@@ -140,7 +137,6 @@ export const updateResource = orgMutation({
     const updates: {
       name?: string;
       type?: typeof resource.type;
-      barcode?: string;
       stockQuantity?: number;
       unit?: string;
       unitCost?: number;
@@ -152,7 +148,6 @@ export const updateResource = orgMutation({
 
     if (args.name !== undefined) updates.name = cleanName(args.name);
     if (args.type !== undefined) updates.type = args.type;
-    if (args.barcode !== undefined) updates.barcode = args.barcode.trim() || undefined;
     if (args.unit !== undefined) updates.unit = args.unit.trim() || undefined;
     if (args.unitCost !== undefined) {
       if (!Number.isFinite(args.unitCost) || args.unitCost < 0) {

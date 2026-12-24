@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "../utils/formatDate";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, ChevronDown, Download, Upload, Check, CheckSquare, BookOpen, Package, Warehouse, QrCode, Printer } from "lucide-react";
+import { Plus, Pencil, Trash2, ChevronDown, Download, Upload, Check, CheckSquare, BookOpen, Package, Warehouse } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -13,8 +13,6 @@ import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
-import BarcodeScannerModal from "../components/BarcodeScannerModal";
-import { exportBarcodeLabels } from "../utils/labelExport";
 import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
@@ -65,7 +63,6 @@ export default function ItemsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   usePageShortcut("n", () => setCreateOpen(true), canManage);
   const [importOpen, setImportOpen] = useState(false);
-  const [scanOpen, setScanOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Item | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Item | null>(null);
   const [resourcesTarget, setResourcesTarget] = useState<Item | null>(null);
@@ -80,8 +77,7 @@ export default function ItemsPage() {
       const matchSearch =
         !searchQuery ||
         (c.name ?? "").toLowerCase().includes(q) ||
-        (c.sku ?? "").toLowerCase().includes(q) ||
-        (c.barcode ?? "").toLowerCase().includes(q);
+        (c.sku ?? "").toLowerCase().includes(q);
       const matchStatus = statusFilter === "ALL" || c.status === statusFilter;
       return matchSearch && matchStatus;
     });
@@ -109,7 +105,6 @@ export default function ItemsPage() {
       quantity: qty,
       status: defaultStatus,
       sku: form.sku.trim() || undefined,
-      barcode: form.barcode.trim() || undefined,
       category: form.category.trim() || undefined,
       categoryId: form.categoryId ? (form.categoryId as Id<"itemCategories">) : undefined,
       parentItemId: form.parentItemId ? (form.parentItemId as Id<"items">) : undefined,
@@ -138,7 +133,6 @@ export default function ItemsPage() {
       name: form.name.trim(),
       quantity: qty,
       sku: form.sku.trim() || undefined,
-      barcode: form.barcode.trim() || undefined,
       category: form.category.trim() || undefined,
       categoryId: form.categoryId ? (form.categoryId as Id<"itemCategories">) : undefined,
       variantAttributes: Object.keys(variantAttributes).length > 0 ? variantAttributes : undefined,
@@ -264,36 +258,6 @@ export default function ItemsPage() {
         actions={
           <>
             <ActionMenu label={t("common.more")}>
-            <ActionMenuItem onClick={() => setScanOpen(true)}>
-              <QrCode size={14} aria-hidden="true" />
-              {t("items.scan")}
-            </ActionMenuItem>
-            <ActionMenuItem
-              onClick={() =>
-                exportBarcodeLabels(
-                  filtered.map((c) => {
-                    const cfParts = listCustomFields
-                      .map((f) => {
-                        const v = c.customFields?.[f.key];
-                        return v !== undefined ? `${f.name}: ${formatCustomFieldValue(v)}` : null;
-                      })
-                      .filter(Boolean);
-                    return {
-                      title: c.name,
-                      code: c.barcode || c.sku || c._id,
-                      subtitle: [
-                        `${c.quantity} ${c.unit ?? "units"} • ${c.status}`,
-                        ...cfParts,
-                      ].join(" • "),
-                    };
-                  }),
-                  "item_labels.pdf"
-                )
-              }
-            >
-              <Printer size={14} aria-hidden="true" />
-              {t("items.labels")}
-            </ActionMenuItem>
             <ActionMenuItem onClick={handleExport}>
               <Download size={14} aria-hidden="true" />
               {t("auditLog.exportCsv")}
@@ -551,7 +515,6 @@ export default function ItemsPage() {
               name: editTarget.name,
               quantity: String(editTarget.quantity),
               sku: editTarget.sku ?? "",
-              barcode: editTarget.barcode ?? "",
               category: editTarget.category ?? "",
               categoryId: editTarget.categoryId ?? "",
               parentItemId: editTarget.parentItemId ?? "",
@@ -636,16 +599,6 @@ export default function ItemsPage() {
         onConfirm={handleDelete}
         title={t("items.deleteItem")}
         message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
-      />
-
-      <BarcodeScannerModal
-        open={scanOpen}
-        onClose={() => setScanOpen(false)}
-        onSelect={(res) => {
-          if (res.kind === "item") navigate(`/items/${res.item._id}`);
-          else if (res.kind === "lot" && res.item) navigate(`/items/${res.item._id}`);
-          else if (res.kind === "resource") navigate("/resources");
-        }}
       />
     </div>
   );

@@ -26,19 +26,17 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
     await expectConvexError(b.as.ADMIN.query(api.purchaseOrders.listPurchaseOrders, { organizationId: a.orgId }));
   });
 
-  it("supports barcode and unitCost on items and resources", async () => {
+  it("supports unitCost on items", async () => {
     const { a } = await seedWorld();
     const itemId = await a.as.MANAGER.mutation(api.items.createItem, {
       name: "Smart Sensor",
       quantity: 50,
       status: "READY",
       sku: "SEN-900",
-      barcode: "8901234567890",
       unitCost: 24.5,
       organizationId: a.orgId,
     });
     const item = await a.as.OPERATOR.query(api.items.getItem, { id: itemId });
-    expect(item.barcode).toBe("8901234567890");
     expect(item.unitCost).toBe(24.5);
   });
 

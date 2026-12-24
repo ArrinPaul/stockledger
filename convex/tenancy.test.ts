@@ -158,8 +158,6 @@ const cases: Case[] = [
   ["lots.createLot", (b, c) => b.mutation(api.lots.createLot, { organizationId: c.a.orgId, itemId: c.extraItemId, lotNumber: "HACK", quantity: 1 })],
   ["lots.updateLotStatus", (b, c) => b.mutation(api.lots.updateLotStatus, { id: c.lotId, status: "QA_HOLD" })],
   ["lots.recallLookup", (b, c) => b.query(api.lots.recallLookup, { organizationId: c.a.orgId, lotNumber: "LOT-ORG-A" })],
-  // barcodes
-  ["barcodes.lookupByBarcode", (b, c) => b.query(api.barcodes.lookupByBarcode, { organizationId: c.a.orgId, code: "LOT-ORG-A" })],
   // sales orders
   ["salesOrders.listSalesOrders", (b, c) => b.query(api.salesOrders.listSalesOrders, { organizationId: c.a.orgId })],
   ["salesOrders.createSalesOrder", (b, c) => b.mutation(api.salesOrders.createSalesOrder, { organizationId: c.a.orgId, orderNumber: "SO-HACK", customerName: "Hack", lines: [{ itemId: c.extraItemId, warehouseId: c.warehouseId, quantity: 1 }] })],

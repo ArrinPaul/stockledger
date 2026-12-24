@@ -43,7 +43,7 @@ The pipeline checks for each secret and fails with a plain message naming the mi
 - Fill in `entity` and the other `[bracketed]` details in `frontend/src/legal/documents.json`, have a lawyer review the text, then set `reviewed` to `true`. The app and the marketing site both read this file.
 - Replace the placeholder address in `frontend/public/.well-known/security.txt` and `marketing-site/.well-known/security.txt`.
 - Check what backups your Convex plan keeps, and restore one into a test deployment.
-- Try these by hand on production: sign-up, the emailed link, an invite, uploading a logo, scanning a barcode on a phone, export, and deleting a test workspace.
+- Try these by hand on production: sign-up, the emailed link, an invite, uploading a logo, export, and deleting a test workspace.
 
 ## Marketing site
 
