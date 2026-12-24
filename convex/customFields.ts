@@ -179,6 +179,9 @@ export async function validateCustomFields(
       if (typeof val !== "string") {
         throw new ConvexError(`Custom field "${def.name}" must be text`);
       }
+      if (def.fieldType === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(val) || Number.isNaN(Date.parse(val)))) {
+        throw new ConvexError(`Custom field "${def.name}" must be a date`);
+      }
       if (def.min !== undefined && val.length < def.min) {
         throw new ConvexError(`Custom field "${def.name}" must be at least ${def.min} characters`);
       }

@@ -12,6 +12,9 @@ import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -108,10 +111,13 @@ export default function SalesOrdersPage() {
     });
   }, [orders, searchQuery, statusFilter]);
 
+  const { paginatedData, currentPage, itemsPerPage, setPage, setItemsPerPage } = usePagination(filteredOrders, { resetKey: `${statusFilter}|${searchQuery}` });
+  const [cancelling, setCancelling] = useState<{ _id: Id<"salesOrders">; orderNumber: string } | null>(null);
+
   const counts = useMemo(() => {
     const list = orders ?? [];
     return {
-      total: list.length,
+      total: list.filter((o) => o.status !== "CANCELLED").length,
       draft: list.filter((o) => o.status === "DRAFT").length,
       active: list.filter((o) => o.status === "RESERVED" || o.status === "PICKED").length,
       shipped: list.filter((o) => o.status === "SHIPPED").length,
@@ -191,7 +197,7 @@ export default function SalesOrdersPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("salesOrders.salesOrdersPickLists")}
-        description={`Reserve, pick, and ship outbound ${domain.terms.items.toLowerCase()} from ${domain.terms.warehouses.toLowerCase()}`}
+        description={t("salesOrders.subtitle", { items: domain.terms.items.toLowerCase(), warehouses: domain.terms.warehouses.toLowerCase() })}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> {t("salesOrders.newSalesOrder")}
@@ -211,7 +217,7 @@ export default function SalesOrdersPage() {
         <SearchBar
           value={searchQuery}
           onSearch={setSearchQuery}
-          placeholder={`Search order #, customer, or ${domain.terms.item.toLowerCase()}...`}
+          placeholder={t("salesOrders.searchHint", { item: domain.terms.item.toLowerCase() })}
         />
         <div className="flex flex-wrap items-center gap-1.5">
           {(["ALL", "DRAFT", "RESERVED", "PICKED", "SHIPPED", "CANCELLED"] as const).map((st) => (
@@ -225,7 +231,7 @@ export default function SalesOrdersPage() {
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
-              {st === "ALL" ? "All" : SO_STATUS_META[st].label}
+              {st === "ALL" ? t("common.all") : SO_STATUS_META[st].label}
             </button>
           ))}
         </div>
@@ -264,7 +270,7 @@ export default function SalesOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
-              {filteredOrders.map((order) => {
+              {paginatedData.items.map((order) => {
                 const meta = SO_STATUS_META[order.status];
                 const totalUnits = order.lines.reduce((s, l) => s + l.quantity, 0);
                 return (
@@ -279,7 +285,7 @@ export default function SalesOrdersPage() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
-                      <span>{order.lines.length} line{order.lines.length === 1 ? "" : "s"} · {totalUnits.toLocaleString()} units</span>
+                      <span>{t("salesOrders.lineCount", { count: order.lines.length })} · {t("listCommon.units", { n: totalUnits.toLocaleString() })}</span>
                       <p className="text-[11px] text-[var(--text-muted)] truncate max-w-[240px]">
                         {order.lines.map((l) => `${l.itemName} (${l.quantity})`).join(", ")}
                       </p>
@@ -312,7 +318,7 @@ export default function SalesOrdersPage() {
                         {order.status === "DRAFT" && (
                           <Button
                             type="button"
-                            onClick={() => runOrderAction(`Order ${order.orderNumber} reserved`, () => reserveSalesOrder({ id: order._id }))}
+                            onClick={() => runOrderAction(t("salesOrders.reservedNumber", { number: order.orderNumber }), () => reserveSalesOrder({ id: order._id }))}
                           >
                             {t("salesOrders.reserve")}
                           </Button>
@@ -320,7 +326,7 @@ export default function SalesOrdersPage() {
                         {order.status === "RESERVED" && (
                           <Button
                             type="button"
-                            onClick={() => runOrderAction(`Order ${order.orderNumber} picked`, () => pickSalesOrder({ id: order._id }))}
+                            onClick={() => runOrderAction(t("salesOrders.pickedNumber", { number: order.orderNumber }), () => pickSalesOrder({ id: order._id }))}
                           >
                             {t("salesOrders.markPicked")}
                           </Button>
@@ -328,7 +334,7 @@ export default function SalesOrdersPage() {
                         {(order.status === "RESERVED" || order.status === "PICKED") && (
                           <Button
                             type="button"
-                            onClick={() => runOrderAction(`Order ${order.orderNumber} shipped`, () => shipSalesOrder({ id: order._id }))}
+                            onClick={() => runOrderAction(t("salesOrders.shippedNumber", { number: order.orderNumber }), () => shipSalesOrder({ id: order._id }))}
                           >
                             {t("salesOrders.ship")}
                           </Button>
@@ -336,9 +342,9 @@ export default function SalesOrdersPage() {
                         {canManage && order.status !== "SHIPPED" && order.status !== "CANCELLED" && (
                           <button
                             type="button"
-                            onClick={() => runOrderAction(`Order ${order.orderNumber} cancelled`, () => cancelSalesOrder({ id: order._id }))}
+                            onClick={() => setCancelling(order)}
                             className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
-                            aria-label={`Cancel ${order.orderNumber}`}
+                            aria-label={t("salesOrders.cancelNumber", { number: order.orderNumber })}
                           >
                             <XCircle size={13} /> {t("common.cancel")}
                           </button>
@@ -352,14 +358,18 @@ export default function SalesOrdersPage() {
           </table>
         </div>
       )}
+      {paginatedData.totalPages > 1 && (
+        <Pagination currentPage={currentPage} totalPages={paginatedData.totalPages} totalItems={paginatedData.totalItems} itemsPerPage={itemsPerPage} hasNext={paginatedData.hasNext} hasPrev={paginatedData.hasPrev} onPageChange={setPage} onItemsPerPageChange={setItemsPerPage} />
+      )}
 
       {/* Pick List Modal */}
       <Modal
         open={!!pickListOrderId}
         onClose={() => setPickListOrderId(null)}
-        title={pickListOrder ? `Pick list — ${pickListOrder.orderNumber}` : "Pick list"}
+        title={t("salesOrders.pickList")}
       >
-        <div className="space-y-4">
+        <div className="space-y-4 print-area">
+          {pickListOrder && <p className="font-mono text-sm font-semibold text-[var(--text-primary)]">{pickListOrder.orderNumber}</p>}
           {pickListOrder && (
             <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
               <span>{t("salesOrders.customer2")} <strong className="text-[var(--text-primary)]">{pickListOrder.customerName}</strong></span>
@@ -378,7 +388,7 @@ export default function SalesOrdersPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] text-[var(--text-muted)]">
-                    <th className="py-2 px-3">{domain.terms.warehouse} / Bin</th>
+                    <th className="py-2 px-3">{domain.terms.warehouse} / {t("allocations.bin")}</th>
                     <th className="py-2 px-3">{domain.terms.item}</th>
                     <th className="py-2 px-3">{t("customFieldsPage.lot")}</th>
                     <th className="py-2 px-3 text-right">{t("salesOrders.pickQty")}</th>
@@ -390,7 +400,7 @@ export default function SalesOrdersPage() {
                     <tr key={item.lineId}>
                       <td className="py-2 px-3">
                         <span className="font-medium text-[var(--text-primary)]">{item.warehouseName}</span>
-                        <span className="ml-1.5 font-mono text-[11px] text-[var(--text-muted)]">[{item.binCode}]</span>
+                        <span className="ml-1.5 font-mono text-[11px] text-[var(--text-muted)]">[{item.binCode ?? t("salesOrders.noBin")}]</span>
                       </td>
                       <td className="py-2 px-3">
                         <span className="text-[var(--text-primary)]">{item.itemName}</span>
@@ -416,7 +426,7 @@ export default function SalesOrdersPage() {
               {pickListOrder?.status === "RESERVED" && (
                 <Button
                   type="button"
-                  onClick={() => runOrderAction(`Order ${pickListOrder.orderNumber} picked`, () => pickSalesOrder({ id: pickListOrder._id }))}
+                  onClick={() => runOrderAction(t("salesOrders.pickedNumber", { number: pickListOrder.orderNumber }), () => pickSalesOrder({ id: pickListOrder._id }))}
                 >
                   {t("salesOrders.markPicked")}
                 </Button>
@@ -506,7 +516,7 @@ export default function SalesOrdersPage() {
                 className="text-xs font-medium hover:underline"
                 style={{ color: "var(--accent)" }}
               >
-                + Add Line
+                + {t("salesOrders.addLine")}
               </button>
             </div>
 
@@ -517,7 +527,7 @@ export default function SalesOrdersPage() {
                 <div key={idx} className="p-3 rounded-lg border border-[var(--border)] space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <select
-                      aria-label={`Line ${idx + 1} item`}
+                      aria-label={t("salesOrders.lineField", { n: idx + 1, field: domain.terms.item })}
                       required
                       value={line.itemId}
                       onChange={(e) => {
@@ -530,7 +540,7 @@ export default function SalesOrdersPage() {
                       {items.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
                     </select>
                     <select
-                      aria-label={`Line ${idx + 1} warehouse`}
+                      aria-label={t("salesOrders.lineField", { n: idx + 1, field: domain.terms.warehouse })}
                       required
                       value={line.warehouseId}
                       onChange={(e) => {
@@ -545,7 +555,7 @@ export default function SalesOrdersPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-2 items-center">
                     <select
-                      aria-label={`Line ${idx + 1} bin`}
+                      aria-label={t("salesOrders.lineField", { n: idx + 1, field: t("allocations.bin") })}
                       value={line.binId}
                       disabled={whBins.length === 0}
                       onChange={(e) => {
@@ -558,7 +568,7 @@ export default function SalesOrdersPage() {
                       {whBins.map((b) => <option key={b._id} value={b._id}>{b.code}</option>)}
                     </select>
                     <select
-                      aria-label={`Line ${idx + 1} lot`}
+                      aria-label={t("salesOrders.lineField", { n: idx + 1, field: t("customFieldsPage.lot") })}
                       value={line.lotId}
                       disabled={itemLots.length === 0}
                       onChange={(e) => {
@@ -572,9 +582,9 @@ export default function SalesOrdersPage() {
                     </select>
                     <div className="flex items-center gap-1.5">
                       <input
-                        aria-label={`Line ${idx + 1} quantity`}
+                        aria-label={t("salesOrders.lineField", { n: idx + 1, field: t("itemDetail.quantity") })}
                         type="number"
-                        min={1}
+                        min={0}
                         step="any"
                         required
                         value={line.quantity}
@@ -590,7 +600,7 @@ export default function SalesOrdersPage() {
                           type="button"
                           onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
                           className="text-[var(--status-danger-text)] p-1 hover:bg-rose-500/10 rounded"
-                          aria-label={`Remove line ${idx + 1}`}
+                          aria-label={t("salesOrders.removeLine", { n: idx + 1 })}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -612,6 +622,17 @@ export default function SalesOrdersPage() {
           </div>
         </form>
       </Modal>
+      <ConfirmDialog
+        open={cancelling !== null}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => {
+          if (cancelling) void runOrderAction(t("salesOrders.cancelledNumber", { number: cancelling.orderNumber }), () => cancelSalesOrder({ id: cancelling._id }));
+          setCancelling(null);
+        }}
+        title={t("salesOrders.cancelTitle", { number: cancelling?.orderNumber ?? "" })}
+        message={t("salesOrders.cancelMessage")}
+        confirmLabel={t("workOrders.cancelConfirm")}
+      />
     </div>
   );
 }

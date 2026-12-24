@@ -5,6 +5,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { getFriendlyErrorMessage } from "../../utils/errors";
+import { formatCurrency } from "../../config/i18n";
+import { useOrganization } from "../../contexts/OrganizationContext";
 import { useToast } from "../../components/Toast";
 import { Button } from "../../components/ui";
 import { CustomFieldsInput } from "../../components/CustomFieldsInput";
@@ -26,7 +28,8 @@ export function PurchaseOrdersModal({
   canManage: boolean;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { selectedOrganization } = useOrganization();
   const { addToast } = useToast();
   const pos = useQuery(api.purchaseOrders.listPurchaseOrders, {
     organizationId,
@@ -124,8 +127,7 @@ export function PurchaseOrdersModal({
                 className="flex items-center justify-between gap-2 text-xs"
               >
                 <span className="text-[var(--text-primary)]">
-                  <strong>{s.resourceName}</strong> — stock {s.currentStock} /
-                  min {s.minStockThreshold} · suggest {s.suggestedQuantity}
+                  <strong>{s.resourceName}</strong>: {t("resources.suggestLine", { stock: s.currentStock.toLocaleString(), min: s.minStockThreshold.toLocaleString(), n: s.suggestedQuantity.toLocaleString() })}
                   {s.supplierName ? ` (${s.supplierName})` : ""}
                 </span>
                 {canManage && (
@@ -158,12 +160,13 @@ export function PurchaseOrdersModal({
             required
             value={resourceId}
             onChange={(e) => setResourceId(e.target.value)}
+            aria-label={t("resources.selectResourceToOrder")}
             className="input sm:col-span-2"
           >
             <option value="">{t("resources.selectResourceToOrder")}</option>
             {resources.map((r) => (
               <option key={r._id} value={r._id}>
-                {r.name} (stock: {r.stockQuantity})
+                {r.name} ({r.stockQuantity.toLocaleString()})
               </option>
             ))}
           </select>
@@ -171,7 +174,9 @@ export function PurchaseOrdersModal({
             <input
               required
               type="number"
-              min={1}
+              min={0}
+              step="any"
+              aria-label={t("itemDetail.quantity")}
               value={qty}
               onChange={(e) => setQty(e.target.value)}
               className="input"
@@ -219,17 +224,17 @@ export function PurchaseOrdersModal({
                 key={po._id}
                 className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-medium text-[var(--text-primary)]">
                     {po.resourceName} —{" "}
                     <span className="font-mono">
                       {received}/{po.quantity}
                     </span>{" "}
-                    {po.resourceUnit ?? "units"}
+                    {po.resourceUnit ?? t("dashboard.unitsWord")}
                   </p>
                   <p className="text-[var(--text-muted)]">
                     {t("resources.status")}{" "}
-                    <span className="font-semibold">{po.status}</span>
+                    <span className="font-semibold">{t(`resources.po_${po.status}`)}</span>
                     {po.supplierName ? ` · ${po.supplierName}` : ""}
                   </p>
                   {poFieldDefs
@@ -276,7 +281,7 @@ export function PurchaseOrdersModal({
                           }))
                         }
                         className="input w-16 py-1 text-xs font-mono"
-                        aria-label={`Receive quantity for ${po.resourceName}`}
+                        aria-label={t("resources.receiveFor", { name: po.resourceName })}
                       />
                       <button
                         type="button"
@@ -325,7 +330,7 @@ export function PurchaseOrdersModal({
                   {h.resourceName} · {h.supplierName}
                 </span>
                 <span className="font-mono text-[var(--text-secondary)]">
-                  ${h.unitCost.toFixed(2)} × {h.quantity} (
+                  {formatCurrency(h.unitCost, { currency: selectedOrganization?.currency, locale: i18n.language })} × {h.quantity.toLocaleString()} (
                   {formatDate(h.recordedAt)})
                 </span>
               </div>

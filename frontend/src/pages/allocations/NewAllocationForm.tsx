@@ -7,7 +7,6 @@ import { AlertTriangle, CheckCircle, Warehouse } from "lucide-react";
 import { useData } from "../../contexts/DataContext";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { useToast } from "../../components/Toast";
-import { validateNumberRange } from "../../utils/security";
 
 export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: () => void; initialItemId?: string }) {
   const { t } = useTranslation();
@@ -84,10 +83,9 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
-    if (!itemId) newErrors.item = "Select a item";
-    if (!warehouseId) newErrors.warehouse = "Select a warehouse";
-    const qtyValid = validateNumberRange(qty, 1, 1000000, "Quantity");
-    if (!qtyValid.valid) newErrors.quantity = qtyValid.error!;
+    if (!itemId) newErrors.item = t("allocations.chooseAItem");
+    if (!warehouseId) newErrors.warehouse = t("allocations.chooseAWarehouse");
+    if (!(qty > 0)) newErrors.quantity = t("allocations.moreThanZero");
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
@@ -137,7 +135,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
             const left = c.quantity - spokenFor(c._id);
             return (
               <option key={c._id} value={c._id} disabled={left <= 0}>
-                {c.name} ({left} of {c.quantity} unallocated, {c.status})
+                {t("allocations.itemLeft", { name: c.name, left: left.toLocaleString(), total: c.quantity.toLocaleString() })}
               </option>
             );
           })}
@@ -181,7 +179,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
                 : 0;
             return (
               <option key={w._id} value={w._id}>
-                {w.name} — {avail} units free ({pct}% used)
+                {t("allocations.nameFree", { name: w.name, n: Math.max(0, avail).toLocaleString() })} · {pct}%
               </option>
             );
           })}
@@ -197,7 +195,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
         {selectedWarehouse && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
             {t("allocations.available")}{" "}
-            <strong>{remainingCapacity?.toLocaleString()}</strong> units
+            <strong>{t("listCommon.units", { n: Math.max(0, remainingCapacity ?? 0).toLocaleString() })}</strong>
           </p>
         )}
       </div>
@@ -215,7 +213,8 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
           aria-invalid={!!errors.quantity}
           required
           type="number"
-          min={1}
+          min={0}
+          step="any"
           value={quantity}
           onChange={(e) => {
             setQuantity(e.target.value);
@@ -232,6 +231,9 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
             {errors.quantity}
           </p>
         )}
+        {!errors.quantity && quantity.trim() !== "" && !(qty > 0) && (
+          <p role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">{t("allocations.moreThanZero")}</p>
+        )}
         {selectedItem && unallocated !== null && (
           <p
             className={`text-xs mt-1 ${itemQtyOk ? "" : "text-[var(--status-danger-text)]"}`}
@@ -240,10 +242,10 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
             {itemQtyOk ? (
               <>
                 {t("allocations.unallocated")} {selectedItem.name}:{" "}
-                <strong>{unallocated.toLocaleString()}</strong> units
+                <strong>{t("listCommon.units", { n: unallocated.toLocaleString() })}</strong>
               </>
             ) : (
-              `Only ${unallocated} units of ${selectedItem.name} are left to allocate`
+              t("allocations.onlyLeft", { n: Math.max(0, unallocated).toLocaleString(), name: selectedItem.name })
             )}
           </p>
         )}
@@ -273,8 +275,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
                 <span style={{ color: "var(--text-muted)" }}>· {r.reason}</span>
               </span>
               <span style={{ color: "var(--text-muted)" }}>
-                {r.utilization}% used · {r.remainingCapacity.toLocaleString()}{" "}
-                free
+                {r.utilization}% · {t("heatmap.freeN", { n: r.remainingCapacity.toLocaleString() })}
               </span>
             </button>
           ))}
@@ -288,8 +289,8 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
         >
           {capacityOk ? <CheckCircle size={14} /> : <AlertTriangle size={14} />}
           {capacityOk
-            ? `Capacity OK — ${remainingCapacity! - qty} units will remain`
-            : `Insufficient capacity — only ${remainingCapacity} units available`}
+            ? t("allocations.fits", { n: (remainingCapacity! - qty).toLocaleString() })
+            : t("allocations.doesNotFit", { n: Math.max(0, remainingCapacity ?? 0).toLocaleString() })}
         </div>
       )}
 
@@ -316,7 +317,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
                 {rc.name}
               </span>
               <span>
-                {t("allocations.need")} {rc.needed} / Have {rc.available}
+                {t("allocations.needHave", { need: rc.needed.toLocaleString(), have: rc.available.toLocaleString() })}
               </span>
             </div>
           ))}
@@ -335,6 +336,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
           <input
             id={`${uid}-batch`}
             value={batchNumber}
+            maxLength={80}
             onChange={(e) => setBatchNumber(e.target.value)}
             className="input"
             placeholder={t("allocations.eGLot2026A")}
@@ -396,7 +398,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
           {isSubmitting && (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
           )}
-          Allocate
+          {t("allocations.allocateButton")}
         </button>
       </div>
     </form>

@@ -625,8 +625,10 @@ export default defineSchema({
     lotId: v.optional(v.id("lots")),
     quantity: v.number(),
     pickedQuantity: v.number(),
+    held: v.optional(v.boolean()), // true while the order is reserved or picked
   })
     .index("by_order", ["salesOrderId"])
+    .index("by_held", ["itemId", "warehouseId", "held"])
     .index("by_organization", ["organizationId"]),
 
   // Which lots went out with which sales order, so a recall can name the customers.

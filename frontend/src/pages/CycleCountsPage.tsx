@@ -14,6 +14,7 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
+import { confirmText } from "../utils/confirmError";
 import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
@@ -265,8 +266,8 @@ export default function CycleCountsPage() {
       await approveCycleCount({ id, confirmed });
       addToast(t("cycleCounts.approvedToast"), "success");
     } catch (err) {
-      const data = (err as { data?: unknown }).data;
-      if (typeof data === "string" && data.startsWith("CONFIRM: ")) setApproving({ id, warning: data.slice(9) });
+      const warning = confirmText(err);
+      if (warning) setApproving({ id, warning });
       else addToast(getFriendlyErrorMessage(err), "error");
     }
   }

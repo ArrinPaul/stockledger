@@ -23,8 +23,8 @@ export const createSupplier = orgMutation({
     if (!name || name.length > 100) {
       throw new ConvexError("Supplier name must be 1–100 characters");
     }
-    if (args.leadTimeDays !== undefined && (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0)) {
-      throw new ConvexError("Lead time cannot be negative");
+    if (args.leadTimeDays !== undefined && (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0 || args.leadTimeDays > 3650)) {
+      throw new ConvexError("Lead time must be between 0 and 3,650 days");
     }
     const customFields = await validateCustomFields(ctx, args.organizationId, "supplier", args.customFields);
     const now = Date.now();
@@ -68,7 +68,7 @@ export const updateSupplier = orgMutation({
     name: v.optional(v.string()),
     contactEmail: v.optional(v.string()),
     phone: v.optional(v.string()),
-    leadTimeDays: v.optional(v.number()),
+    leadTimeDays: v.optional(v.union(v.number(), v.null())), // null clears it
     notes: v.optional(v.string()),
     customFields: v.optional(customFieldValuesValidator),
   },
@@ -83,9 +83,10 @@ export const updateSupplier = orgMutation({
     }
     if (args.contactEmail !== undefined) updates.contactEmail = args.contactEmail.trim() || undefined;
     if (args.phone !== undefined) updates.phone = args.phone.trim() || undefined;
-    if (args.leadTimeDays !== undefined) {
-      if (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0) {
-        throw new ConvexError("Lead time cannot be negative");
+    if (args.leadTimeDays === null) updates.leadTimeDays = undefined;
+    else if (args.leadTimeDays !== undefined) {
+      if (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0 || args.leadTimeDays > 3650) {
+        throw new ConvexError("Lead time must be between 0 and 3,650 days");
       }
       updates.leadTimeDays = args.leadTimeDays;
     }

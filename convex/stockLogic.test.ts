@@ -255,19 +255,19 @@ describe("finding 4: approving a cycle count keeps item totals and allocations e
 
   it("a shortage (counted 90 of 100) removes 10 from the allocations too", async () => {
     const { t, a, wh, itemId, cc } = await counted(90);
-    await a.as.MANAGER.mutation(api.cycleCounts.approveCycleCount, { id: cc });
+    await a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id: cc });
     expect(await state(t, itemId, wh)).toEqual({ quantity: 90, allocated: 90, used: 90 });
   });
 
   it("a surplus (counted 110 of 100) adds 10 to the allocations too", async () => {
     const { t, a, wh, itemId, cc } = await counted(110);
-    await a.as.MANAGER.mutation(api.cycleCounts.approveCycleCount, { id: cc });
+    await a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id: cc });
     expect(await state(t, itemId, wh)).toEqual({ quantity: 110, allocated: 110, used: 110 });
   });
 
   it("a second count right after shows no difference", async () => {
     const { t, a, wh, itemId, cc } = await counted(90);
-    await a.as.MANAGER.mutation(api.cycleCounts.approveCycleCount, { id: cc });
+    await a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id: cc });
     const cc2 = await a.as.MANAGER.mutation(api.cycleCounts.createCycleCount, {
       organizationId: a.orgId, warehouseId: wh, targets: [{ entityType: "item", entityId: itemId }],
     });
@@ -282,7 +282,7 @@ describe("finding 4: approving a cycle count keeps item totals and allocations e
       const alloc = (await ctx.db.query("allocations").collect())[0];
       await ctx.db.patch(alloc._id, { allocatedQuantity: 70 });
     });
-    await expectConvexError(a.as.MANAGER.mutation(api.cycleCounts.approveCycleCount, { id: cc }), /changed since/);
+    await expectConvexError(a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id: cc }), /changed since/);
     expect((await state(t, itemId, wh)).quantity).toBe(100); // nothing was applied
   });
 });
