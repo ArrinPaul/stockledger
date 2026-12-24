@@ -77,7 +77,7 @@ export const allocateItemToWarehouse = orgMutation({
       throw new ConvexError("Item not found");
     }
     const targetName = item.name;
-    const unallocated = item.quantity - (await allocatedQuantityForItem(ctx, args.itemId));
+    const unallocated = item.quantity - (await allocatedQuantityForItem(ctx, args.organizationId, args.itemId));
     if (args.quantity > unallocated) {
       throw new ConvexError(
         `Not enough ${targetName} left to allocate. Unallocated: ${unallocated}, Requested: ${args.quantity}`

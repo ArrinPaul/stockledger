@@ -259,13 +259,29 @@ export const cancelTransfer = orgMutation({
     }
 
     const now = Date.now();
-    await insertAllocationsFromSlices(ctx, transfer.slices ?? [{ quantity: transfer.quantity }], {
-      itemId: transfer.itemId,
-      warehouseId: transfer.fromWarehouseId,
-      organizationId: transfer.organizationId,
-      createdBy: ctx.user._id,
-      now,
-    });
+    for (const slice of transfer.slices ?? [{ quantity: transfer.quantity }]) {
+      // The bin may have been filled or deleted meanwhile. The stock still comes back, just without a bin.
+      let binId = "binId" in slice ? slice.binId : undefined;
+      if (binId) {
+        try {
+          await assertBinCapacity(ctx, {
+            binId,
+            warehouseId: transfer.fromWarehouseId,
+            organizationId: transfer.organizationId,
+            additionalQuantity: slice.quantity,
+          });
+        } catch {
+          binId = undefined;
+        }
+      }
+      await insertAllocationsFromSlices(ctx, [{ ...slice, binId }], {
+        itemId: transfer.itemId,
+        warehouseId: transfer.fromWarehouseId,
+        organizationId: transfer.organizationId,
+        createdBy: ctx.user._id,
+        now,
+      });
+    }
 
     await ctx.db.patch(transfer.fromWarehouseId, {
       usedCapacity: fromWh.usedCapacity + transfer.quantity,

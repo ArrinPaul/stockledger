@@ -267,16 +267,12 @@ export const getResourceStockSummary = orgQuery({
 export const listItemResources = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const items = await ctx.db
-      .query("items")
+    // One read for the whole organization. One per item passes Convex's limit of 4,096 at about 4,000 items,
+    // and every page loads this.
+    return await ctx.db
+      .query("itemResources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
-    const perItem = await Promise.all(
-      items.map((item) =>
-        ctx.db.query("itemResources").withIndex("by_item", (q) => q.eq("itemId", item._id)).collect()
-      )
-    );
-    return perItem.flat();
   },
 });
 
