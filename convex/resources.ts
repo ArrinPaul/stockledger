@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { resourceInUse } from "./lib/openReferences";
@@ -16,7 +17,7 @@ function cleanName(name: string) {
 }
 
 function checkStock(n: number) {
-  if (!Number.isFinite(n) || n < 0) throw new ConvexError("Stock quantity cannot be negative");
+  if (!isAmount(n) || n < 0) throw new ConvexError("Stock quantity cannot be negative");
 }
 
 // Create a new resource (Admin / Manager)
@@ -37,13 +38,13 @@ export const createResource = orgMutation({
     await enforceRateLimit(ctx, ctx.user._id, "create_resource");
     await reserve(ctx, ctx.orgId, "resources");
     checkStock(args.stockQuantity);
-    if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
+    if (args.unitCost !== undefined && (!isAmount(args.unitCost) || args.unitCost < 0)) {
       throw new ConvexError("Unit cost cannot be negative");
     }
-    if (args.minStockThreshold !== undefined && (!Number.isFinite(args.minStockThreshold) || args.minStockThreshold < 0)) {
+    if (args.minStockThreshold !== undefined && (!isAmount(args.minStockThreshold) || args.minStockThreshold < 0)) {
       throw new ConvexError("Minimum stock threshold cannot be negative");
     }
-    if (args.reorderQuantity !== undefined && (!Number.isFinite(args.reorderQuantity) || args.reorderQuantity < 0)) {
+    if (args.reorderQuantity !== undefined && (!isAmount(args.reorderQuantity) || args.reorderQuantity < 0)) {
       throw new ConvexError("Reorder quantity cannot be negative");
     }
     if (args.supplierId) {
@@ -119,17 +120,18 @@ export const listResources = orgQuery({
 });
 
 // Update resource (Admin / Manager)
+// null clears a field; leaving it out keeps it.
 export const updateResource = orgMutation({
   args: {
     id: v.id("resources"),
     name: v.optional(v.string()),
     type: v.optional(typeValidator),
     stockQuantity: v.optional(v.number()),
-    unit: v.optional(v.string()),
-    unitCost: v.optional(v.number()),
-    minStockThreshold: v.optional(v.number()),
-    reorderQuantity: v.optional(v.number()),
-    supplierId: v.optional(v.id("suppliers")),
+    unit: v.optional(v.union(v.string(), v.null())),
+    unitCost: v.optional(v.union(v.number(), v.null())),
+    minStockThreshold: v.optional(v.union(v.number(), v.null())),
+    reorderQuantity: v.optional(v.union(v.number(), v.null())),
+    supplierId: v.optional(v.union(v.id("suppliers"), v.null())),
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
@@ -137,7 +139,6 @@ export const updateResource = orgMutation({
     const updates: {
       name?: string;
       type?: typeof resource.type;
-      stockQuantity?: number;
       unit?: string;
       unitCost?: number;
       minStockThreshold?: number;
@@ -148,42 +149,54 @@ export const updateResource = orgMutation({
 
     if (args.name !== undefined) updates.name = cleanName(args.name);
     if (args.type !== undefined) updates.type = args.type;
-    if (args.unit !== undefined) updates.unit = args.unit.trim() || undefined;
+    if (args.unit !== undefined) updates.unit = args.unit?.trim() || undefined;
     if (args.unitCost !== undefined) {
-      if (!Number.isFinite(args.unitCost) || args.unitCost < 0) {
+      if (args.unitCost !== null && (!isAmount(args.unitCost) || args.unitCost < 0)) {
         throw new ConvexError("Unit cost cannot be negative");
       }
-      updates.unitCost = args.unitCost;
+      updates.unitCost = args.unitCost ?? undefined;
     }
     if (args.supplierId !== undefined) {
-      const sup = await ctx.db.get(args.supplierId);
-      if (!sup || sup.organizationId !== resource.organizationId) {
+      const sup = args.supplierId && (await ctx.db.get(args.supplierId));
+      if (args.supplierId && (!sup || sup.organizationId !== resource.organizationId)) {
         throw new ConvexError("Supplier not found");
       }
-      updates.supplierId = args.supplierId;
+      updates.supplierId = args.supplierId ?? undefined;
     }
     if (args.minStockThreshold !== undefined) {
-      if (!Number.isFinite(args.minStockThreshold) || args.minStockThreshold < 0) {
+      if (args.minStockThreshold !== null && (!isAmount(args.minStockThreshold) || args.minStockThreshold < 0)) {
         throw new ConvexError("Minimum stock threshold cannot be negative");
       }
-      updates.minStockThreshold = args.minStockThreshold;
+      updates.minStockThreshold = args.minStockThreshold ?? undefined;
     }
     if (args.reorderQuantity !== undefined) {
-      if (!Number.isFinite(args.reorderQuantity) || args.reorderQuantity < 0) {
+      if (args.reorderQuantity !== null && (!isAmount(args.reorderQuantity) || args.reorderQuantity < 0)) {
         throw new ConvexError("Reorder quantity cannot be negative");
       }
-      updates.reorderQuantity = args.reorderQuantity;
+      updates.reorderQuantity = args.reorderQuantity ?? undefined;
     }
     if (args.stockQuantity !== undefined) {
       checkStock(args.stockQuantity);
-      updates.stockQuantity = args.stockQuantity;
+      const delta = args.stockQuantity - resource.stockQuantity;
+      if (delta !== 0) {
+        await applyResourceStockChange(ctx, {
+          resourceId: args.id,
+          delta,
+          type: "ADJUST",
+          reason: "Stock corrected in the edit form",
+          performedBy: ctx.user._id,
+          referenceType: "resource",
+          referenceId: args.id,
+          now: updates.updatedAt,
+        });
+      }
     }
 
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_RESOURCE", entityType: "resource", entityId: args.id,
       performedBy: ctx.user._id, organizationId: resource.organizationId,
-      details: { ...updates, updatedAt: undefined, previousStock: resource.stockQuantity },
+      details: { ...updates, updatedAt: undefined, stockQuantity: args.stockQuantity, previousStock: resource.stockQuantity },
     });
     await checkResourceAlert(ctx, args.id);
     return args.id;
@@ -198,7 +211,7 @@ export const adjustStock = orgMutation({
   },
   handler: async (ctx, args) => {
     const resource = await ctx.getOrgDoc("resources", args.id, "Resource");
-    if (!Number.isFinite(args.delta) || args.delta === 0) {
+    if (!isAmount(args.delta) || args.delta === 0) {
       throw new ConvexError("Adjustment must be a non-zero number");
     }
     const newStock = await applyResourceStockChange(ctx, {
@@ -285,7 +298,7 @@ export const linkResourceToItem = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    if (!Number.isFinite(args.requiredQuantity) || args.requiredQuantity <= 0) {
+    if (!isAmount(args.requiredQuantity) || args.requiredQuantity <= 0) {
       throw new ConvexError("Required quantity must be greater than 0");
     }
     const item = await ctx.getOrgDoc("items", args.itemId, "Item");

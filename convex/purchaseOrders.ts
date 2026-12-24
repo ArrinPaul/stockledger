@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { isAmount, tidy } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
@@ -27,10 +28,10 @@ export const createPurchaseOrder = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
+    if (!isAmount(args.quantity) || args.quantity <= 0) {
       throw new ConvexError("Order quantity must be greater than 0");
     }
-    if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
+    if (args.unitCost !== undefined && (!isAmount(args.unitCost) || args.unitCost < 0)) {
       throw new ConvexError("Unit cost cannot be negative");
     }
 
@@ -111,9 +112,9 @@ export const receivePurchaseOrder = orgMutation({
     }
 
     const prevReceived = po.receivedQuantity ?? 0;
-    const remaining = po.quantity - prevReceived;
+    const remaining = tidy(po.quantity - prevReceived);
     const receiveQty = args.quantity ?? remaining;
-    if (!Number.isFinite(receiveQty) || receiveQty <= 0) {
+    if (!isAmount(receiveQty) || receiveQty <= 0) {
       throw new ConvexError("Receive quantity must be greater than 0");
     }
     if (receiveQty > remaining) {
@@ -132,7 +133,7 @@ export const receivePurchaseOrder = orgMutation({
       now,
     });
 
-    const newReceived = prevReceived + receiveQty;
+    const newReceived = tidy(prevReceived + receiveQty);
     const fullyReceived = newReceived >= po.quantity;
     await ctx.db.patch(po._id, {
       receivedQuantity: newReceived,
@@ -141,6 +142,10 @@ export const receivePurchaseOrder = orgMutation({
       completedAt: fullyReceived ? now : undefined,
     });
 
+    // What was just paid is the best known cost.
+    if (po.unitCost !== undefined && po.unitCost !== resource.unitCost) {
+      await ctx.db.patch(resource._id, { unitCost: po.unitCost });
+    }
     if (po.supplierId && po.unitCost !== undefined) {
       await ctx.db.insert("supplierPriceHistory", {
         organizationId: po.organizationId,

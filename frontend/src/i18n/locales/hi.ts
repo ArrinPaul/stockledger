@@ -856,7 +856,7 @@ export const hi: DeepStrings<Messages> = {
     viewDetails: "विवरण देखें",
     manageResources: "संसाधन प्रबंधित करें",
     deleteItem: "वस्तु हटाएँ",
-    quantityMustBe0: "मात्रा 0 से अधिक होनी चाहिए",
+    quantityMustBe0: "मात्रा ऋणात्मक नहीं हो सकती",
     itemDeleted: "वस्तु हटाई गई",
     statusUpdated: "स्थिति अपडेट की गई",
     itemsExportedToCsv: "वस्तुएँ CSV में निर्यात की गईं",

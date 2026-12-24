@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, MapPin, Package, Download, Upload, CheckSquare, B
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { changedFields } from "../utils/changes";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { exportToExcel, exportToCsv } from "../utils/exportUtils";
 import { useData } from "../contexts/DataContext";
@@ -268,12 +269,12 @@ export default function WarehousesPage() {
     const cap = Number(form.totalCapacity);
     if (cap <= 0) { addToast(t("warehouses.capacityMustBe0"), "error"); return; }
     if (cap < editTarget.usedCapacity) { addToast(t("warehouses.capacityBelowUsage", { used: editTarget.usedCapacity }), "error"); return; }
-    const err = await updateWarehouse(editTarget._id, {
+    const err = await updateWarehouse(editTarget._id, changedFields({ ...editTarget, customFields: editTarget.customFields ?? {} }, {
       name: form.name.trim(),
       location: form.location.trim(),
       totalCapacity: cap,
-      customFields: form.customFields,
-    });
+      customFields: form.customFields ?? {},
+    }) as Parameters<typeof updateWarehouse>[1]);
     if (err) { addToast(err, "error"); return; }
     addToast(t("warehouses.warehouseUpdated"), "success");
     setEditTarget(null);

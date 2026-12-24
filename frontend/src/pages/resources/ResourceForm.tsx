@@ -46,7 +46,7 @@ export function ResourceForm({
     const nameValid = validateStringLength(form.name, 1, 100, "Resource name");
     if (!nameValid.valid) newErrors.name = nameValid.error!;
     const qty = Number(form.stockQuantity);
-    const qtyValid = validateNumberRange(qty, 0, 1000000, "Stock quantity");
+    const qtyValid = validateNumberRange(qty, 0, 1000000000, "Stock quantity");
     if (!qtyValid.valid) newErrors.stockQuantity = qtyValid.error!;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;

@@ -6,6 +6,7 @@ import { Plus, Pencil, Trash2, ChevronDown, Download, Upload, Check, CheckSquare
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { changedFields } from "../utils/changes";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
@@ -94,7 +95,7 @@ export default function ItemsPage() {
 
   async function handleCreate(form: FormData) {
     const qty = Number(form.quantity);
-    if (qty <= 0) { addToast(t("items.quantityMustBe0"), "error"); return; }
+    if (!(qty >= 0)) { addToast(t("items.quantityMustBe0"), "error"); return; }
     const defaultStatus = domain.statuses[0]?.value ?? "PLANTED";
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const variantAttributes: Record<string, string> = {};
@@ -124,12 +125,12 @@ export default function ItemsPage() {
   async function handleEdit(form: FormData) {
     if (!editTarget) return;
     const qty = Number(form.quantity);
-    if (qty <= 0) { addToast(t("items.quantityMustBe0"), "error"); return; }
+    if (!(qty >= 0)) { addToast(t("items.quantityMustBe0"), "error"); return; }
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const variantAttributes: Record<string, string> = {};
     if (form.variantSize.trim()) variantAttributes.size = form.variantSize.trim();
     if (form.variantColour.trim()) variantAttributes.colour = form.variantColour.trim();
-    const err = await updateItem(editTarget._id, {
+    const err = await updateItem(editTarget._id, changedFields({ ...editTarget, customFields: editTarget.customFields ?? {} }, {
       name: form.name.trim(),
       quantity: qty,
       sku: form.sku.trim() || undefined,
@@ -141,8 +142,8 @@ export default function ItemsPage() {
       purchaseUnitId: form.purchaseUnitId ? (form.purchaseUnitId as Id<"unitDefinitions">) : undefined,
       salesUnitId: form.salesUnitId ? (form.salesUnitId as Id<"unitDefinitions">) : undefined,
       unitCost,
-      customFields: form.customFields,
-    });
+      customFields: form.customFields ?? {},
+    }) as Parameters<typeof updateItem>[1]);
     if (err) { addToast(err, "error"); return; }
     addToast(t("common.termUpdated", { term: domain.terms.item }), "success");
     setEditTarget(null);

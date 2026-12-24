@@ -1,6 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { isAmount } from "./lib/amount";
+import { assertNotReserved } from "./lib/reserved";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { toPublicUser } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
@@ -46,7 +48,7 @@ export const allocateItemToWarehouse = orgMutation({
     }
 
     // Step 0: Validate quantity
-    if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
+    if (!isAmount(args.quantity) || args.quantity <= 0) {
       throw new ConvexError("Quantity must be greater than 0");
     }
 
@@ -203,6 +205,16 @@ export const deallocate = orgMutation({
     const allocation = await ctx.getOrgDoc("allocations", args.id, "Allocation");
     ctx.requireWarehouse(allocation.warehouseId, "write");
     await enforceRateLimit(ctx, ctx.user._id, "deallocate");
+    if (allocation.itemId) {
+      const here = await ctx.db.query("allocations").withIndex("by_warehouse", (q) => q.eq("warehouseId", allocation.warehouseId)).collect();
+      await assertNotReserved(ctx, {
+        organizationId: allocation.organizationId,
+        itemId: allocation.itemId,
+        warehouseId: allocation.warehouseId,
+        held: here.filter((a) => a.itemId === allocation.itemId).reduce((s, a) => s + a.allocatedQuantity, 0),
+        removing: allocation.allocatedQuantity,
+      });
+    }
     const now = Date.now();
 
     // Restore warehouse capacity

@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
@@ -124,7 +125,7 @@ export const saveCountLine = orgMutation({
     const doc = await ctx.getOrgDoc("cycleCounts", args.id, "Cycle count");
     ctx.requireWarehouse(doc.warehouseId, "write");
     if (doc.status !== "OPEN") throw new ConvexError(`Cycle count is already ${doc.status.toLowerCase()}`);
-    if (!Number.isFinite(args.countedQuantity) || args.countedQuantity < 0) {
+    if (!isAmount(args.countedQuantity) || args.countedQuantity < 0) {
       throw new ConvexError("Counted quantity cannot be negative");
     }
     const line = await ctx.db.get(args.lineId);
@@ -171,7 +172,7 @@ export const submitCycleCount = orgMutation({
       if (!entry) {
         throw new ConvexError("Every cycle count line must have a counted quantity");
       }
-      if (!Number.isFinite(entry.countedQuantity) || entry.countedQuantity < 0) {
+      if (!isAmount(entry.countedQuantity) || entry.countedQuantity < 0) {
         throw new ConvexError("Counted quantity cannot be negative");
       }
       await ctx.db.patch(line._id, {

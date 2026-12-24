@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { supplierInUse } from "./lib/openReferences";
@@ -22,7 +23,7 @@ export const createSupplier = orgMutation({
     if (!name || name.length > 100) {
       throw new ConvexError("Supplier name must be 1–100 characters");
     }
-    if (args.leadTimeDays !== undefined && (!Number.isFinite(args.leadTimeDays) || args.leadTimeDays < 0)) {
+    if (args.leadTimeDays !== undefined && (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0)) {
       throw new ConvexError("Lead time cannot be negative");
     }
     const customFields = await validateCustomFields(ctx, args.organizationId, "supplier", args.customFields);
@@ -83,7 +84,7 @@ export const updateSupplier = orgMutation({
     if (args.contactEmail !== undefined) updates.contactEmail = args.contactEmail.trim() || undefined;
     if (args.phone !== undefined) updates.phone = args.phone.trim() || undefined;
     if (args.leadTimeDays !== undefined) {
-      if (!Number.isFinite(args.leadTimeDays) || args.leadTimeDays < 0) {
+      if (!isAmount(args.leadTimeDays) || args.leadTimeDays < 0) {
         throw new ConvexError("Lead time cannot be negative");
       }
       updates.leadTimeDays = args.leadTimeDays;
@@ -118,6 +119,8 @@ export const deleteSupplier = orgMutation({
     const doc = await ctx.getOrgDoc("suppliers", args.id, "Supplier");
     const inUse = await supplierInUse(ctx, doc.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${doc.name}": ${inUse}.`);
+    const supplies = await ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", doc.organizationId)).collect();
+    for (const r of supplies) if (r.supplierId === args.id) await ctx.db.patch(r._id, { supplierId: undefined });
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_SUPPLIER",

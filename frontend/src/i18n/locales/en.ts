@@ -852,7 +852,7 @@ export const en = {
     viewDetails: "View details",
     manageResources: "Manage resources",
     deleteItem: "Delete item",
-    quantityMustBe0: "Quantity must be > 0",
+    quantityMustBe0: "Quantity cannot be negative",
     itemDeleted: "Item deleted",
     statusUpdated: "Status updated",
     itemsExportedToCsv: "Items exported to CSV",

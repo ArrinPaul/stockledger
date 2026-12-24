@@ -63,7 +63,7 @@ export function useData() {
   );
   const createItem = useCallback((data: { name: string; quantity: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: string; parentItemId?: string; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: string; purchaseUnitId?: string; salesUnitId?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => run(() => ctx.createItem(data as never)), [ctx, run]);
   const updateItem = useCallback(
-    (id: string, data: Partial<{ name: string; quantity: number; status: ItemStatus; sku: string; category: string; categoryId: string; variantAttributes: Record<string, string>; unit: string; baseUnitId: string; purchaseUnitId: string; salesUnitId: string; unitCost: number; customFields: Record<string, CustomFieldValue> }>) =>
+    (id: string, data: Partial<{ name: string; quantity: number; status: ItemStatus; sku: string | null; category: string | null; categoryId: string | null; variantAttributes: Record<string, string> | null; unit: string | null; baseUnitId: string | null; purchaseUnitId: string | null; salesUnitId: string | null; unitCost: number | null; customFields: Record<string, CustomFieldValue> }>) =>
       run(() => ctx.updateItem(id as never, data as never)),
     [ctx, run]
   );
@@ -73,7 +73,7 @@ export function useData() {
     [ctx, run]
   );
   const updateResource = useCallback(
-    (id: string, data: Partial<{ name: string; type: ResourceType; stockQuantity: number; unit: string; unitCost: number; minStockThreshold: number; reorderQuantity: number; supplierId: string }>) =>
+    (id: string, data: Partial<{ name: string; type: ResourceType; stockQuantity: number; unit: string | null; unitCost: number | null; minStockThreshold: number | null; reorderQuantity: number | null; supplierId: string | null; }>) =>
       run(() => ctx.updateResource(id as never, data as never)),
     [ctx, run]
   );

@@ -1,5 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
+import { getReservedQuantity } from "./lib/reserved";
+import { isAmount } from "./lib/amount";
 import { openAndRecent } from "./lib/openAndRecent";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
@@ -10,40 +12,6 @@ import { applyItemQuantityChange } from "./lib/stockLedger";
 import { consumeAllocations } from "./lib/allocationStock";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
-async function getReservedQuantity(
-  ctx: QueryCtx,
-  organizationId: Id<"organizations">,
-  itemId: Id<"items">,
-  warehouseId: Id<"warehouses">,
-  excludeOrderId?: Id<"salesOrders">
-) {
-  const [reservedOrders, pickedOrders] = await Promise.all([
-    ctx.db
-      .query("salesOrders")
-      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "RESERVED"))
-      .collect(),
-    ctx.db
-      .query("salesOrders")
-      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "PICKED"))
-      .collect(),
-  ]);
-  // Read the lines of the open orders only. Reading every line the organization ever had would get
-  // slower with each order shipped.
-  const activeOrderIds = [...reservedOrders, ...pickedOrders]
-    .filter((o) => o._id !== excludeOrderId)
-    .map((o) => o._id);
-  let total = 0;
-  for (const salesOrderId of activeOrderIds) {
-    const lines = await ctx.db
-      .query("salesOrderLines")
-      .withIndex("by_order", (q) => q.eq("salesOrderId", salesOrderId))
-      .collect();
-    for (const l of lines) {
-      if (l.itemId === itemId && l.warehouseId === warehouseId) total += l.quantity;
-    }
-  }
-  return total;
-}
 
 /**
  * Allocations of an item in a warehouse that may be sold today: not past their expiry, and not
@@ -155,7 +123,7 @@ export const createSalesOrder = orgMutation({
     }
 
     for (const line of args.lines) {
-      if (!Number.isFinite(line.quantity) || line.quantity <= 0) {
+      if (!isAmount(line.quantity) || line.quantity <= 0) {
         throw new ConvexError("Line quantity must be greater than 0");
       }
       const [item, wh] = await Promise.all([
@@ -241,10 +209,14 @@ export const reserveSalesOrder = orgMutation({
     // Lines of this same order that were already counted, so two lines cannot both claim the same stock.
     const claimed: typeof lines = [];
     for (const line of lines) {
-      const allocated = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now)).reduce(
-        (sum, a) => sum + a.allocatedQuantity,
-        0
-      );
+      const shippable = await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now);
+      const allocated = shippable.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+      if (line.binId) {
+        const inBin = shippable.filter((a) => a.binId === line.binId).reduce((sum, a) => sum + a.allocatedQuantity, 0);
+        if (inBin < line.quantity) {
+          throw new ConvexError(`The bin chosen for a line holds only ${inBin} of the ${line.quantity} asked for. Choose another bin, or none.`);
+        }
+      }
       const alreadyReserved = await getReservedQuantity(
         ctx,
         order.organizationId,
@@ -370,8 +342,13 @@ export const shipSalesOrder = orgMutation({
 
     for (const line of lines) {
       const allocs = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId, now))
-        // FEFO first (expiring soonest), then FIFO
-        .sort((a, b) => (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) || a.createdAt - b.createdAt);
+        // The bin the line names, then FEFO (expiring soonest), then FIFO
+        .sort(
+          (a, b) =>
+            (line.binId ? Number(b.binId === line.binId) - Number(a.binId === line.binId) : 0) ||
+            (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) ||
+            a.createdAt - b.createdAt
+        );
 
       const available = allocs.reduce((s, a) => s + a.allocatedQuantity, 0);
       if (available < line.quantity) {

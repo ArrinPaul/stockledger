@@ -67,7 +67,7 @@ export function ItemForm({
 
     // Validate quantity
     const qty = Number(form.quantity);
-    const qtyValid = validateNumberRange(qty, 1, 1000000, "Quantity");
+    const qtyValid = validateNumberRange(qty, 0, 1000000000, "Quantity");
     if (!qtyValid.valid) newErrors.quantity = qtyValid.error!;
 
     setErrors(newErrors);
@@ -380,7 +380,8 @@ export function ItemForm({
           id={`${uid}-f2`}
           required
           type="number"
-          min={1}
+          min={0}
+          step="any"
           value={form.quantity}
           onChange={(e) => set("quantity", e.target.value)}
           className={`input ${errors.quantity ? "input-error" : ""}`}

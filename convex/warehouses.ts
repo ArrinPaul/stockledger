@@ -3,6 +3,7 @@ import { internalMutation } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { warehouseInUse } from "./lib/openReferences";
@@ -31,7 +32,7 @@ export const createWarehouse = orgMutation({
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "create_warehouse");
     await reserve(ctx, ctx.orgId, "warehouses");
-    if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
+    if (!isAmount(args.totalCapacity) || args.totalCapacity <= 0) {
       throw new ConvexError("Total capacity must be greater than 0");
     }
     const name = cleanText(args.name, "Warehouse name", 100);
@@ -113,7 +114,7 @@ export const updateWarehouse = orgMutation({
     if (args.name !== undefined) updates.name = cleanText(args.name, "Warehouse name", 100);
     if (args.location !== undefined) updates.location = cleanText(args.location, "Location", 200);
     if (args.totalCapacity !== undefined) {
-      if (!Number.isFinite(args.totalCapacity) || args.totalCapacity <= 0) {
+      if (!isAmount(args.totalCapacity) || args.totalCapacity <= 0) {
         throw new ConvexError("Total capacity must be greater than 0");
       }
       if (args.totalCapacity < warehouse.usedCapacity) {
@@ -151,6 +152,10 @@ export const deleteWarehouse = orgMutation({
 
     const inUse = await warehouseInUse(ctx, warehouse.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${warehouse.name}": ${inUse}.`);
+    const bins = await ctx.db.query("storageBins").withIndex("by_warehouse", (q) => q.eq("warehouseId", args.id)).collect();
+    for (const b of bins) await ctx.db.delete(b._id);
+    const lots = await ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", warehouse.organizationId)).collect();
+    for (const l of lots) if (l.warehouseId === args.id) await ctx.db.patch(l._id, { warehouseId: undefined, binId: undefined });
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,

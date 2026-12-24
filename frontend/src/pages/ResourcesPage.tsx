@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, D
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { changedFields } from "../utils/changes";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -102,7 +103,7 @@ export default function ResourcesPage() {
     const unitCost = form.unitCost.trim() ? Number(form.unitCost) : undefined;
     const minStockThreshold = form.minStockThreshold.trim() ? Number(form.minStockThreshold) : undefined;
     const reorderQuantity = form.reorderQuantity.trim() ? Number(form.reorderQuantity) : undefined;
-    const changes = {
+    const changes = changedFields(editTarget, {
       name: form.name.trim(),
       type: form.type,
       stockQuantity: Number(form.stockQuantity),
@@ -110,8 +111,8 @@ export default function ResourcesPage() {
       minStockThreshold,
       reorderQuantity,
       supplierId: form.supplierId || undefined,
-    };
-    setOptimisticUpdates(prev => new Map(prev).set(id, changes));
+    }) as Parameters<typeof updateResource>[1];
+    setOptimisticUpdates(prev => new Map(prev).set(id, changes as Partial<Resource>));
     const err = await updateResource(id, changes);
     setOptimisticUpdates(prev => { const m = new Map(prev); m.delete(id); return m; });
     if (err) { addToast(err, "error"); return; }

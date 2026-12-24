@@ -1,7 +1,9 @@
 import { ConvexError, v } from "convex/values";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { binInUse } from "./lib/openReferences";
 
 export const createBin = orgMutation({
   args: {
@@ -18,7 +20,7 @@ export const createBin = orgMutation({
     if (!code || code.length > 50) {
       throw new ConvexError("Bin code must be 1–50 characters");
     }
-    if (args.capacity !== undefined && (!Number.isFinite(args.capacity) || args.capacity <= 0)) {
+    if (args.capacity !== undefined && (!isAmount(args.capacity) || args.capacity <= 0)) {
       throw new ConvexError("Bin capacity must be greater than 0");
     }
     const sameCode = await ctx.db
@@ -81,6 +83,10 @@ export const deleteBin = orgMutation({
     ctx.requireWarehouse(doc.warehouseId, "write");
     const holding = await ctx.db.query("allocations").withIndex("by_bin", (q) => q.eq("binId", args.id)).first();
     if (holding) throw new ConvexError(`Cannot delete bin ${doc.code}: it still holds stock. Move or deallocate it first.`);
+    const inUse = await binInUse(ctx, doc.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete bin ${doc.code}: ${inUse}.`);
+    const lots = await ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", doc.organizationId)).collect();
+    for (const l of lots) if (l.binId === args.id) await ctx.db.patch(l._id, { binId: undefined });
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_BIN",
