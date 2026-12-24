@@ -109,7 +109,7 @@ export default function AllocationsPage() {
 
   async function handleDeallocate() {
     if (!deallocateTarget) return;
-    deleteWithUndo({ ids: [deallocateTarget._id], message: t("allocations.allocationRemovedCapacityAndResources"), run: deallocate });
+    deleteWithUndo({ ids: [deallocateTarget._id], run: deallocate });
   }
 
   // Bulk operations
@@ -130,7 +130,7 @@ export default function AllocationsPage() {
   }
 
   async function handleBulkDeallocate() {
-    deleteWithUndo({ ids: [...selectedAllocations], message: t("allocations.deallocatedCount", { count: selectedAllocations.size }), run: deallocate });
+    deleteWithUndo({ ids: [...selectedAllocations], run: deallocate });
     setSelectedAllocations(new Set());
     setBulkSelectMode(false);
   }

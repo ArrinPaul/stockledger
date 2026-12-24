@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
@@ -30,13 +30,25 @@ export function Button({
   className = "",
   type = "button",
   children,
+  onClick,
   ...rest
 }: ButtonProps) {
+  const running = useRef(false);
+  // A double click must not send the same thing twice: while the first click's promise is open, others are ignored.
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (running.current) return;
+    const result: unknown = onClick?.(e);
+    if (result instanceof Promise) {
+      running.current = true;
+      void result.finally(() => { running.current = false; });
+    }
+  };
   return (
     <button
       type={type}
       disabled={disabled || loading}
       className={`btn ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
+      onClick={onClick && handleClick}
       {...rest}
     >
       {loading && (

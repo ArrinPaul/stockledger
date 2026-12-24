@@ -61,7 +61,7 @@ export const createTransfer = orgMutation({
     const toRemaining = toWh.totalCapacity - toWh.usedCapacity;
     if (toRemaining < args.quantity) {
       throw new ConvexError(
-        `Insufficient capacity in ${toWh.name}. Available: ${toRemaining}, Required: ${args.quantity}`
+        `Insufficient capacity in ${toWh.name}. Available: ${Math.max(0, toRemaining)}, Required: ${args.quantity}`
       );
     }
     if (args.toBinId) {
@@ -175,7 +175,7 @@ export const receiveTransfer = orgMutation({
     const remaining = toWh.totalCapacity - toWh.usedCapacity;
     if (remaining < transfer.quantity) {
       throw new ConvexError(
-        `Insufficient capacity in ${toWh.name} to receive transfer. Available: ${remaining}, Required: ${transfer.quantity}`
+        `Insufficient capacity in ${toWh.name} to receive transfer. Available: ${Math.max(0, remaining)}, Required: ${transfer.quantity}`
       );
     }
 

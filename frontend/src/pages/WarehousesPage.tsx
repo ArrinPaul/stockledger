@@ -282,7 +282,7 @@ export default function WarehousesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], message: t("warehouses.warehouseDeleted"), run: deleteWarehouse });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteWarehouse });
   }
 
   // Bulk operations
@@ -303,7 +303,7 @@ export default function WarehousesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedWarehouses], message: t("warehouses.deletedCount", { count: selectedWarehouses.size }), run: deleteWarehouse });
+    deleteWithUndo({ ids: [...selectedWarehouses], run: deleteWarehouse });
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
   }

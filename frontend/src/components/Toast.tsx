@@ -1,4 +1,5 @@
 import { useState, useCallback, createContext, useContext, type ReactNode } from "react";
+import i18n from "../i18n";
 import { CheckCircle, AlertTriangle, XCircle, Info, X } from "lucide-react";
 
 type ToastType = "success" | "error" | "warning" | "info";
@@ -64,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ addToast }}>
       {children}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5">
+      <div role="status" aria-live="polite" className="fixed bottom-5 right-5 z-50 flex max-w-[calc(100vw-2.5rem)] flex-col gap-2.5">
         {toasts.map((t) => {
           const Icon = icons[t.type];
           const s = toastStyles[t.type];
@@ -87,12 +88,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 fontSize: "0.875rem",
                 fontFamily: "var(--font-body)",
                 fontWeight: 500,
-                minWidth: "280px",
+                minWidth: "min(280px, 100%)",
                 maxWidth: "420px",
               }}
             >
-              <Icon size={18} style={{ color: s.icon, flexShrink: 0 }} />
-              <span style={{ flex: 1 }}>{t.message}</span>
+              <Icon size={18} style={{ color: s.icon, flexShrink: 0 }} aria-hidden="true" />
+              <span role={t.type === "error" ? "alert" : undefined} style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{t.message}</span>
               {t.action && (
                 <button
                   type="button"
@@ -106,6 +107,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </button>
               )}
               <button
+                type="button"
+                aria-label={i18n.t("common.close")}
                 onClick={() => setToasts((prev) => prev.filter((x) => x.id !== t.id))}
                 style={{
                   color: "var(--text-muted)",

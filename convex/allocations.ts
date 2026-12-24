@@ -71,7 +71,7 @@ export const allocateItemToWarehouse = orgMutation({
     // Step 2: Check capacity
     const remainingCapacity = warehouse.totalCapacity - warehouse.usedCapacity;
     if (remainingCapacity < args.quantity) {
-      throw new ConvexError(`Insufficient warehouse capacity. Available: ${remainingCapacity}, Required: ${args.quantity}`);
+      throw new ConvexError(`Insufficient warehouse capacity. Available: ${Math.max(0, remainingCapacity)}, Required: ${args.quantity}`);
     }
 
     // Step 3: Validate item exists and has enough unallocated quantity

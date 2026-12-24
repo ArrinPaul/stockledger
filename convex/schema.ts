@@ -653,6 +653,7 @@ export default defineSchema({
     ),
     notes: v.optional(v.string()),
     createdBy: v.id("users"),
+    submittedBy: v.optional(v.id("users")),
     reviewedBy: v.optional(v.id("users")),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -667,6 +668,10 @@ export default defineSchema({
     cycleCountId: v.id("cycleCounts"),
     entityType: v.union(v.literal("item"), v.literal("resource")),
     entityId: v.string(),
+    // Items are counted per lot, batch and bin, so the correction lands where the difference is.
+    lotId: v.optional(v.id("lots")),
+    batchNumber: v.optional(v.string()),
+    binId: v.optional(v.id("storageBins")),
     expectedQuantity: v.number(),
     countedQuantity: v.optional(v.number()),
     variance: v.optional(v.number()),

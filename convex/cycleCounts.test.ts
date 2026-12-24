@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, insertResource, insertWarehouse, seedWorld } from "./test.setup";
+import { expectConvexError, insertItem, insertResource, insertWarehouse, seedWorld } from "./test.setup";
 
 describe("cycleCounts & stock adjustments with approval", () => {
   it("computes variance, enforces manager approval, and adjusts stock through the ledger", async () => {
@@ -29,9 +29,9 @@ describe("cycleCounts & stock adjustments with approval", () => {
       ],
     });
 
-    const list1 = await a.as.OPERATOR.query(api.cycleCounts.listCycleCounts, { organizationId: a.orgId });
-    const itemLine = list1[0].lines.find((l) => l.entityType === "item")!;
-    const resLine = list1[0].lines.find((l) => l.entityType === "resource")!;
+    const lines1 = await a.as.OPERATOR.query(api.cycleCounts.listCountLines, { id: ccId });
+    const itemLine = lines1.find((l) => l.entityType === "item")!;
+    const resLine = lines1.find((l) => l.entityType === "resource")!;
     expect(itemLine.expectedQuantity).toBe(50);
     expect(resLine.expectedQuantity).toBe(60);
 
@@ -75,14 +75,45 @@ describe("cycleCounts & stock adjustments with approval", () => {
       warehouseId: whId,
       targets: [{ entityType: "resource", entityId: resId }],
     });
-    const list = await a.as.OPERATOR.query(api.cycleCounts.listCycleCounts, { organizationId: a.orgId });
+    const list = await a.as.OPERATOR.query(api.cycleCounts.listCountLines, { id: ccId });
     await a.as.OPERATOR.mutation(api.cycleCounts.submitCycleCount, {
       id: ccId,
-      counts: [{ lineId: list[0].lines[0]._id, countedQuantity: 10 }],
+      counts: [{ lineId: list[0]._id, countedQuantity: 10 }],
     });
     await a.as.MANAGER.mutation(api.cycleCounts.rejectCycleCount, { id: ccId });
 
     const resAfter = await a.as.OPERATOR.query(api.resources.getResource, { id: resId });
     expect(resAfter.stockQuantity).toBe(40);
+  });
+
+  it("counts per lot and bin, warns before a harmful approval, and never lets a person approve their own count", async () => {
+    const { a, t } = await seedWorld();
+    const org = { organizationId: a.orgId };
+    const whId = await insertWarehouse(t, a.orgId, { name: "Bay", totalCapacity: 100, usedCapacity: 60 });
+    const itemId = await insertItem(t, a.orgId, { quantity: 60, name: "Milk" });
+    const goneId = await insertItem(t, a.orgId, { quantity: 0, name: "Gone" });
+    const now = Date.now();
+    const lots = await t.run(async (ctx) => {
+      const out = [];
+      for (const [lotNumber, quantity] of [["L1", 40], ["L2", 20]] as const) {
+        const lotId = await ctx.db.insert("lots", { ...org, itemId, lotNumber, quantity, status: "ACTIVE", warehouseId: whId, createdAt: now, updatedAt: now });
+        await ctx.db.insert("allocations", { ...org, itemId, warehouseId: whId, lotId, batchNumber: lotNumber, allocatedQuantity: quantity, createdBy: a.userIds.ADMIN, createdAt: now });
+        out.push(lotId);
+      }
+      return out;
+    });
+    const target = { entityType: "item" as const, entityId: itemId };
+    const id = await a.as.MANAGER.mutation(api.cycleCounts.createCycleCount, { ...org, warehouseId: whId, targets: [target, target, { entityType: "item", entityId: goneId }] });
+    const lines = await a.as.MANAGER.query(api.cycleCounts.listCountLines, { id });
+    expect(lines.map((l) => [l.name, l.lot, l.expectedQuantity])).toEqual([["Milk", "L1", 40], ["Milk", "L2", 20], ["Gone", null, 0]]);
+    await a.as.MANAGER.mutation(api.cycleCounts.submitCycleCount, { id, counts: lines.map((l) => ({ lineId: l._id, countedQuantity: l.lot === "L1" ? 120 : l.lot === "L2" ? 5 : 3 })) });
+    await t.run((ctx) => ctx.db.delete(goneId));
+
+    await expectConvexError(a.as.MANAGER.mutation(api.cycleCounts.approveCycleCount, { id }), /counted this yourself/);
+    await expectConvexError(a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id }), /CONFIRM: Bay would hold 125/);
+    expect((await t.run((ctx) => ctx.db.get(itemId)))?.quantity).toBe(60);
+    await a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id, confirmed: true });
+    const after = await t.run(async (ctx) => ({ l1: (await ctx.db.get(lots[0]))?.quantity, l2: (await ctx.db.get(lots[1]))?.quantity, item: (await ctx.db.get(itemId))?.quantity, used: (await ctx.db.get(whId))?.usedCapacity }));
+    expect(after).toEqual({ l1: 120, l2: 5, item: 125, used: 125 });
   });
 });

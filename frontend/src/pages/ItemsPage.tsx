@@ -151,7 +151,7 @@ export default function ItemsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], message: t("items.itemDeleted"), run: deleteItem });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem });
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -214,7 +214,7 @@ export default function ItemsPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedItems], message: t("items.deletedCount", { count: selectedItems.size }), run: deleteItem });
+    deleteWithUndo({ ids: [...selectedItems], run: deleteItem });
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
