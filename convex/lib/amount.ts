@@ -5,7 +5,7 @@ export const MAX_AMOUNT = 1_000_000_000;
 
 /** True for a usable number. Throws for one that is too large, so the message can say so. */
 export function isAmount(n: number): boolean {
-  if (Math.abs(n) > MAX_AMOUNT) throw new ConvexError("That number is too large. The most allowed is 1,000,000,000.");
+  if (Number.isFinite(n) && Math.abs(n) > MAX_AMOUNT) throw new ConvexError("That number is too large. The most allowed is 1,000,000,000.");
   return Number.isFinite(n);
 }
 
