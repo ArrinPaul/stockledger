@@ -10,6 +10,7 @@ import type {
 } from "../types";
 
 // Smart warehouse recommendation type
+
 export interface WarehouseRecommendation {
   warehouse: Warehouse;
   remainingCapacity: number;
@@ -62,6 +63,8 @@ interface DataContextType {
   
   // AI Suggestions
   suggestions: Suggestion[];
+  /** The minimum of supplies that have none of their own. */
+  defaultMinimum: number;
   recommendWarehouse: (itemId: Id<"items">, quantity: number) => WarehouseRecommendation[];
   
   // Loading states
@@ -276,22 +279,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [warehouses]);
 
   // AI Suggestions — auto-refresh on data changes (Phase 4.6)
+  const alertRules = useQuery(api.alerts.listAlertRules, currentOrgId ? { organizationId: currentOrgId } : "skip");
+  const defaultMinimum = alertRules?.find((r) => r.ruleType === "LOW_STOCK")?.thresholdValue ?? 50; // as on the server (lib/activity.ts)
+
   const suggestions: Suggestion[] = useMemo(() => {
-    if (!warehouses || !resources || !items || !allocations) return [];
+    if (!warehouses || !resources) return [];
+    const criticalPct = currentOrg?.capacityCriticalPct ?? 95;
+    const warningPct = currentOrg?.capacityWarningPct ?? 85;
     
     const s: Suggestion[] = [];
 
     // Warehouse utilization warnings (4.2)
     for (const wh of warehouses) {
       const util = wh.totalCapacity > 0 ? (wh.usedCapacity / wh.totalCapacity) * 100 : 0;
-      if (util > 95) {
+      if (util >= criticalPct) {
         s.push({
           type: "OPTIMIZATION",
           title: i18n.t("insights.criticalFull", { name: wh.name }),
           message: i18n.t("insights.criticalFullMsg", { name: wh.name, pct: util.toFixed(1) }),
           severity: "critical",
         });
-      } else if (util > 80) {
+      } else if (util >= warningPct) {
         s.push({
           type: "OPTIMIZATION",
           title: i18n.t("insights.highUtil", { name: wh.name }),
@@ -317,7 +325,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           message: i18n.t("insights.outOfStockMsg", { name: r.name, type: r.type }),
           severity: "critical",
         });
-      } else if (r.stockQuantity < 50) {
+      } else if (r.stockQuantity < (r.minStockThreshold ?? defaultMinimum)) {
         s.push({
           type: "DEPLETION_WARNING",
           title: i18n.t("insights.lowStock", { name: r.name }),
@@ -328,7 +336,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
 
     // Redistribution targets (4.2 enhancement)
-    const overloaded = warehouses.filter((wh) => wh.totalCapacity > 0 && (wh.usedCapacity / wh.totalCapacity) > 0.9);
+    const overloaded = warehouses.filter((wh) => wh.totalCapacity > 0 && (wh.usedCapacity / wh.totalCapacity) * 100 >= criticalPct);
     const underutilized = warehouses
       .filter((wh) => wh.totalCapacity > 0 && (wh.usedCapacity / wh.totalCapacity) < 0.5)
       .sort((a, b) => (a.usedCapacity / a.totalCapacity) - (b.usedCapacity / b.totalCapacity));
@@ -357,28 +365,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
     }
 
-    // Demand forecast (4.5)
-    for (const item of items) {
-      const ca = allocations.filter((a: Allocation) => a.itemId === item._id);
-      if (ca.length >= 2) {
-        const total = ca.reduce((sum: number, a: Allocation) => sum + a.allocatedQuantity, 0);
-        const avgAllocation = total / ca.length;
-        const sorted = [...ca].sort((a, b) => a.createdAt - b.createdAt);
-        const daySpan = Math.max(1, (sorted[sorted.length - 1].createdAt - sorted[0].createdAt) / 86400000);
-        const dailyRate = total / daySpan;
-        const forecast30 = Math.round(dailyRate * 30);
-        s.push({
-          type: "FORECAST",
-          title: i18n.t("insights.demand", { name: item.name }),
-          message: i18n.t("insights.demandMsg", { avg: avgAllocation.toFixed(0), forecast: forecast30.toLocaleString(), count: ca.length, days: Math.round(daySpan) }),
-          severity: "info",
-          data: { itemId: item._id, dailyRate, forecast30 },
-        });
-      }
-    }
-
-    return s;
-  }, [warehouses, resources, items, allocations]);
+    // Most urgent first: the dashboard only shows the first few. Demand forecasts are on the Insights page, worked
+    // out on the server, so there is one answer.
+    const rank: Record<string, number> = { critical: 0, warning: 1, info: 2 };
+    return s.sort((a, b) => rank[a.severity] - rank[b.severity]);
+  }, [warehouses, resources, currentOrg, defaultMinimum]);
 
   const isLoading =
     warehouses === undefined || items === undefined || resources === undefined || allocations === undefined;
@@ -415,6 +406,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         getAllocationsForWarehouse,
         getAllocationsForItem,
         suggestions,
+        defaultMinimum,
         recommendWarehouse,
         isLoading,
       }}

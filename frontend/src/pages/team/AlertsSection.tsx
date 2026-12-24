@@ -1,4 +1,4 @@
-import i18n from "../../i18n";
+import i18n, { formatDateTime } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -13,11 +13,15 @@ import AlertEmailCard from "./AlertEmailCard";
 
 export default function AlertsSection() {
   const { t } = useTranslation();
-  const { currentOrgId } = useOrganization();
+  const { currentOrgId, selectedOrganization } = useOrganization();
   const { canManage, isAdmin } = usePermissions();
   const alertRules = useQuery(
     api.alerts.listAlertRules,
     currentOrgId ? { organizationId: currentOrgId } : "skip",
+  );
+  const deliveries = useQuery(
+    api.notifications.listNotificationDeliveries,
+    currentOrgId && canManage ? { organizationId: currentOrgId } : "skip",
   );
   const upsertAlertRule = useMutation(api.alerts.upsertAlertRule);
   const { addToast } = useToast();
@@ -42,7 +46,7 @@ export default function AlertsSection() {
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
-            {canManage ? "Managers & Admins can configure" : "Read-only"}
+            {canManage ? t("alertRules.managersOnly") : t("alertRules.readOnly")}
           </span>
         </div>
         <div className="divide-y divide-[var(--border)]">
@@ -67,7 +71,7 @@ export default function AlertsSection() {
                 get label() {
                   return i18n.t("team.lowStockThreshold");
                 },
-                defaultThreshold: 100,
+                defaultThreshold: 50,
               },
               {
                 type: "CAPACITY",
@@ -83,7 +87,7 @@ export default function AlertsSection() {
             const enabled = draft?.enabled ?? existing?.enabled ?? true;
             const thresholdStr =
               draft?.threshold ??
-              String(existing?.thresholdValue ?? def.defaultThreshold);
+              String((def.type === "CAPACITY" ? selectedOrganization?.capacityWarningPct : undefined) ?? existing?.thresholdValue ?? def.defaultThreshold);
             return (
               <div
                 key={def.type}
@@ -109,10 +113,8 @@ export default function AlertsSection() {
                     <p className="font-medium text-[var(--text-primary)]">
                       {def.label}
                     </p>
-                    <p className="text-[11px] text-[var(--text-muted)]">
-                      {existing
-                        ? "Configured"
-                        : `Default (${def.defaultThreshold})`}
+                    <p className="max-w-sm text-[11px] text-[var(--text-muted)]">
+                      {t(`alertRules.${def.type}`)}
                     </p>
                   </div>
                 </div>
@@ -178,6 +180,29 @@ export default function AlertsSection() {
           })}
         </div>
       </div>
+      {deliveries && deliveries.length > 0 && (
+        <div className="card overflow-hidden">
+          <h2 className="px-5 py-3 border-b border-[var(--border)] text-xs font-semibold text-[var(--text-muted)]">
+            {t("alertRules.recentEmails")}
+          </h2>
+          <ul className="divide-y divide-[var(--border)] max-h-72 overflow-y-auto">
+            {deliveries.slice(0, 20).map((d) => (
+              <li key={d._id} className="px-5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="min-w-0 break-words font-medium text-[var(--text-primary)]">{d.subject}</span>
+                  <span style={{ color: `var(--status-${d.status === "SENT" ? "success" : d.status === "FAILED" ? "danger" : "warning"}-text)` }}>
+                    {t(`alertRules.email_${d.status}`)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[var(--text-muted)] break-words">
+                  {formatDateTime(d.createdAt)} · {d.recipient}
+                  {d.error ? ` · ${d.error}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -96,6 +96,23 @@ describe("dashboardLayouts & savedViews", () => {
     ).toBeNull();
   });
 
+  it("a manager's save keeps admin-only widgets and never touches the Admin layout", async () => {
+    const { a, b } = await seedWorld();
+    const kpi = { id: "k", type: "kpi_strip", x: 0, y: 0, w: 2, h: 1 };
+    const save = (as: typeof a.as.ADMIN, args: object) =>
+      as.mutation(api.dashboardLayouts.saveDashboardLayout, { organizationId: a.orgId, scope: "org", widgets: [kpi], ...args } as never);
+    await save(a.as.ADMIN, { widgets: [{ ...kpi, id: "s", type: "setup_hub" }, kpi] });
+    await save(a.as.MANAGER, {});
+    const seen = await a.as.ADMIN.query(api.dashboardLayouts.getDashboardLayout, { organizationId: a.orgId });
+    expect(seen?.widgets.map((w) => w.type).sort()).toEqual(["kpi_strip", "setup_hub"]);
+
+    await expectConvexError(save(a.as.MANAGER, { scope: "role", scopeId: "ADMIN" }), /only an admin/);
+    await expectConvexError(a.as.MANAGER.mutation(api.dashboardLayouts.resetDashboardLayout, { organizationId: a.orgId, scope: "role", scopeId: "ADMIN" }), /only an admin/);
+    await expectConvexError(save(a.as.ADMIN, { widgets: [kpi, kpi] }), /its own id/);
+    await expectConvexError(save(a.as.ADMIN, { scope: "user", scopeId: "nobody" }), /not in this organization/);
+    await expectConvexError(save(a.as.ADMIN, { scope: "user", scopeId: b.userIds.ADMIN }), /not in this organization/);
+  });
+
   it("manages savedViews with personal vs org-shared visibility and tenancy isolation", async () => {
     const { a, b } = await seedWorld();
 

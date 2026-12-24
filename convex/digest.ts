@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { LOW_STOCK_THRESHOLD } from "./lib/activity";
+import { alertRule, defaultMinimum } from "./lib/activity";
 import { daysLeft, todayIn } from "./lib/expiry";
 
 const ORGS_PER_PAGE = 20;
@@ -14,6 +14,7 @@ export interface DigestFacts {
   lowStock: { name: string; stock: number; min: number }[];
   expiredLots: number;
   expiringLots: number;
+  expiryDays: number;
   openOrders: number;
   draftOrders: number;
   appUrl?: string;
@@ -28,7 +29,7 @@ export function buildDigest(f: DigestFacts): { subject: string; body: string } |
     lines.push(`Low stock (${f.lowStock.length}): ${named}${more}`);
   }
   if (f.expiredLots > 0 || f.expiringLots > 0) {
-    lines.push(`Lots: ${f.expiredLots} expired, ${f.expiringLots} expiring within 30 days`);
+    lines.push(`Lots: ${f.expiredLots} expired, ${f.expiringLots} expiring within ${f.expiryDays} days`);
   }
   if (f.openOrders > 0) {
     lines.push(`Open purchase orders: ${f.openOrders}${f.draftOrders > 0 ? ` (${f.draftOrders} still drafts)` : ""}`);
@@ -38,23 +39,26 @@ export function buildDigest(f: DigestFacts): { subject: string; body: string } |
   return { subject: `${f.orgName}: weekly stock summary`, body };
 }
 
-async function factsFor(ctx: { db: import("./_generated/server").MutationCtx["db"] }, org: Doc<"organizations">, now: number): Promise<DigestFacts> {
+async function factsFor(ctx: import("./_generated/server").MutationCtx, org: Doc<"organizations">, now: number): Promise<DigestFacts> {
   const [resources, lots, orders] = await Promise.all([
     ctx.db.query("resources").withIndex("by_organization", (q) => q.eq("organizationId", org._id)).take(READ_LIMIT),
     ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", org._id)).take(READ_LIMIT),
     ctx.db.query("purchaseOrders").withIndex("by_organization", (q) => q.eq("organizationId", org._id)).take(READ_LIMIT),
   ]);
   const live = lots.filter((l) => l.status === "ACTIVE" && l.quantity > 0 && l.expiresAt !== undefined);
+  const minimum = await defaultMinimum(ctx, org._id);
+  const expiryDays = (await alertRule(ctx, org._id, "EXPIRY_WINDOW"))?.thresholdValue ?? 30;
   const today = todayIn(org.timezone, now);
   const open = orders.filter((o) => o.status === "DRAFT" || o.status === "ORDERED" || o.status === "PARTIALLY_RECEIVED");
   return {
     orgName: org.name,
     lowStock: resources
-      .map((r) => ({ name: r.name, stock: r.stockQuantity, min: r.minStockThreshold ?? LOW_STOCK_THRESHOLD }))
+      .map((r) => ({ name: r.name, stock: r.stockQuantity, min: r.minStockThreshold ?? minimum }))
       .filter((r) => r.stock < r.min)
       .sort((a, b) => a.stock - b.stock),
     expiredLots: live.filter((l) => daysLeft(l.expiresAt!, today) < 0).length,
-    expiringLots: live.filter((l) => daysLeft(l.expiresAt!, today) >= 0 && daysLeft(l.expiresAt!, today) <= 30).length,
+    expiringLots: live.filter((l) => daysLeft(l.expiresAt!, today) >= 0 && daysLeft(l.expiresAt!, today) <= expiryDays).length,
+    expiryDays,
     openOrders: open.length,
     draftOrders: open.filter((o) => o.status === "DRAFT").length,
     appUrl: process.env.SITE_URL || undefined,

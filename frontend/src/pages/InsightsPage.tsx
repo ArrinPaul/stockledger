@@ -46,7 +46,7 @@ function SuggestionCard({ s, onDismiss, onAction }: { s: Suggestion & { id: stri
     : "View allocations";
   return (
     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 relative">
-      <button type="button" onClick={() => onDismiss(s.id)} aria-label={`Dismiss insight: ${s.title}`} className="absolute top-3 right-3 hover:opacity-80" style={{ color: "var(--text-muted)" }}>
+      <button type="button" onClick={() => onDismiss(s.id)} aria-label={`Dismiss insight: ${s.title}`} className="absolute top-0 right-0 p-3.5 hover:opacity-80" style={{ color: "var(--text-muted)" }}>
         <X size={15} aria-hidden="true" />
       </button>
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 pr-6">
@@ -79,7 +79,14 @@ export default function InsightsPage() {
   const { suggestions, isLoading } = useData();
   const { selectedOrganization } = useOrganization();
   // Keyed by type + title so a dismissal sticks to the same insight when the list changes
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const dismissKey = `sl_insights_dismissed_${selectedOrganization?._id ?? ""}`;
+  const [dismissed, setDismissedState] = useState<Set<string>>(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(dismissKey) ?? "[]") as string[]); } catch { return new Set(); }
+  });
+  function setDismissed(next: Set<string>) {
+    setDismissedState(next);
+    try { localStorage.setItem(dismissKey, JSON.stringify([...next])); } catch { /* storage unavailable */ }
+  }
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
   const [sevFilter, setSevFilter] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<"insights" | "warehouse" | "resource" | "demand">("insights");
@@ -97,6 +104,9 @@ export default function InsightsPage() {
     api.insights.getDemandForecast,
     selectedOrganization ? { organizationId: selectedOrganization._id } : "skip"
   );
+
+  const charted = (demandForecast?.items ?? []).filter((x) => x.projections.length > 0).slice(0, 5);
+  const monthName = (m: number) => new Intl.DateTimeFormat(i18n.language === "hi" ? "hi-IN" : "en-GB", { month: "short" }).format(new Date(2024, m, 1));
 
   const tagged = suggestions.map((s) => ({ ...s, id: `${s.type}:${s.title}` }));
   const active = tagged.filter((s) => !dismissed.has(s.id));
@@ -128,7 +138,7 @@ export default function InsightsPage() {
         actions={
           dismissed.size > 0 && activeTab === "insights" ? (
             <Button variant="secondary" size="sm" onClick={() => setDismissed(new Set())}>
-              {t("customFieldsPage.restore")} {dismissed.size} dismissed
+              {t("aiInsights.restoreDismissed", { count: dismissed.size })}
             </Button>
           ) : undefined
         }
@@ -153,15 +163,15 @@ export default function InsightsPage() {
             <div className="flex items-center gap-3 flex-wrap text-xs font-medium">
               <span className="inline-flex items-center gap-1.5 text-[var(--status-danger-text)]">
                 <span className="w-2 h-2 rounded-full bg-[var(--status-danger-text)]" />
-                {critCount} Critical
+                {critCount} {t("heatmap.critical")}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--status-warning-text)]">
                 <span className="w-2 h-2 rounded-full bg-[var(--status-warning-text)]" />
-                {warnCount} Warning
+                {warnCount} {t("aiInsights.warning")}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[var(--status-info-text)]">
                 <span className="w-2 h-2 rounded-full bg-[var(--status-info-text)]" />
-                {infoCount} Info
+                {infoCount} {t("aiInsights.info")}
               </span>
             </div>
 
@@ -176,7 +186,6 @@ export default function InsightsPage() {
                 <option value="OPTIMIZATION">{t("aiInsights.optimization")}</option>
                 <option value="DEPLETION_WARNING">{t("aiInsights.depletionWarning")}</option>
                 <option value="RECOMMENDATION">{t("aiInsights.recommendation")}</option>
-                <option value="FORECAST">{t("aiInsights.forecast")}</option>
               </select>
               <select
                 aria-label={t("aiInsights.filterBySeverity")}
@@ -206,7 +215,7 @@ export default function InsightsPage() {
                 <SuggestionCard
                   key={s.id}
                   s={s}
-                  onDismiss={(id) => setDismissed((prev) => new Set([...prev, id]))}
+                  onDismiss={(id) => setDismissed(new Set([...dismissed, id]))}
                   onAction={(type) => {
                     if (type === "OPTIMIZATION") navigate("/warehouses");
                     else if (type === "DEPLETION_WARNING") navigate("/resources");
@@ -268,8 +277,7 @@ export default function InsightsPage() {
                     {warehouseOpt.redistributionSuggestions.map((s, i) => (
                       <div key={i} className="rounded-md p-3 border border-[var(--border)] flex items-center justify-between gap-3" style={{ background: "var(--surface)" }}>
                         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-                          {t("aiInsights.move")} <strong>{s.suggestedMove.toLocaleString()}</strong> units from{" "}
-                          <strong>{s.from}</strong> ({s.fromUtil}%) to <strong>{s.to}</strong> ({s.toUtil}%)
+                          {t("aiInsights.moveText", { count: s.suggestedMove, item: s.item, from: s.from, fromPct: s.fromUtil, to: s.to, toPct: s.toUtil })}
                         </p>
                         <Button
                           variant="secondary"
@@ -298,10 +306,10 @@ export default function InsightsPage() {
                       <div key={i} className="flex items-center justify-between rounded-lg p-3 border border-[var(--status-warning-border)] " style={{ background: "var(--surface)" }}>
                         <div>
                           <p className="font-medium text-sm text-[var(--text-primary)]">{p.warehouse}</p>
-                          <p className="text-xs" style={{ color: "var(--text-muted)" }}>{p.utilization}% utilized — Growth rate: {p.growthRate}%/month</p>
+                          <p className="text-xs" style={{ color: "var(--text-muted)" }}>{t("aiInsights.fillRate", { pct: p.utilization, rate: p.growthRate })}</p>
                         </div>
                         <span className="text-sm font-semibold text-[var(--status-warning-text)] ">
-                          Full in ~{p.estimatedDaysToFull} days
+                          {t("aiInsights.fullIn", { count: p.estimatedDaysToFull })}
                         </span>
                       </div>
                     ))}
@@ -369,7 +377,7 @@ export default function InsightsPage() {
                             : r.trend === "decreasing" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
                             : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                         }`}>
-                          {r.trend}
+                          {t(`aiInsights.trend_${r.trend}`)}
                         </span>
                       </div>
                     </div>
@@ -378,8 +386,8 @@ export default function InsightsPage() {
                       <div><span className="text-[var(--text-muted)]">{t("aiInsights.avgDay")}</span> <span className="font-medium text-[var(--text-primary)]">{r.avgDailyUsage.toFixed(1)}</span></div>
                       <div>
                         <span className="text-[var(--text-muted)]">{t("aiInsights.depletion")}</span>{" "}
-                        <span className={`font-medium ${r.daysUntilDepletion !== null && r.daysUntilDepletion < 30 ? "text-[var(--status-danger-text)]" : "text-[var(--status-success-text)]"}`}>
-                          {r.daysUntilDepletion !== null ? `${r.daysUntilDepletion}d` : "Safe"}
+                        <span className={`font-medium ${r.daysUntilDepletion !== null && r.daysUntilDepletion < 30 ? "text-[var(--status-danger-text)]" : "text-[var(--text-primary)]"}`}>
+                          {r.currentStock <= 0 ? t("aiInsights.noneLeft") : r.daysUntilDepletion !== null ? t("aiInsights.inDays", { count: r.daysUntilDepletion }) : t("aiInsights.noUse")}
                         </span>
                       </div>
                       {detail?.safetyStock !== undefined && (
@@ -419,14 +427,15 @@ export default function InsightsPage() {
               {/* 6-Month Projection Chart */}
               <div className="card p-6">
                 <h3 className="font-display font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-2">
-                  <TrendingUp size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> 6-Month Demand Projection
+                  <TrendingUp size={16} style={{ color: "var(--accent)" }} aria-hidden="true" /> {t("aiInsights.sixMonths")}
                 </h3>
+                {charted.length === 0 ? <p className="text-sm text-[var(--text-muted)]">{t("aiInsights.needHistory")}</p> : (
                 <ResponsiveContainer width="100%" height={300}>
                   <LineChart data={(() => {
                     // Aggregate monthly projections from all items
-                    const months = demandForecast.items[0]?.projections?.map((_, i: number) => {
-                      const monthData: Record<string, string | number> = { month: `Month ${i + 1}` };
-                      demandForecast.items.slice(0, 5).forEach((item) => {
+                    const months = charted[0]?.projections?.map((p, i: number) => {
+                      const monthData: Record<string, string | number> = { month: monthName(p.month) };
+                      charted.forEach((item) => {
                         if (item.projections?.[i]) {
                           monthData[item.name] = item.projections[i].projected;
                         }
@@ -440,13 +449,14 @@ export default function InsightsPage() {
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend />
-                    {demandForecast.items.slice(0, 5).map((item, i) => (
+                    {charted.map((item, i) => (
                       <Line key={item.name} type="monotone" dataKey={item.name}
                         stroke={["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"][i % 5]}
                         strokeWidth={2} dot={{ r: 3 }} />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
+                )}
               </div>
 
               {/* Item Demand Cards */}
@@ -458,11 +468,11 @@ export default function InsightsPage() {
                         <BookOpen size={14} className="text-[var(--status-success-text)]" /> {item.name}
                       </h4>
                       <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
- item.trend === "growing" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
-                          : item.trend === "declining" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
+ item.trend === "increasing" ? "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  "
+                          : item.trend === "decreasing" ? "bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  "
                           : "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                       }`}>
-                        {item.trend}
+                        {t(`aiInsights.trend_${item.trend}`)}
                       </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 text-xs mb-2">
@@ -472,9 +482,7 @@ export default function InsightsPage() {
                     </div>
                     {item.projections && item.projections.length > 0 && (
                       <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        6-month projection: <strong className="text-[var(--text-primary)]">
-                          {item.projections[item.projections.length - 1]?.projected?.toLocaleString() || "N/A"}
-                        </strong> expected
+                        {t("aiInsights.sixMonthTotal")} <strong className="text-[var(--text-primary)]">{item.projections.reduce((s, p) => s + p.projected, 0).toLocaleString()}</strong>
                       </div>
                     )}
                   </div>

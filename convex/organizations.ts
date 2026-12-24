@@ -1,3 +1,4 @@
+import { scan } from "./alerts";
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireOrganization } from "./lib/auth";
@@ -146,6 +147,7 @@ export const updateOrganization = mutation({
     }
     const before = await ctx.db.get(args.id);
     await ctx.db.patch(args.id, updates);
+    if (updates.capacityWarningPct !== undefined || updates.capacityCriticalPct !== undefined) await scan(ctx, args.id);
     await logAudit(ctx, {
       action: "UPDATE_ORGANIZATION", entityType: "organization", entityId: args.id,
       performedBy: me._id, organizationId: args.id,

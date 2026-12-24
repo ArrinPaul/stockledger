@@ -7,7 +7,7 @@ import { assertNotReserved } from "./lib/reserved";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { toPublicUser } from "./lib/auth";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
+import { checkResourceAlert, checkWarehouseAlert, clearAlerts, logAudit } from "./lib/activity";
 import { applyResourceStockChange, assertBinCapacity } from "./lib/stockLedger";
 import { allocatedQuantityForItem } from "./items";
 
@@ -299,6 +299,9 @@ export const deallocate = orgMutation({
     }
 
     await ctx.db.delete(args.id);
+    await clearAlerts(ctx, args.id);
+    await checkWarehouseAlert(ctx, allocation.warehouseId);
+    for (const r of restored) await checkResourceAlert(ctx, r.resourceId as Id<"resources">);
 
     const target = await resolveItem(ctx, allocation.itemId);
     await logAudit(ctx, {

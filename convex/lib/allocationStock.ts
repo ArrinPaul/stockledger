@@ -3,6 +3,7 @@
 
 import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { clearAlerts } from "./activity";
 
 export interface StockSlice {
   lotId?: Id<"lots">;
@@ -27,8 +28,10 @@ export async function consumeAllocations(
   for (const alloc of allocations) {
     if (remaining <= 0) break;
     const take = Math.min(alloc.allocatedQuantity, remaining);
-    if (take >= alloc.allocatedQuantity) await ctx.db.delete(alloc._id);
-    else await ctx.db.patch(alloc._id, { allocatedQuantity: alloc.allocatedQuantity - take });
+    if (take >= alloc.allocatedQuantity) {
+      await ctx.db.delete(alloc._id);
+      if (alloc.expiresAt) await clearAlerts(ctx, alloc._id);
+    } else await ctx.db.patch(alloc._id, { allocatedQuantity: alloc.allocatedQuantity - take });
     removed.push({
       lotId: alloc.lotId,
       batchNumber: alloc.batchNumber,

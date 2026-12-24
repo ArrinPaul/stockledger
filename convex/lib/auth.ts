@@ -7,6 +7,7 @@
 // or lacks the required role. Nothing is skipped silently.
 
 import { ConvexError } from "convex/values";
+import type { UserIdentity } from "convex/server";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
@@ -19,13 +20,21 @@ export const ALL_ROLES: Role[] = ["ADMIN", "MANAGER", "OPERATOR"];
 
 type Ctx = QueryCtx | MutationCtx;
 
+const CLOCK_SLACK = 2000; // the token and the sign-out may be timed by two machines
+
+/** A token made before the person ended all their sessions is no longer good, although it has not expired yet. */
+function stillSignedIn(user: Doc<"users"> | null, identity: UserIdentity): boolean {
+  return !user?.signedOutAt || Number(identity.signedAt ?? 0) + CLOCK_SLACK >= user.signedOutAt;
+}
+
 /** Current user record, or null if not signed in / not yet synced. Never throws. */
 export async function getCurrentUser(ctx: Ctx): Promise<Doc<"users"> | null> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;
   const userId = ctx.db.normalizeId("users", identity.subject);
   if (!userId) return null;
-  return await ctx.db.get(userId);
+  const user = await ctx.db.get(userId);
+  return stillSignedIn(user, identity) ? user : null;
 }
 
 /** Signed-in user with a user record. Throws otherwise. */
@@ -39,6 +48,7 @@ export async function requireUser(ctx: Ctx): Promise<Doc<"users">> {
   if (!user) {
     throw new ConvexError("Your account was not found. Please sign in again.");
   }
+  if (!stillSignedIn(user, identity)) throw new ConvexError("Not authenticated. Please sign in again.");
   return user;
 }
 

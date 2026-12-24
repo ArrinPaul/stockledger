@@ -127,6 +127,7 @@ export function useData() {
     itemResources,
     allocations,
     suggestions,
+    defaultMinimum: ctx.defaultMinimum,
     
     // Organization
     organizationId: ctx.organizationId,

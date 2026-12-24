@@ -168,7 +168,7 @@ export default function MembersSection() {
                     key={inv._id}
                     className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
-                    <span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">
                       <span className="font-medium text-[var(--text-primary)]">
                         {inv.email}
                       </span>
@@ -261,18 +261,18 @@ export default function MembersSection() {
                       className="table-row"
                       style={{ borderBottom: "1px solid var(--border-light)" }}
                     >
-                      <td className="px-5 py-4 font-medium text-[var(--text-primary)]">
+                      <td className="px-5 py-4 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         <span className="mr-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-subtle)] align-middle text-xs font-semibold text-[var(--text-secondary)]" aria-hidden="true">
-                          {(u.name || u.email || "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                          {((u.name || u.email).match(/\p{L}+/gu) ?? ["?"]).slice(0, 2).map((w) => Array.from(w)[0]).join("").toUpperCase()}
                         </span>
                         {u.name || "—"}{" "}
                         {isMe && (
                           <span className="text-xs text-[var(--text-muted)]">
-                            (you)
+                            {t("team.you")}
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-4 text-[var(--text-secondary)]">
+                      <td className="px-5 py-4 text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                         {u.email}
                       </td>
                       <td className="px-5 py-4">

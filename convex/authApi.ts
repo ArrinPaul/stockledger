@@ -354,6 +354,7 @@ export const changePassword = action({
     if (!user || !user.passwordHash || !(await verifyPassword(args.currentPassword, user.passwordHash))) {
       throw new ConvexError("Current password is incorrect.");
     }
+    if (args.newPassword === args.currentPassword) throw new ConvexError("Choose a password that is different from the current one.");
     await ctx.runMutation(internal.authInternal.setPassword, {
       userId,
       passwordHash: await hashPassword(args.newPassword),

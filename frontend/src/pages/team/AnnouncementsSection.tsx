@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "convex/react";
 import { Megaphone, Trash2 } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
@@ -45,6 +46,8 @@ export default function AnnouncementsSection() {
       setBusy(false);
     }
   }
+
+  const [toDelete, setToDelete] = useState<NonNullable<typeof list>[number] | null>(null);
 
   async function del(id: NonNullable<typeof list>[number]["_id"]) {
     if (!currentOrgId) return;
@@ -94,23 +97,33 @@ export default function AnnouncementsSection() {
           {(list ?? []).map((a) => (
             <li key={a._id} className="flex items-start justify-between gap-4 p-4">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[var(--text-primary)]">
+                <p className="break-words text-sm font-medium text-[var(--text-primary)]">
                   {a.title}
                   {a.severity === "important" && <span className="ml-2 rounded bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[11px] text-[var(--status-warning-text)]">{t("announcements.important")}</span>}
                   {a.expired && <span className="ml-2 text-[11px] text-[var(--text-muted)]">{t("announcements.expired")}</span>}
                 </p>
-                {a.body && <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-secondary)]">{a.body}</p>}
+                {a.body && <p className="mt-0.5 line-clamp-2 break-words text-xs text-[var(--text-secondary)]">{a.body}</p>}
                 <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                   {a.audience === "ALL" ? t("announcements.everyone") : t("announcements.managersOnly")} · {formatDate(a.createdAt)}
                 </p>
               </div>
-              <button type="button" className="btn btn-ghost text-[var(--status-danger-text)]" onClick={() => void del(a._id)} aria-label={t("announcements.deleteNamed", { name: a.title })}>
+              <button type="button" className="btn btn-ghost text-[var(--status-danger-text)]" onClick={() => setToDelete(a)} aria-label={t("announcements.deleteNamed", { name: a.title })}>
                 <Trash2 size={15} aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={toDelete !== null}
+        onClose={() => setToDelete(null)}
+        onConfirm={() => {
+          if (toDelete) void del(toDelete._id);
+          setToDelete(null);
+        }}
+        title={t("announcements.deleteNamed", { name: toDelete?.title ?? "" })}
+        message={t("announcements.deleteMessage")}
+      />
     </div>
   );
 }

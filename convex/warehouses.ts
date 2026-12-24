@@ -8,7 +8,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { warehouseInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { checkWarehouseAlert, describeChanges, logAudit } from "./lib/activity";
+import { checkWarehouseAlert, clearAlerts, describeChanges, logAudit } from "./lib/activity";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 import { reserve } from "./lib/usageLimits";
 
@@ -157,6 +157,12 @@ export const deleteWarehouse = orgMutation({
     const lots = await ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", warehouse.organizationId)).collect();
     for (const l of lots) if (l.warehouseId === args.id) await ctx.db.patch(l._id, { warehouseId: undefined, binId: undefined });
     await ctx.db.delete(args.id);
+    await clearAlerts(ctx, args.id);
+    // A person's last limit stays: without any, every warehouse would open to them.
+    const access = await ctx.db.query("warehousePermissions").withIndex("by_organization", (q) => q.eq("organizationId", warehouse.organizationId)).collect();
+    for (const p of access) {
+      if (p.warehouseId === args.id && access.some((o) => o.userId === p.userId && o.warehouseId !== args.id)) await ctx.db.delete(p._id);
+    }
     await logAudit(ctx, {
       action: "DELETE_WAREHOUSE", entityType: "warehouse", entityId: args.id,
       performedBy: ctx.user._id, organizationId: warehouse.organizationId, details: { name: warehouse.name },

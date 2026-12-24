@@ -34,7 +34,7 @@ import type { FormData } from "./resources/shared";
 
 export default function ResourcesPage() {
   const { t } = useTranslation();
-  const { resources: allResources, createResource, updateResource, deleteResource, adjustStock, isLoading } = useData();
+  const { resources: allResources, createResource, updateResource, deleteResource, adjustStock, defaultMinimum, isLoading } = useData();
   const { hidden, deleteWithUndo } = useDeferredDelete();
   const resources = useMemo(() => allResources.filter((r) => !hidden.has(r._id)), [allResources, hidden]);
   const { currentOrgId, selectedOrganization } = useOrganization();
@@ -155,6 +155,8 @@ export default function ResourcesPage() {
     setBulkSelectMode(false);
   }
 
+  const isLow = (r: { stockQuantity: number; minStockThreshold?: number }) => r.stockQuantity < (r.minStockThreshold ?? defaultMinimum);
+
   // CSV Export
   function handleExport() {
     const headers = ["Name", "Type", "Stock quantity", "Status"];
@@ -162,7 +164,7 @@ export default function ResourcesPage() {
       r.name,
       r.type,
       r.stockQuantity.toString(),
-      r.stockQuantity <= 0 ? "Out of stock" : r.stockQuantity < 50 ? "Low stock" : "In stock"
+      r.stockQuantity <= 0 ? "Out of stock" : isLow(r) ? "Low stock" : "In stock"
     ]);
     exportToCsv(headers, rows, `resources_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("resources.resourcesExportedToCsv"), "success");
@@ -174,14 +176,14 @@ export default function ResourcesPage() {
       r.name,
       r.type,
       r.stockQuantity,
-      r.stockQuantity <= 0 ? "Out of stock" : r.stockQuantity < 50 ? "Low stock" : "In stock",
+      r.stockQuantity <= 0 ? "Out of stock" : isLow(r) ? "Low stock" : "In stock",
     ]);
     exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
   }
 
   const outOfStock = resources.filter((r) => (r.stockQuantity ?? 0) === 0).length;
-  const lowStock = resources.filter((r) => r.stockQuantity > 0 && r.stockQuantity < 50).length;
+  const lowStock = resources.filter((r) => r.stockQuantity > 0 && isLow(r)).length;
 
   return (
     <div className="space-y-5">
@@ -344,7 +346,7 @@ export default function ResourcesPage() {
               const optimistic = optimisticUpdates.get(r._id);
               const displayName = optimistic?.name ?? r.name;
               const displayStock = optimistic?.stockQuantity ?? r.stockQuantity;
-              const threshold = r.minStockThreshold ?? 50;
+              const threshold = r.minStockThreshold ?? defaultMinimum;
               const status = displayStock === 0 ? "OUT" : displayStock < threshold ? "LOW" : "OK";
               return (
                 <tr key={r._id} className={`table-row ${optimistic ? "ring-1 ring-inset ring-[var(--status-success-border)] " : ""}`} style={{ borderBottom: "1px solid var(--border-light)" }}>

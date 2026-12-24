@@ -9,6 +9,7 @@ import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { Button } from "../../components/ui";
 
 export default function AccessSection() {
@@ -34,6 +35,26 @@ export default function AccessSection() {
   const [wpCanRead, setWpCanRead] = useState(true);
   const [wpCanWrite, setWpCanWrite] = useState(true);
   const [savingWp, setSavingWp] = useState(false);
+  const [lastLimit, setLastLimit] = useState<NonNullable<typeof warehousePerms>[number] | null>(null);
+  const nameOf = (userId: string) => {
+    const u = members?.find((m) => m._id === userId);
+    return u?.name || u?.email || t("team.formerMember");
+  };
+
+  async function removeLimit(wp: NonNullable<typeof warehousePerms>[number], openAll = false) {
+    if (!currentOrgId) return;
+    if (!openAll && warehousePerms?.filter((x) => x.userId === wp.userId).length === 1) {
+      setLastLimit(wp);
+      return;
+    }
+    setLastLimit(null);
+    try {
+      await removeWarehousePerm({ organizationId: currentOrgId, userId: wp.userId, warehouseId: wp.warehouseId, openAll });
+      addToast(t("team.overrideRemoved"), "info");
+    } catch (err) {
+      addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -53,7 +74,7 @@ export default function AccessSection() {
                 </h2>
               </div>
               <span className="text-xs text-[var(--text-muted)]">
-                {warehousePerms?.length ?? 0} overrides
+                {t("team.limitCount", { count: warehousePerms?.length ?? 0 })}
               </span>
             </div>
             <form
@@ -86,7 +107,7 @@ export default function AccessSection() {
                 aria-label={t("team.userForWarehousePermission")}
               >
                 <option value="">{t("team.selectTeammate")}</option>
-                {(members ?? []).map((m) => (
+                {(members ?? []).filter((m) => m.role !== "ADMIN").map((m) => (
                   <option key={m._id} value={m._id}>
                     {m.name || m.email}
                   </option>
@@ -109,7 +130,8 @@ export default function AccessSection() {
               <label className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
-                  checked={wpCanRead}
+                  checked={wpCanRead || wpCanWrite}
+                  disabled={wpCanWrite}
                   onChange={(e) => setWpCanRead(e.target.checked)}
                 />{" "}
                 {t("team.read")}
@@ -126,23 +148,23 @@ export default function AccessSection() {
                 {t("common.save")}
               </Button>
             </form>
+            <p className="px-5 py-2.5 text-xs text-[var(--text-muted)]">{t("team.accessHelp")}</p>
             {warehousePerms && warehousePerms.length > 0 && (
               <div className="divide-y divide-[var(--border)]">
                 {warehousePerms.map((wp) => {
-                  const u = members?.find((m) => m._id === wp.userId);
                   const w = warehouses.find((wh) => wh._id === wp.warehouseId);
                   return (
                     <div
                       key={wp._id}
                       className="px-5 py-2.5 flex items-center justify-between gap-2 text-xs"
                     >
-                      <div>
+                      <div className="min-w-0 break-words">
                         <span className="font-medium text-[var(--text-primary)]">
-                          {u?.name || u?.email || "User"}
+                          {nameOf(wp.userId)}
                         </span>
                         <span className="text-[var(--text-muted)]">
                           {" "}
-                          → {w?.name || "Warehouse"}{" "}
+                          → {w?.name || t("team.deletedWarehouse")}{" "}
                         </span>
                         <span className="font-mono text-[11px] text-[var(--text-secondary)]">
                           ({wp.canRead ? "R" : "-"}
@@ -151,20 +173,7 @@ export default function AccessSection() {
                       </div>
                       <button
                         type="button"
-                        onClick={() =>
-                          currentOrgId &&
-                          removeWarehousePerm({
-                            organizationId: currentOrgId,
-                            userId: wp.userId,
-                            warehouseId: wp.warehouseId,
-                          })
-                            .then(() =>
-                              addToast(t("team.overrideRemoved"), "info"),
-                            )
-                            .catch((err) =>
-                              addToast(getFriendlyErrorMessage(err), "error"),
-                            )
-                        }
+                        onClick={() => void removeLimit(wp)}
                         className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
                       >
                         <Trash2 size={12} /> {t("warehouses.remove")}
@@ -177,6 +186,14 @@ export default function AccessSection() {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={lastLimit !== null}
+        onClose={() => setLastLimit(null)}
+        onConfirm={() => lastLimit && void removeLimit(lastLimit, true)}
+        title={t("team.lastLimitTitle", { name: lastLimit ? nameOf(lastLimit.userId) : "" })}
+        message={t("team.lastLimitMessage")}
+        confirmLabel={t("team.lastLimitConfirm")}
+      />
     </div>
   );
 }
