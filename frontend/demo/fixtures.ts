@@ -64,10 +64,10 @@ export const byFunction: Record<string, unknown> = {
   ],
   "lots:listByExpiry": {
     rows: [
-      { lotId: "l1", lotNumber: "OF-77-A", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Bay A", quantity: 12, expiresAt: now - 3 * day, daysLeft: -3, band: "expired", useFirst: false },
-      { lotId: "l2", lotNumber: "GK-12-B", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay A", quantity: 30, expiresAt: now + 5 * day, daysLeft: 5, band: "week", useFirst: true },
-      { lotId: "l3", lotNumber: "OF-77-B", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Cold room", quantity: 40, expiresAt: now + 21 * day, daysLeft: 21, band: "month", useFirst: true },
-      { lotId: "l4", lotNumber: "GK-12-C", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay B", quantity: 60, expiresAt: now + 120 * day, daysLeft: 120, band: "later", useFirst: false },
+      { key: "l1", lotId: "l1", status: "ACTIVE", lotNumber: "OF-77-A", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Bay A", quantity: 12, expiresAt: now - 3 * day, daysLeft: -3, band: "expired", useFirst: false },
+      { key: "l2", lotId: "l2", status: "ACTIVE", lotNumber: "GK-12-B", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay A", quantity: 30, expiresAt: now + 5 * day, daysLeft: 5, band: "week", useFirst: true },
+      { key: "l3", lotId: "l3", status: "ACTIVE", lotNumber: "OF-77-B", itemId: "i7", itemName: "Oil filter OF-77", warehouseName: "Cold room", quantity: 40, expiresAt: now + 21 * day, daysLeft: 21, band: "month", useFirst: true },
+      { key: "l4", lotId: "l4", status: "ACTIVE", lotNumber: "GK-12-C", itemId: "i4", itemName: "Gasket kit G-12", warehouseName: "Bay B", quantity: 60, expiresAt: now + 120 * day, daysLeft: 120, band: "later", useFirst: false },
     ],
     counts: { expired: 1, week: 1, month: 1, later: 1, noExpiry: 2 },
   },
