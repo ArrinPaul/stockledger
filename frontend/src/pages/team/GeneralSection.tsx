@@ -44,7 +44,7 @@ export default function GeneralSection() {
     try {
       await undoable({
         apply: () => updateOrganization({ id: currentOrgId, capacityWarningPct: Number(warnPct), capacityCriticalPct: Number(critPct) }),
-        revert: () => updateOrganization({ id: currentOrgId, capacityWarningPct: org?.capacityWarningPct ?? 75, capacityCriticalPct: org?.capacityCriticalPct ?? 95 }),
+        revert: () => updateOrganization({ id: currentOrgId, capacityWarningPct: org?.capacityWarningPct ?? 85, capacityCriticalPct: org?.capacityCriticalPct ?? 95 }),
         message: t("team.capacityAlertThresholdsUpdated"),
       });
     } finally {
@@ -77,14 +77,14 @@ export default function GeneralSection() {
             <p className="text-sm font-medium text-[var(--text-primary)]">
               {
                 INDUSTRY_PRESETS[
-                  selectedOrganization?.industry ?? "AGRICULTURE"
+                  selectedOrganization?.industry ?? "GENERAL"
                 ].label
               }
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {
                 INDUSTRY_PRESETS[
-                  selectedOrganization?.industry ?? "AGRICULTURE"
+                  selectedOrganization?.industry ?? "GENERAL"
                 ].description
               }
             </p>
@@ -94,7 +94,7 @@ export default function GeneralSection() {
               aria-label={t("team.industryProfile2")}
               className="input w-full sm:w-64"
               disabled={savingIndustry}
-              value={selectedOrganization?.industry ?? "AGRICULTURE"}
+              value={selectedOrganization?.industry ?? "GENERAL"}
               onChange={(e) =>
                 handleIndustryChange(e.target.value as IndustryProfile)
               }

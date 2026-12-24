@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import { SkeletonBlock } from "../components/Skeleton";
+import ConfirmDialog from "../components/ConfirmDialog";
+import { formatCurrency } from "../config/i18n";
+import { describeAction } from "../utils/activityText";
 import { useNavigate } from "react-router-dom";
 import {
   Warehouse, BookOpen, FlaskConical, GitMerge,
@@ -22,7 +25,7 @@ import AddWidgetPanel from "../components/dashboard/AddWidgetPanel";
 import { useModules, WIDGET_MODULE } from "../hooks/useModules";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { getDomainConfig } from "../config/domain";
+import { getDomainConfig, getStatusMeta } from "../config/domain";
 import {
   WIDGET_CATALOG,
   widgetTitle,
@@ -82,12 +85,12 @@ const SETUP_TILES = [
 ] as const;
 
 export default function DashboardPage() {
-  const { warehouses, items, resources, allocations, suggestions, isLoading } = useData();
+  const { warehouses, items, resources, allocations, suggestions, defaultMinimum, isLoading } = useData();
   const { currentOrgId, selectedOrganization } = useOrganization();
   const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
   const navigate = useNavigate();
   const { canManage, role } = usePermissions();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { addToast } = useToast();
   const saveLayout = useMutation(api.dashboardLayouts.saveDashboardLayout);
   const resetLayout = useMutation(api.dashboardLayouts.resetDashboardLayout);
@@ -124,6 +127,7 @@ export default function DashboardPage() {
   const [titleEditId, setTitleEditId] = useState<string | null>(null);
   const [colourEditId, setColourEditId] = useState<string | null>(null);
   const [previewRole, setPreviewRole] = useState<"" | "ADMIN" | "MANAGER" | "OPERATOR">("");
+  const [discardTo, setDiscardTo] = useState<"done" | EditScopeKey | null>(null);
   const [savingLayout, setSavingLayout] = useState(false);
 
   const serverWidgets: DashboardWidgetInstance[] = useMemo(() => {
@@ -198,7 +202,11 @@ export default function DashboardPage() {
 
 
   async function handleSaveLayout() {
-    if (!currentOrgId || !draftWidgets) return;
+    if (!currentOrgId) return;
+    if (!draftWidgets) {
+      addToast(t("dashboard.nothingToSave"), "info");
+      return;
+    }
     setSavingLayout(true);
     try {
       const normalized = draftWidgets.map((w, idx) => ({
@@ -214,7 +222,7 @@ export default function DashboardPage() {
         organizationId: currentOrgId,
         scope: parsedScope.scope,
         scopeId: parsedScope.scopeId,
-        templateId: selectedOrganization?.industry ?? "AGRICULTURE",
+        templateId: selectedOrganization?.industry ?? "GENERAL",
         widgets: normalized,
       });
       addToast(t("dashboard.dashboardLayoutSaved"), "success");
@@ -224,6 +232,26 @@ export default function DashboardPage() {
     } finally {
       setSavingLayout(false);
     }
+  }
+
+  /** Leave edit mode, or switch to another layout. Unsaved changes are asked about first. */
+  function leaveDraft(to: "done" | EditScopeKey, confirmed = false) {
+    if (draftWidgets && !confirmed) {
+      setDiscardTo(to);
+      return;
+    }
+    setDiscardTo(null);
+    resetDraft();
+    if (to === "done") setEditMode(false);
+    else setEditScopeKey(to);
+  }
+
+  function startEditing() {
+    // open the layout this person is looking at: a role or personal layout wins over the shared one
+    const scope = effectiveLayout?.scope;
+    setEditScopeKey(scope === "user" ? "user" : scope === "role" ? (`role:${effectiveLayout!.scopeId}` as EditScopeKey) : "org");
+    resetDraft();
+    setEditMode(true);
   }
 
   async function handleResetLayout() {
@@ -380,7 +408,7 @@ export default function DashboardPage() {
   const avgUtil = totalCapacity > 0 ? Math.round((usedCapacity / totalCapacity) * 100) : 0;
 
   const warehouseUtilData = warehouses.map((w) => ({
-    name: w.name.split(" - ")[0].split(" ").slice(0, 2).join(" "),
+    name: w.name,
     used: w.usedCapacity,
     free: Math.max(0, w.totalCapacity - w.usedCapacity),
     pct: w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
@@ -391,18 +419,23 @@ export default function DashboardPage() {
       acc[c.status] = (acc[c.status] ?? 0) + 1;
       return acc;
     }, {})
-  ).map(([name, value]) => ({ name, value }));
+  ).map(([code, value]) => ({
+    code,
+    name: domain.statuses.find((s) => s.value === code)?.label ?? getStatusMeta(code as Parameters<typeof getStatusMeta>[0], selectedOrganization?.industry).label,
+    value,
+  }));
 
   const resourceData = resources.map((r) => ({
-    name: r.name.split(" ").slice(0, 2).join(" "),
+    name: r.name,
     stock: r.stockQuantity,
+    low: r.stockQuantity < (r.minStockThreshold ?? defaultMinimum),
   }));
 
   const allocationHistoryData = (() => {
     const sorted = [...allocations].sort((a, b) => a.createdAt - b.createdAt);
     const dayMap = new Map<string, number>();
     sorted.forEach((a) => {
-      const dateStr = new Date(a.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const dateStr = formatDate(a.createdAt);
       dayMap.set(dateStr, (dayMap.get(dateStr) ?? 0) + (a.allocatedQuantity ?? 0));
     });
     let cumulative = 0;
@@ -416,7 +449,7 @@ export default function DashboardPage() {
   const topSuggestions = suggestions.slice(0, 5);
   const criticalPct = selectedOrganization?.capacityCriticalPct ?? 95;
   const fullBays = warehouses.filter((w) => w.totalCapacity > 0 && (w.usedCapacity / w.totalCapacity) * 100 >= criticalPct).length;
-  const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? 50));
+  const lowStockResources = resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? defaultMinimum));
 
   const previewRoleName = {
     ADMIN: t("dashboard.previewRoles.ADMIN"),
@@ -431,6 +464,8 @@ export default function DashboardPage() {
     (role ? d.requiredRoles.includes(role) : true) && widgetOn(d.type)
   );
 
+  const money = (n = 0) => formatCurrency(n, { currency: selectedOrganization?.currency, locale: i18n.language });
+
   function renderWidget(w: DashboardWidgetInstance) {
     switch (w.type) {
       case "kpi_strip":
@@ -444,14 +479,14 @@ export default function DashboardPage() {
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KPI
-              label={`Total ${domain.terms.warehouses.toLowerCase()}`}
+              label={t("dashboard.totalOf", { name: domain.terms.warehouses.toLowerCase() })}
               value={warehouses.length}
               meta={fullBays > 0 ? t("dashboard.fullBays", { count: fullBays, pct: avgUtil }) : totalCapacity > 0 ? t("listCommon.overallUtilization", { pct: avgUtil }) : t("listCommon.noCapacity")}
               metaTone={fullBays > 0 ? "danger" : undefined}
               icon={<Warehouse size={18} />}
             />
             <KPI
-              label={`Total ${domain.terms.items.toLowerCase()}`}
+              label={t("dashboard.totalOf", { name: domain.terms.items.toLowerCase() })}
               value={items.length}
               meta={t("listCommon.storedCount", { count: items.filter((c) => c.status === "STORED").length })}
               icon={<BookOpen size={18} />}
@@ -464,7 +499,7 @@ export default function DashboardPage() {
               icon={<FlaskConical size={18} />}
             />
             <KPI
-              label={`Active ${domain.terms.allocations.toLowerCase()}`}
+              label={t("dashboard.activeOf", { name: domain.terms.allocations.toLowerCase() })}
               value={allocations.length}
               meta={t("listCommon.unitsStored", { n: usedCapacity.toLocaleString() })}
               icon={<GitMerge size={18} />}
@@ -539,7 +574,7 @@ export default function DashboardPage() {
       case "item_pie_chart":
         return (
           <Card>
-            <CardHeader title={`${domain.terms.item} status distribution`} description={t("pageText.statusSubtitle")} />
+            <CardHeader title={t("dashboard.statusOf", { name: domain.terms.item })} description={t("pageText.statusSubtitle")} />
             <CardBody>
               <Suspense fallback={<ChartFallback />}>
                 <LazyItemPieChart data={itemStatusData} />
@@ -604,7 +639,7 @@ export default function DashboardPage() {
                     <li key={r._id} className="px-5 py-3 flex items-center justify-between text-xs">
                       <span className="font-medium text-[var(--text-primary)]">{r.name}</span>
                       <span className="font-mono tabular-nums text-[var(--status-danger-text)]">
-                        {r.stockQuantity.toLocaleString()} {r.unit ?? "units"}
+                        {r.stockQuantity.toLocaleString()} {r.unit ?? t("dashboard.unitsWord")}
                       </span>
                     </li>
                   ))}
@@ -660,7 +695,7 @@ export default function DashboardPage() {
                 </Button>
               }
             />
-            <CardBody className="space-y-3 text-xs">
+            <CardBody className="p-5 space-y-3 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-[var(--text-secondary)]">{t("dashboard.openSalesOrders")}</span>
                 <span className="font-mono font-semibold tabular-nums">
@@ -695,7 +730,7 @@ export default function DashboardPage() {
                 <ul className="divide-y divide-[var(--border-light)]">
                   {recentActivity.map((log) => (
                     <li key={log._id} className="px-5 py-2.5 flex items-center justify-between text-xs">
-                      <span className="font-medium text-[var(--text-primary)]">{log.action}</span>
+                      <span className="font-medium text-[var(--text-primary)]">{describeAction(log.action)}</span>
                       <span className="font-mono text-[var(--text-muted)]">
                         {formatDate(log.timestamp)}
                       </span>
@@ -718,7 +753,7 @@ export default function DashboardPage() {
                 </Button>
               }
             />
-            <CardBody className="grid grid-cols-3 gap-4 text-xs">
+            <CardBody className="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <p className="text-[var(--text-muted)]">{t("dashboard.method")}</p>
                 <p className="font-mono font-semibold mt-1">{valuationReport?.method ?? "—"}</p>
@@ -726,13 +761,13 @@ export default function DashboardPage() {
               <div>
                 <p className="text-[var(--text-muted)]">{t("dashboard.itemsValue")}</p>
                 <p className="font-mono font-semibold tabular-nums mt-1">
-                  ${(valuationReport?.totalItemsValue ?? 0).toLocaleString()}
+                  {money(valuationReport?.totalItemsValue)}
                 </p>
               </div>
               <div>
                 <p className="text-[var(--text-muted)]">{t("dashboard.totalValuation")}</p>
                 <p className="font-mono font-semibold tabular-nums mt-1">
-                  ${(valuationReport?.totalInventoryValue ?? 0).toLocaleString()}
+                  {money(valuationReport?.totalInventoryValue)}
                 </p>
               </div>
             </CardBody>
@@ -779,14 +814,14 @@ export default function DashboardPage() {
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[var(--text-primary)] truncate">
-                              {al.itemName ?? "Unknown item"} → {al.warehouseName ?? "Unknown warehouse"}
+                              {al.itemName ?? "—"} → {al.warehouseName ?? "—"}
                             </p>
                             <p className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                               {formatDate(al.createdAt)}
                             </p>
                           </div>
                           <span className="text-xs font-mono font-semibold tabular-nums text-[var(--text-primary)] flex-shrink-0">
-                            {formatNumber(al.allocatedQuantity ?? 0)} units
+                            {t("listCommon.units", { n: formatNumber(al.allocatedQuantity ?? 0) })}
                           </span>
                         </button>
                       </li>
@@ -834,7 +869,7 @@ export default function DashboardPage() {
                             />
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-[var(--text-primary)]">
-                                <span className="sr-only">{s.severity}: </span>
+                                <span className="sr-only">{t(`dashboard.severity_${s.severity}`)}: </span>
                                 {s.title}
                               </p>
                               <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
@@ -859,16 +894,13 @@ export default function DashboardPage() {
       <AnnouncementBanner />
       <PageHeader
         title={t("dashboard.title")}
-        description={`Real-time overview of ${domain.terms.warehouses.toLowerCase()}, ${domain.terms.items.toLowerCase()}, and ${domain.terms.resources.toLowerCase()}.`}
+        description={t("dashboard.overview", { warehouses: domain.terms.warehouses.toLowerCase(), items: domain.terms.items.toLowerCase(), resources: domain.terms.resources.toLowerCase() })}
         actions={
           <>
             {canManage && (
               <Button
                 variant={editMode ? "primary" : "secondary"}
-                onClick={() => {
-                  resetDraft();
-                  setEditMode((v) => !v);
-                }}
+                onClick={() => (editMode ? leaveDraft("done") : startEditing())}
               >
                 <SlidersHorizontal size={15} aria-hidden="true" />
                 {editMode ? t("dashboard.doneEditing") : t("dashboard.customize")}
@@ -897,14 +929,11 @@ export default function DashboardPage() {
                 <select
                   aria-label={t("dashboard.layoutScope")}
                   value={editScopeKey}
-                  onChange={(e) => {
-                    resetDraft();
-                    setEditScopeKey(e.target.value as EditScopeKey);
-                  }}
+                  onChange={(e) => leaveDraft(e.target.value as EditScopeKey)}
                   className="input text-xs ml-2 w-48 py-1"
                 >
                   <option value="org">{t("dashboard.organizationDefault")}</option>
-                  <option value="role:ADMIN">{t("dashboard.roleAdmin")}</option>
+                  {role === "ADMIN" && <option value="role:ADMIN">{t("dashboard.roleAdmin")}</option>}
                   <option value="role:MANAGER">{t("dashboard.roleManager")}</option>
                   <option value="role:OPERATOR">{t("dashboard.roleOperator")}</option>
                   <option value="user">{t("dashboard.myPersonalLayout")}</option>
@@ -1084,6 +1113,14 @@ export default function DashboardPage() {
           );
         })}
       </div>
+      <ConfirmDialog
+        open={discardTo !== null}
+        onClose={() => setDiscardTo(null)}
+        onConfirm={() => discardTo && leaveDraft(discardTo, true)}
+        title={t("dashboard.discardTitle")}
+        message={t("dashboard.discardMessage")}
+        confirmLabel={t("dashboard.discardConfirm")}
+      />
     </div>
   );
 }

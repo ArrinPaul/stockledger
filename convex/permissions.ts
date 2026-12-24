@@ -31,6 +31,7 @@ export const setWarehousePermission = orgMutation({
     if (!targetUser || targetUser.organizationId !== args.organizationId) {
       throw new ConvexError("User not found in organization");
     }
+    if (targetUser.role === "ADMIN") throw new ConvexError("Admins always have every warehouse");
     if (!wh || wh.organizationId !== args.organizationId) {
       throw new ConvexError("Warehouse not found");
     }
@@ -80,6 +81,8 @@ export const removeWarehousePermission = orgMutation({
     organizationId: v.id("organizations"),
     userId: v.id("users"),
     warehouseId: v.id("warehouses"),
+    /** Must be true to remove a person's last limit, because that opens every warehouse to them. */
+    openAll: v.optional(v.boolean()),
   },
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
@@ -92,6 +95,10 @@ export const removeWarehousePermission = orgMutation({
     // The ids come from the caller, so the row must be checked: without this, an admin of any organization
     // could delete another organization's restriction by guessing a user id and a warehouse id.
     if (existing && existing.organizationId === ctx.orgId) {
+      const limits = await ctx.db.query("warehousePermissions").withIndex("by_user_warehouse", (q) => q.eq("userId", args.userId)).take(2);
+      if (limits.length === 1 && !args.openAll) {
+        throw new ConvexError("This is the person's last warehouse limit. Removing it gives them every warehouse.");
+      }
       await ctx.db.delete(existing._id);
       await logAudit(ctx, {
         action: "REMOVE_WAREHOUSE_PERMISSION",

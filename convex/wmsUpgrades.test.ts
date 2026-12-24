@@ -60,9 +60,9 @@ describe("WMS upgrades: purchase orders, valuation, expiry alerts, thresholds, a
       organizationId: a.orgId,
     });
 
-    await t.mutation(internal.alerts.scanExpiringAllocations, {});
+    await t.mutation(internal.alerts.scanOrganization, { organizationId: a.orgId });
     const alerts = await a.as.OPERATOR.query(api.alerts.listAlerts, { organizationId: a.orgId });
     expect(alerts.some((al) => al.type === "CAPACITY_WARNING" && al.severity === "warning")).toBe(true);
-    expect(alerts.some((al) => al.type === "SYSTEM_ALERT" && al.title.includes("Expiring Soon"))).toBe(true);
+    expect(alerts.some((al) => al.type === "EXPIRY_WARNING" && al.title.includes("Expiring Soon"))).toBe(true);
   });
 });

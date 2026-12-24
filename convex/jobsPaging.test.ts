@@ -32,15 +32,14 @@ describe("reconcileWarehouseCapacity", () => {
 });
 
 describe("scanExpiringAllocations", () => {
-  it("visits every organization, five at a time", async () => {
+  it("gives every organization its own check, so one that fails does not stop the rest", async () => {
     const { t } = await seedWorld();
     await t.run(async (ctx) => {
       for (let i = 0; i < 12; i++) await ctx.db.insert("organizations", { name: `Org ${i}`, createdAt: Date.now(), updatedAt: Date.now() } as never);
     });
     await t.mutation(internal.alerts.scanExpiringAllocations, {});
-    // 13 organizations, 5 per page: the first run must have queued the next page rather than read them all
     const queued = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
-    expect(queued).toHaveLength(1);
+    expect(queued).toHaveLength(14);
     await expect(t.finishAllScheduledFunctions(vi.runAllTimers)).resolves.toBeUndefined();
   });
 });

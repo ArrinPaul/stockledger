@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { defaultMinimum } from "./lib/activity";
 import { orgQuery } from "./lib/orgFunctions";
 import { dayKey } from "./lib/expiry";
 import { allocationsInRange, capped, groupBy, namesOf, type CapState } from "./lib/reportRead";
@@ -474,11 +475,10 @@ export const getDashboardSummary = orgQuery({
       ? warehouses.reduce((sum, w) => sum + (w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0), 0) / warehouses.length
       : 0;
 
-    const resourceStatus = {
-      inStock: resources.filter(r => r.stockQuantity >= 50).length,
-      lowStock: resources.filter(r => r.stockQuantity > 0 && r.stockQuantity < 50).length,
-      outOfStock: resources.filter(r => r.stockQuantity <= 0).length,
-    };
+    const minimum = await defaultMinimum(ctx, args.organizationId);
+    const outOfStock = resources.filter(r => r.stockQuantity <= 0).length;
+    const lowStock = resources.filter(r => r.stockQuantity > 0 && r.stockQuantity < (r.minStockThreshold ?? minimum)).length;
+    const resourceStatus = { inStock: resources.length - outOfStock - lowStock, lowStock, outOfStock };
 
     return {
       summary: {

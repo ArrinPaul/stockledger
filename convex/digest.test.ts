@@ -4,7 +4,7 @@ import { buildDigest } from "./digest";
 import { expectConvexError, insertResource, seedWorld } from "./test.setup";
 
 describe("buildDigest", () => {
-  const base = { orgName: "Verma Traders", lowStock: [], expiredLots: 0, expiringLots: 0, openOrders: 0, draftOrders: 0 };
+  const base = { orgName: "Verma Traders", lowStock: [], expiredLots: 0, expiringLots: 0, expiryDays: 30, openOrders: 0, draftOrders: 0 };
   it("sends nothing in a quiet week", () => {
     expect(buildDigest(base)).toBeNull();
   });

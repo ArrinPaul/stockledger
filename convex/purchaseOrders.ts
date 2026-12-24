@@ -5,7 +5,7 @@ import { isAmount, tidy } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
-import { LOW_STOCK_THRESHOLD, checkResourceAlert, logAudit } from "./lib/activity";
+import { checkResourceAlert, clearAlerts, defaultMinimum, logAudit } from "./lib/activity";
 import { applyResourceStockChange } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
@@ -83,7 +83,7 @@ export const markOrdered = orgMutation({
     if (po.status !== "DRAFT") {
       throw new ConvexError(`Purchase order is already ${po.status.toLowerCase()}`);
     }
-    await ctx.db.patch(po._id, { status: "ORDERED" });
+    await ctx.db.patch(po._id, { status: "ORDERED", orderedAt: Date.now() });
     await logAudit(ctx, {
       action: "MARK_PO_ORDERED",
       entityType: "purchaseOrder",
@@ -142,6 +142,8 @@ export const receivePurchaseOrder = orgMutation({
       completedAt: fullyReceived ? now : undefined,
     });
 
+    if (fullyReceived) await clearAlerts(ctx, po._id);
+
     // What was just paid is the best known cost.
     if (po.unitCost !== undefined && po.unitCost !== resource.unitCost) {
       await ctx.db.patch(resource._id, { unitCost: po.unitCost });
@@ -180,6 +182,7 @@ export const cancelPurchaseOrder = orgMutation({
       throw new ConvexError(`Cannot cancel a ${po.status.toLowerCase()} purchase order`);
     }
     await ctx.db.patch(po._id, { status: "CANCELLED", completedAt: Date.now() });
+    await clearAlerts(ctx, po._id);
     await logAudit(ctx, {
       action: "CANCEL_PURCHASE_ORDER",
       entityType: "purchaseOrder",
@@ -281,9 +284,10 @@ async function reorderSuggestions(ctx: QueryCtx, organizationId: Id<"organizatio
     openOrderFor.add(po.resourceId);
   }
 
+  const minimum = await defaultMinimum(ctx, organizationId);
   const suggestions = [];
   for (const res of resources) {
-    const threshold = res.minStockThreshold ?? LOW_STOCK_THRESHOLD;
+    const threshold = res.minStockThreshold ?? minimum;
     const pending = pendingByResource.get(res._id) ?? 0;
     const effectiveStock = res.stockQuantity + pending;
     if (effectiveStock >= threshold) continue;

@@ -208,7 +208,7 @@ export const INDUSTRY_DEFAULT_LAYOUTS: Record<IndustryProfile, DashboardWidgetIn
 };
 
 export function getDefaultDashboardWidgets(industry?: IndustryProfile): DashboardWidgetInstance[] {
-  return (INDUSTRY_DEFAULT_LAYOUTS[industry ?? "AGRICULTURE"] ?? DEFAULT_CORE_WIDGETS).map((w) => ({
+  return (INDUSTRY_DEFAULT_LAYOUTS[industry ?? "GENERAL"] ?? DEFAULT_CORE_WIDGETS).map((w) => ({
     ...w,
   }));
 }

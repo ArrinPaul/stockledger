@@ -31,7 +31,8 @@ async function populated() {
   const now = Date.now();
   const day = 86400000;
   await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 10, now - 20 * day);
-  await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 50, now - 2 * day);
+  await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 20, now - 3 * day);
+  await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, full, 30, now - 2 * day);
   return w;
 }
 
@@ -53,7 +54,7 @@ describe("insights.getWarehouseOptimization", () => {
     expect(r.summary).toEqual({ avgUtilization: 51.7, overloadedCount: 1, underutilizedCount: 1, totalRemainingCapacity: 1450 });
     expect(r.warehouses).toHaveLength(3);
     expect(r.warehouses.find((x) => x.name === "Full")?.utilization).toBe(95);
-    expect(r.redistributionSuggestions).toEqual([{ suggestedMove: 150, from: "Full", fromUtil: 95, to: "Empty", toUtil: 10 }]);
+    expect(r.redistributionSuggestions).toEqual([{ item: "Wheat", suggestedMove: 60, from: "Full", fromUtil: 95, to: "Empty", toUtil: 10 }]);
     expect(r.capacityPlanning).toEqual([{ warehouse: "Full", utilization: 95, growthRate: 2, estimatedDaysToFull: 25 }]);
     expect(r.metrics.totalWarehouses).toBe(3);
     expect(Array.isArray(r.suggestions)).toBe(true);
@@ -126,8 +127,8 @@ describe("insights.getDemandForecast", () => {
     expect(typeof wheat?.projections[0].projected).toBe("number");
     expect(typeof wheat?.seasonalFactor).toBe("number");
     const lonely = r.items.find((c) => c.name === "Lonely");
-    expect(lonely).toMatchObject({ trend: "stable", growthRate: 0, seasonalFactor: 1, projections: [], currentQuantity: 300 });
-    expect(r.summary).toEqual({ totalCurrentQuantity: 1000, avgGrowthRate: 200, highDemandItems: 1 });
+    expect(lonely).toMatchObject({ trend: "no_data", growthRate: 0, seasonalFactor: 1, projections: [], currentQuantity: 300 });
+    expect(r.summary).toEqual({ totalCurrentQuantity: 1000, avgGrowthRate: 400, highDemandItems: 1 });
     expect(r.forecasts).toHaveLength(2);
     noBadNumbers(r);
   });
@@ -198,8 +199,17 @@ describe("demand forecast honesty", () => {
     await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 70, now - 1000);
     await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 70, now);
     const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
-    const f = r.forecasts[0] as { baseDailyRate: number };
-    expect(f.baseDailyRate).toBeLessThanOrEqual(20); // 140 units over at least a week, not over one day
+    expect(r.forecasts[0]).toMatchObject({ forecast: null, confidence: "insufficient_data" });
+    expect(r.items[0]).toMatchObject({ trend: "no_data", projections: [] });
+  });
+
+  it("three equal put-aways spread over time are not a rise", async () => {
+    const { t, a } = await seedWorld();
+    const wh = await insertWarehouse(t, a.orgId, { name: "W", totalCapacity: 1000, usedCapacity: 0 });
+    const itemId = await insertItem(t, a.orgId, { quantity: 10, name: "Bolts" });
+    for (const d of [40, 25, 5, 1]) await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, wh, 40, Date.now() - d * 86400000);
+    const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
+    expect(r.items[0]).toMatchObject({ trend: "stable", growthRate: 0 });
   });
 
   it("items are not given invented seasonality by their name, and a short history stays neutral", async () => {
@@ -212,5 +222,33 @@ describe("demand forecast honesty", () => {
     const r = await a.as.ADMIN.query(api.insights.getDemandForecast, { organizationId: a.orgId });
     const months = (r.forecasts[0] as { forecast: { seasonalMultiplier: number }[] }).forecast;
     expect(months.every((m) => m.seasonalMultiplier === 1)).toBe(true);
+  });
+});
+
+describe("insights use what the person may see and what is really there", () => {
+  it("leaves hidden warehouses out of growth and demand", async () => {
+    const { t, a } = await seedWorld();
+    const mine = await insertWarehouse(t, a.orgId, { name: "Mine", totalCapacity: 100, usedCapacity: 30 });
+    const hidden = await insertWarehouse(t, a.orgId, { name: "Hidden", totalCapacity: 100, usedCapacity: 90 });
+    await t.run((ctx) => ctx.db.insert("warehousePermissions", { organizationId: a.orgId, userId: a.userIds.OPERATOR, warehouseId: mine, canRead: true, canWrite: true, createdAt: Date.now(), updatedAt: Date.now() } as never));
+    const itemId = await insertItem(t, a.orgId, { quantity: 10, name: "Bolts" });
+    const day = 86400000;
+    for (const d of [20, 10, 2]) {
+      await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, mine, 10, Date.now() - d * day);
+      await insertAllocation(t, a.orgId, a.userIds.ADMIN, itemId, hidden, 300, Date.now() - d * day);
+    }
+    const w = await a.as.OPERATOR.query(api.insights.getWarehouseOptimization, { organizationId: a.orgId });
+    expect(w.capacityPlanning).toEqual([{ warehouse: "Mine", utilization: 30, growthRate: 1, estimatedDaysToFull: 70 }]);
+    const d = await a.as.OPERATOR.query(api.insights.getDemandForecast, { organizationId: a.orgId });
+    expect((d.forecasts[0] as { baseDailyRate: number }).baseDailyRate).toBeCloseTo(1.5, 1);
+  });
+
+  it("an empty supply is critical, and one already on order is not asked for again", async () => {
+    const { t, a } = await seedWorld();
+    const empty = await insertResource(t, a.orgId, { stockQuantity: 0, name: "Empty" });
+    const get = async () => (await a.as.ADMIN.query(api.insights.getResourceForecast, { organizationId: a.orgId })).forecasts[0];
+    expect(await get()).toMatchObject({ daysUntilDepletion: 0, severity: "critical", onOrder: 0, recommendedOrderNow: true });
+    await t.run((ctx) => ctx.db.insert("purchaseOrders", { organizationId: a.orgId, resourceId: empty, quantity: 100, status: "ORDERED", createdBy: a.userIds.ADMIN, createdAt: Date.now() } as never));
+    expect(await get()).toMatchObject({ onOrder: 100, recommendedOrderNow: false });
   });
 });

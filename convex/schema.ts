@@ -13,6 +13,8 @@ export default defineSchema({
     emailVerifiedAt: v.optional(v.number()),
     failedLoginCount: v.optional(v.number()),
     lockedUntil: v.optional(v.number()),
+    // Every session ended at this moment (new password, signed out everywhere): access tokens from before it are refused.
+    signedOutAt: v.optional(v.number()),
     name: v.optional(v.string()),
     // Which Terms/Privacy version the person agreed to at sign-up, and when (see convex/lib/legal.ts).
     termsAcceptedVersion: v.optional(v.string()),
@@ -360,6 +362,7 @@ export default defineSchema({
   })
     .index("by_organization", ["organizationId"])
     .index("by_user", ["userId"])
+    .index("by_entity", ["entityId"])
     .index("by_read", ["organizationId", "read"]),
 
   // Purchase orders for resource replenishment
@@ -384,6 +387,7 @@ export default defineSchema({
     createdBy: v.id("users"),
     receivedBy: v.optional(v.id("users")),
     createdAt: v.number(),
+    orderedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()),
   })
     .index("by_organization", ["organizationId"])

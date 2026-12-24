@@ -52,6 +52,7 @@ export async function revokeUserSessions(ctx: MutationCtx, userId: Id<"users">) 
   for (const s of sessions) {
     if (!s.revokedAt) await ctx.db.patch(s._id, { revokedAt: now });
   }
+  await ctx.db.patch(userId, { signedOutAt: now });
 }
 
 export const findUserByEmail = internalQuery({

@@ -59,6 +59,13 @@ function resolveScopeId(
   return targetUserId;
 }
 
+/** Managers may change every layout except the one admins get. */
+function assertCanChangeScope(scope: "org" | "role" | "user", scopeId: string, callerRole: Role) {
+  if (scope === "role" && scopeId === "ADMIN" && callerRole !== "ADMIN") {
+    throw new ConvexError("Permission denied: only an admin can change the Admin layout");
+  }
+}
+
 /**
  * Resolve effective dashboard layout for the current user.
  * Order: user -> role -> org default -> null (frontend uses industry preset).
@@ -136,9 +143,21 @@ export const saveDashboardLayout = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const resolvedScopeId = resolveScopeId(args.scope, args.scopeId, ctx.user._id, ctx.role);
+    assertCanChangeScope(args.scope, resolvedScopeId, ctx.role);
+
+    if (args.scope === "user" && resolvedScopeId !== ctx.user._id) {
+      const targetId = ctx.db.normalizeId("users", resolvedScopeId);
+      const target = targetId && (await ctx.db.get(targetId));
+      if (!target || target.organizationId !== args.organizationId) {
+        throw new ConvexError("That person is not in this organization");
+      }
+    }
 
     if (args.widgets.length > 30) {
       throw new ConvexError("Too many dashboard widgets (max 30)");
+    }
+    if (new Set(args.widgets.map((w) => w.id)).size !== args.widgets.length) {
+      throw new ConvexError("Each dashboard widget needs its own id");
     }
 
     for (const w of args.widgets) {
@@ -191,7 +210,8 @@ export const saveDashboardLayout = orgMutation({
     if (existing) {
       await ctx.db.patch(existing._id, {
         templateId: args.templateId?.trim() || existing.templateId,
-        widgets: args.widgets,
+        // widgets this person may not see were left out of what they edited, so keep them
+        widgets: [...args.widgets, ...existing.widgets.filter((w) => !WIDGET_REQUIRED_ROLES[w.type]?.includes(ctx.role))],
         version: existing.version + 1,
         updatedAt: now,
       });
@@ -237,6 +257,7 @@ export const resetDashboardLayout = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const resolvedScopeId = resolveScopeId(args.scope, args.scopeId, ctx.user._id, ctx.role);
+    assertCanChangeScope(args.scope, resolvedScopeId, ctx.role);
     const existing = await ctx.db
       .query("dashboardLayouts")
       .withIndex("by_org_scope", (q) =>

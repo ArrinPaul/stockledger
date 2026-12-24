@@ -28,8 +28,8 @@ export default function AnnouncementBanner() {
     >
       <Megaphone size={18} className="mt-0.5 shrink-0" style={{ color: important ? "var(--status-warning-text)" : "var(--accent)" }} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[var(--text-primary)]">{top.title}</p>
-        {top.body && <p className="mt-1 whitespace-pre-line text-sm text-[var(--text-secondary)]">{top.body}</p>}
+        <p className="break-words text-sm font-semibold text-[var(--text-primary)]">{top.title}</p>
+        {top.body && <p className="mt-1 whitespace-pre-line break-words text-sm text-[var(--text-secondary)]">{top.body}</p>}
         {unread.length > 1 && <p className="mt-1.5 text-xs text-[var(--text-muted)]">{t("announcements.moreUnread", { count: unread.length - 1 })}</p>}
       </div>
       <button

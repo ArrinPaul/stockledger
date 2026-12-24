@@ -29,7 +29,7 @@ function keyId(): string {
 
 export async function signAccessToken(userId: string): Promise<string> {
   const key = await importPKCS8(privateKeyPem(), ALG);
-  return await new SignJWT({})
+  return await new SignJWT({ signedAt: Date.now() }) // Convex drops `iat`, and requireUser needs the time
     .setProtectedHeader({ alg: ALG, typ: "JWT", kid: keyId() })
     .setSubject(userId)
     .setIssuer(issuer())

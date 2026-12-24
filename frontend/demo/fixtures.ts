@@ -52,6 +52,7 @@ export const byFunction: Record<string, unknown> = {
   "warehouses:listWarehouses": warehouses,
   "items:listItems": items,
   "resources:listResources": resources,
+  "alerts:getUnreadCount": 0,
   "cycleCounts:listCycleCounts": [
     {
       _id: "cc1", organizationId: ORG, warehouseId: "w1", warehouseName: "Bay A", status: "OPEN", createdBy: "u1", createdAt: now - day, updatedAt: now - day,

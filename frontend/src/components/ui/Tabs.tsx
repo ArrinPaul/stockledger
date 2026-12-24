@@ -22,6 +22,16 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={(e) => {
+        const tabs = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+        const at = tabs.indexOf(e.target as HTMLButtonElement);
+        const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+        if (at < 0 || to === null) return;
+        e.preventDefault();
+        const next = (to + tabs.length) % tabs.length;
+        tabs[next].focus();
+        onChange(items[next].id);
+      }}
       className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]"
     >
       {items.map((item) => {
@@ -32,6 +42,7 @@ export function Tabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
  selected

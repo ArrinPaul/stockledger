@@ -54,6 +54,7 @@ describe("per-warehouse permissions & custom roles", () => {
       organizationId: a.orgId,
       userId: a.userIds.OPERATOR,
       warehouseId: whA,
+      openAll: true,
     });
     await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, {
       itemId,
@@ -92,7 +93,7 @@ describe("per-warehouse permissions & custom roles", () => {
     const args = { organizationId: a.orgId, userId: a.userIds.OPERATOR, warehouseId: wh };
     await a.as.ADMIN.mutation(api.permissions.setWarehousePermission, { ...args, canRead: true, canWrite: false });
     await a.as.ADMIN.mutation(api.permissions.setWarehousePermission, { ...args, canRead: true, canWrite: true });
-    await a.as.ADMIN.mutation(api.permissions.removeWarehousePermission, args);
+    await a.as.ADMIN.mutation(api.permissions.removeWarehousePermission, { ...args, openAll: true });
     const actions = await t.run(async (ctx) => (await ctx.db.query("auditLogs").collect()).map((l) => l.action));
     expect(actions.filter((x) => x === "SET_WAREHOUSE_PERMISSION")).toHaveLength(2);
     expect(actions.filter((x) => x === "REMOVE_WAREHOUSE_PERMISSION")).toHaveLength(1);

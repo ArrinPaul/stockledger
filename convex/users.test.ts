@@ -71,7 +71,7 @@ describe("users.deleteUser", () => {
       expect(await ctx.db.query("warehousePermissions").collect()).toHaveLength(0);
     });
     // and they can no longer read the old organization
-    const asRemoved = t.withIdentity({ subject: a.userIds.OPERATOR });
+    const asRemoved = t.withIdentity({ subject: a.userIds.OPERATOR, signedAt: Date.now() });
     await expectConvexError(asRemoved.query(api.warehouses.listWarehouses, { organizationId: a.orgId }), /Permission denied|not a member|access/i);
   });
 

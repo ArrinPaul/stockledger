@@ -118,14 +118,14 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
       )}
 
       {/* Heatmap Grid */}
-      <div className={`grid gap-3 ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
+      <div className={`grid gap-3 ${compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-1 min-[440px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
         {warehouseData.map((wh) => (
           <button
             key={wh._id}
             onClick={() => onWarehouseClick?.(wh._id)}
             className={`relative rounded-md border p-4 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent)] ${wh.level.bg} ${wh.level.border}`}
-            title={`${wh.name}: ${wh.utilization}% utilized (${wh.usedCapacity}/${wh.totalCapacity})`}
-            aria-label={`Warehouse ${wh.name}, ${wh.utilization}% utilized, ${wh.remaining} units remaining`}
+            title={t("heatmap.describe", { name: wh.name, pct: wh.utilization, n: wh.remaining.toLocaleString() })}
+            aria-label={t("heatmap.describe", { name: wh.name, pct: wh.utilization, n: wh.remaining.toLocaleString() })}
           >
             {/* Utilization bar background */}
             <div className="absolute inset-0 rounded-md overflow-hidden pointer-events-none">
@@ -165,15 +165,15 @@ export default function WarehouseHeatmap({ onWarehouseClick, compact = false }: 
                 />
               </div>
 
-              <div className="flex justify-between text-xs" style={{ color: "var(--text-muted)" }}>
-                <span>{wh.usedCapacity.toLocaleString()} used</span>
-                <span>{wh.remaining.toLocaleString()} free</span>
+              <div className="flex flex-wrap justify-between gap-x-2 text-xs" style={{ color: "var(--text-muted)" }}>
+                <span>{t("heatmap.usedN", { n: wh.usedCapacity.toLocaleString() })}</span>
+                <span>{t("heatmap.freeN", { n: wh.remaining.toLocaleString() })}</span>
               </div>
 
               {!compact && (
                 <div className="mt-2 flex items-center justify-between">
                   <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    {wh.allocationCount} allocation{wh.allocationCount !== 1 ? "s" : ""}
+                    {t("heatmap.allocations", { count: wh.allocationCount })}
                   </span>
                   <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${wh.level.bg} ${wh.level.text}`}>
                     {wh.level.label}

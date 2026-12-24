@@ -203,6 +203,7 @@ export const updateLotStatus = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "lots");
     const doc = await ctx.getOrgDoc("lots", args.id, "Lot");
+    if (doc.warehouseId) ctx.requireWarehouse(doc.warehouseId, "write");
     await ctx.db.patch(args.id, {
       status: args.status,
       notes: args.notes !== undefined ? args.notes.trim() || undefined : doc.notes,

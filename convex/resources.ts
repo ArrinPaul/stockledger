@@ -4,7 +4,7 @@ import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { resourceInUse } from "./lib/openReferences";
 import { enforceRateLimit } from "./lib/rateLimit";
-import { LOW_STOCK_THRESHOLD, checkResourceAlert, describeChanges, logAudit } from "./lib/activity";
+import { checkResourceAlert, clearAlerts, defaultMinimum, describeChanges, logAudit } from "./lib/activity";
 import { applyResourceStockChange, recordStockMovement } from "./lib/stockLedger";
 import { resourceTypeValidator as typeValidator } from "./lib/domain";
 import { reserve } from "./lib/usageLimits";
@@ -254,6 +254,7 @@ export const deleteResource = orgMutation({
     const inUse = await resourceInUse(ctx, resource.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${resource.name}": ${inUse}.`);
     await ctx.db.delete(args.id);
+    await clearAlerts(ctx, args.id);
     await logAudit(ctx, {
       action: "DELETE_RESOURCE", entityType: "resource", entityId: args.id,
       performedBy: ctx.user._id, organizationId: resource.organizationId, details: { name: resource.name },
@@ -270,11 +271,12 @@ export const getResourceStockSummary = orgQuery({
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .collect();
+    const minimum = await defaultMinimum(ctx, args.organizationId);
     return {
       totalResources: resources.length,
       fertilizers: resources.filter((r) => r.type === "FERTILIZER").length,
       pesticides: resources.filter((r) => r.type === "PESTICIDE").length,
-      lowStock: resources.filter((r) => r.stockQuantity < LOW_STOCK_THRESHOLD).length,
+      lowStock: resources.filter((r) => r.stockQuantity < (r.minStockThreshold ?? minimum)).length,
     };
   },
 });

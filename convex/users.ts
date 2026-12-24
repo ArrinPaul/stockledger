@@ -34,7 +34,15 @@ async function endIntegrationsOf(ctx: OrgMutationCtx, userId: Id<"users">) {
     await ctx.db.patch(hook._id, { enabled: false, updatedAt: now });
     webhooksOff++;
   }
-  return { keysRevoked, webhooksOff };
+  // An invitation is only as good as the admin behind it.
+  let invitesCancelled = 0;
+  const invites = await ctx.db.query("orgInvites").withIndex("by_organization", (q) => q.eq("organizationId", ctx.orgId)).collect();
+  for (const invite of invites) {
+    if (invite.invitedBy !== userId || invite.acceptedAt || invite.revokedAt) continue;
+    await ctx.db.patch(invite._id, { revokedAt: now });
+    invitesCancelled++;
+  }
+  return { keysRevoked, webhooksOff, invitesCancelled };
 }
 
 export const listUsers = orgQuery({

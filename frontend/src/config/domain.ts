@@ -15,7 +15,7 @@ const HI: Record<string, string> = {
   "Facilities & stores": "सुविधाएँ और भंडार", "Fulfillment center": "फ़ुलफ़िलमेंट सेंटर", "Fulfillment centers": "फ़ुलफ़िलमेंट सेंटर",
   "Warehouse": "गोदाम", "Warehouses": "गोदाम",
   "Dispatched": "भेजा गया", "Shipped": "भेजा गया", "Growing": "उग रहा", "Harvested": "कटाई हुई", "Inbound": "आने वाला",
-  "In progress": "जारी", "Planted": "बोया गया", "QA hold": "QA होल्ड", "Ready": "तैयार", "Stored": "भंडारित",
+  "In progress": "जारी", "Planted": "बोया गया", "QA hold": "QA होल्ड", "Ready": "तैयार", "Stored": "भंडारित", "Cold storage": "कोल्ड स्टोरेज",
   "Planned": "नियोजित", "Received": "प्राप्त", "Receiving": "प्राप्त हो रहा", "In production": "उत्पादन में",
   "Processing": "प्रक्रिया में", "Inspection": "निरीक्षण", "Quarantine": "क्वारंटीन", "Released": "जारी किया गया", "Sellable": "बिक्री योग्य",
   "Component": "पुर्ज़ा", "Consumable": "उपभोग्य", "Lab consumable": "प्रयोगशाला उपभोग्य", "Shipping consumable": "शिपिंग उपभोग्य",
@@ -206,7 +206,7 @@ export const INDUSTRY_PRESETS: Record<IndustryProfile, DomainConfig> = {
 };
 
 export function getDomainConfig(industry?: IndustryProfile, custom?: CustomDomainConfig): DomainConfig {
-  const base = INDUSTRY_PRESETS[industry ?? "AGRICULTURE"] ?? INDUSTRY_PRESETS.AGRICULTURE;
+  const base = INDUSTRY_PRESETS[industry ?? "GENERAL"] ?? INDUSTRY_PRESETS.GENERAL;
   const t = base.terms;
   return {
     ...base,

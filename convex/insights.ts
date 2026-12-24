@@ -1,12 +1,16 @@
 import { v } from "convex/values";
 import { orgQuery } from "./lib/orgFunctions";
-import { capped } from "./lib/reportRead";
+import { defaultMinimum } from "./lib/activity";
+import { capped, groupBy } from "./lib/reportRead";
 
 // The AI results have a fixed shape, so a table over the read limit just means the estimate uses its first rows.
 const readState = { truncated: false };
 
 
+type Trend = "increasing" | "decreasing" | "stable" | "new_usage" | "no_data";
+
 export interface RedistributionSuggestion {
+  item: string;
   suggestedMove: number;
   from: string;
   fromUtil: number;
@@ -37,7 +41,7 @@ export interface WarehouseOptimizationResult {
 
 export interface ResourceForecastEntry {
   name: string;
-  trend: string;
+  trend: Trend;
   currentStock: number;
   avgDailyUsage: number;
   daysUntilDepletion: number | null;
@@ -45,11 +49,11 @@ export interface ResourceForecastEntry {
 
 export interface DemandItemEntry {
   name: string;
-  trend: string;
+  trend: Trend;
   currentQuantity: number;
   growthRate: number;
   seasonalFactor: number;
-  projections: { projected: number }[];
+  projections: { projected: number; month: number }[];
 }
 
 export interface ResourceForecastResult {
@@ -76,10 +80,12 @@ export const getWarehouseOptimization = orgQuery({
       ctx.canAccessWarehouse(w._id, "read")
     );
 
-    const allocations = await capped(ctx.db
+    const allocations = (await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .order("desc"), readState)).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read")); // newest first, and only what this person may see
 
+    const full = (await ctx.db.get(args.organizationId))?.capacityCriticalPct ?? 95;
     const suggestions = [];
     const overloaded = [];
     const underutilized = [];
@@ -88,7 +94,7 @@ export const getWarehouseOptimization = orgQuery({
       const util = wh.totalCapacity > 0 ? (wh.usedCapacity / wh.totalCapacity) * 100 : 0;
       const whAllocations = allocations.filter(a => a.warehouseId === wh._id);
 
-      if (util > 90) {
+      if (util >= full) {
         overloaded.push({ id: wh._id, name: wh.name, utilization: util });
         suggestions.push({
           type: "CRITICAL",
@@ -146,7 +152,7 @@ export const getWarehouseOptimization = orgQuery({
 
     const redistributionSuggestions: RedistributionSuggestion[] = [];
     for (const src of warehouses) {
-      if (utilOf(src) <= 90) continue;
+      if (utilOf(src) < full) continue;
       let best: (typeof warehouses)[number] | null = null;
       for (const w of warehouses) {
         if (w._id === src._id || freeOf(w) <= 0) continue;
@@ -154,10 +160,16 @@ export const getWarehouseOptimization = orgQuery({
       }
       if (!best) continue;
       const needed = Math.ceil(src.usedCapacity - src.totalCapacity * 0.8);
-      const suggestedMove = Math.min(needed, freeOf(best));
-      if (suggestedMove > 0) {
+      // One item, and no more of it than is there: "move 16 units" of nothing in particular cannot be done.
+      const held = [...groupBy(allocations.filter((a) => a.warehouseId === src._id), (a) => a.itemId).entries()]
+        .map(([itemId, rows]) => ({ itemId, quantity: rows.reduce((s, a) => s + a.allocatedQuantity, 0) }))
+        .sort((a, b) => b.quantity - a.quantity)[0];
+      const item = held?.itemId ? await ctx.db.get(held.itemId) : null;
+      const suggestedMove = Math.min(needed, freeOf(best), held?.quantity ?? 0);
+      if (item && suggestedMove > 0) {
         redistributionSuggestions.push({
           suggestedMove,
+          item: item.name,
           from: src.name,
           fromUtil: Math.round(utilOf(src)),
           to: best.name,
@@ -172,7 +184,7 @@ export const getWarehouseOptimization = orgQuery({
         .filter((a) => a.warehouseId === w._id)
         .reduce((sum, a) => sum + a.allocatedQuantity, 0);
       const growthRate = Math.round((recent / 30) * 100) / 100;
-      if (growthRate > 0) {
+      if (growthRate > 0 && freeOf(w) / growthRate <= 90) {
         capacityPlanning.push({
           warehouse: w.name,
           utilization: round1(utilOf(w)),
@@ -219,16 +231,27 @@ export const getResourceForecast = orgQuery({
       .query("resources")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    const allocations = await capped(ctx.db
+    const allocations = (await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .order("desc"), readState)).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read")); // newest first, and only what this person may see
 
-    const forecasts = await Promise.all(
-      resources.map(async (resource) => {
-        const itemLinks = await ctx.db
-          .query("itemResources")
-          .withIndex("by_resource", (q) => q.eq("resourceId", resource._id))
-          .collect();
+    const [links, suppliers, open] = await Promise.all([
+      ctx.db.query("itemResources").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      ctx.db.query("suppliers").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+      Promise.all(
+        (["DRAFT", "ORDERED", "PARTIALLY_RECEIVED"] as const).map((status) =>
+          ctx.db.query("purchaseOrders").withIndex("by_status", (q) => q.eq("organizationId", args.organizationId).eq("status", status)).collect()
+        )
+      ).then((lists) => lists.flat()),
+    ]);
+    const minimum = await defaultMinimum(ctx, args.organizationId);
+    const linksOf = groupBy(links, (l) => l.resourceId);
+
+    const forecasts = (
+      resources.map((resource) => {
+        const itemLinks = linksOf.get(resource._id) ?? [];
+        const onOrder = open.filter((p) => p.resourceId === resource._id).reduce((s, p) => s + p.quantity - (p.receivedQuantity ?? 0), 0);
 
         const linkMap = new Map<string, number>(
           itemLinks.map((l): [string, number] => [l.itemId, l.requiredQuantity])
@@ -245,7 +268,7 @@ export const getResourceForecast = orgQuery({
         }
 
         const avgDailyUsage = totalUsage / 30;
-        const daysUntilDepletion = avgDailyUsage > 0 ? Math.floor(resource.stockQuantity / avgDailyUsage) : null;
+        const daysUntilDepletion = resource.stockQuantity <= 0 ? 0 : avgDailyUsage > 0 ? Math.floor(resource.stockQuantity / avgDailyUsage) : null;
 
         // Weighted moving average for trend
         const weeklyUsage = [];
@@ -270,12 +293,12 @@ export const getResourceForecast = orgQuery({
         // Trend detection
         const recentAvg = (weeklyUsage[0] + weeklyUsage[1]) / 2;
         const olderAvg = (weeklyUsage[2] + weeklyUsage[3]) / 2;
-        const trend = olderAvg > 0
+        const trend: Trend = olderAvg > 0
           ? recentAvg > olderAvg * 1.15 ? "increasing" : recentAvg < olderAvg * 0.85 ? "decreasing" : "stable"
           : recentAllocations.length > 0 ? "new_usage" : "no_data";
 
         // Deterministic safety stock & reorder point using supplier leadTimeDays (default 7d)
-        const supplier = resource.supplierId ? await ctx.db.get(resource.supplierId) : null;
+        const supplier = suppliers.find((s) => s._id === resource.supplierId);
         const leadTimeDays = Math.max(1, supplier?.leadTimeDays ?? 7);
         const meanWeekly = weeklyUsage.reduce((s, v) => s + v, 0) / 4;
         const weeklyVariance = weeklyUsage.reduce((s, v) => s + (v - meanWeekly) ** 2, 0) / 4;
@@ -295,7 +318,8 @@ export const getResourceForecast = orgQuery({
           leadTimeDays,
           safetyStock,
           reorderPoint,
-          recommendedOrderNow: resource.stockQuantity <= reorderPoint,
+          onOrder,
+          recommendedOrderNow: resource.stockQuantity + onOrder <= Math.max(reorderPoint, resource.minStockThreshold ?? minimum),
           trend,
           weeklyUsageHistory: weeklyUsage,
           confidence: recentAllocations.length >= 10 ? "high" : recentAllocations.length >= 5 ? "medium" : "low",
@@ -342,14 +366,15 @@ export const getDemandForecast = orgQuery({
           .query("items")
           .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
 
-    const allocations = await capped(ctx.db
+    const allocations = (await capped(ctx.db
       .query("allocations")
-      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)), readState);
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .order("desc"), readState)).filter((a) => ctx.canAccessWarehouse(a.warehouseId, "read")); // newest first, and only what this person may see
 
     // Seasonality is learned from the item's own history, and only when that history covers at least a year.
     // With less, every month stays neutral (1.0): a few months of data cannot say what next season looks like.
     const MIN_DAYS_FOR_SEASONALITY = 330;
-    const MIN_DAYS_FOR_RATE = 7; // a burst of orders on one day is not a daily rate
+    const MIN_DAYS_FOR_RATE = 14; // a burst of orders on one day is not a daily rate
 
     function deriveHistoricalSeasonality(itemAllocs: { createdAt: number; allocatedQuantity: number }[]): Record<number, number> {
       const byMonth = new Map<number, number>();
@@ -367,12 +392,11 @@ export const getDemandForecast = orgQuery({
       return pattern;
     }
 
+    const allocationsOf = groupBy(allocations, (a) => a.itemId);
     const forecasts = items.map(item => {
-      const itemAllocations = allocations
-        .filter(a => a.itemId === item._id)
-        .sort((a, b) => a.createdAt - b.createdAt);
+      const itemAllocations = (allocationsOf.get(item._id) ?? []).sort((a, b) => a.createdAt - b.createdAt);
 
-      if (itemAllocations.length < 2) {
+      if (itemAllocations.length < 3 || Date.now() - itemAllocations[0].createdAt < MIN_DAYS_FOR_RATE * 86400000) {
         return {
           itemId: item._id,
           itemName: item.name,
@@ -411,12 +435,11 @@ export const getDemandForecast = orgQuery({
       }
 
       // Trend analysis
-      const midpoint = itemAllocations.length >> 1;
-      const firstHalf = itemAllocations.slice(0, midpoint);
-      const secondHalf = itemAllocations.slice(midpoint);
-      const firstTotal = firstHalf.reduce((s, a) => s + a.allocatedQuantity, 0);
-      const secondTotal = secondHalf.reduce((s, a) => s + a.allocatedQuantity, 0);
-      const trend = secondTotal > firstTotal * 1.1 ? "increasing" : secondTotal < firstTotal * 0.9 ? "decreasing" : "stable";
+      // Halves of the time, not of the list: three equal entries are not a rise.
+      const midTime = (itemAllocations[0].createdAt + Date.now()) / 2;
+      const firstTotal = itemAllocations.reduce((s, a) => s + (a.createdAt < midTime ? a.allocatedQuantity : 0), 0);
+      const secondTotal = totalAllocated - firstTotal;
+      const trend: Trend = secondTotal > firstTotal * 1.1 ? "increasing" : secondTotal < firstTotal * 0.9 ? "decreasing" : "stable";
 
       return {
         itemId: item._id,
@@ -425,44 +448,39 @@ export const getDemandForecast = orgQuery({
         historicalDataPoints: itemAllocations.length,
         baseDailyRate: Math.round(baseDailyRate * 100) / 100,
         trend,
+        growthRate: firstTotal > 0 ? Math.round(((secondTotal - firstTotal) / firstTotal) * 1000) / 10 : 0,
         forecast: monthlyForecasts,
         totalForecast6M: monthlyForecasts.reduce((s, f) => s + f.projectedDemand, 0),
         confidence: itemAllocations.length >= 10 ? "high" : itemAllocations.length >= 5 ? "medium" : "low",
       };
     });
 
-    const itemRows: DemandItemEntry[] = items.map((item) => {
-      const itemAllocations = allocations
-        .filter((a) => a.itemId === item._id)
-        .sort((a, b) => a.createdAt - b.createdAt);
-      const fc = forecasts.find((f) => f.itemId === item._id);
+    const itemRows: DemandItemEntry[] = items.map((item, index) => {
+      const fc = forecasts[index];
       const base: DemandItemEntry = {
         name: item.name,
-        trend: "stable",
+        trend: "no_data",
         currentQuantity: item.quantity,
         growthRate: 0,
         seasonalFactor: 1,
         projections: [],
       };
-      if (itemAllocations.length < 2 || !fc || !fc.forecast) return base;
-      const mid = itemAllocations.length >> 1;
-      const first = itemAllocations.slice(0, mid).reduce((s, a) => s + a.allocatedQuantity, 0);
-      const second = itemAllocations.slice(mid).reduce((s, a) => s + a.allocatedQuantity, 0);
-      const growthRate = first > 0 ? Math.round(((second - first) / first) * 1000) / 10 : 0;
+      if (!fc.forecast) return base;
       return {
         ...base,
         trend: fc.trend ?? "stable",
-        growthRate,
+        growthRate: fc.growthRate ?? 0,
         seasonalFactor: fc.forecast[0]?.seasonalMultiplier ?? 1,
-        projections: fc.forecast.map((m) => ({ projected: m.projectedDemand })),
+        projections: fc.forecast.map((m) => ({ projected: m.projectedDemand, month: m.month })),
       };
     });
 
+    const withHistory = itemRows.filter((r) => r.trend !== "no_data");
     return {
       summary: {
         totalCurrentQuantity: items.reduce((s, c) => s + c.quantity, 0),
-        avgGrowthRate: itemRows.length > 0
-          ? Math.round((itemRows.reduce((s, c) => s + c.growthRate, 0) / itemRows.length) * 10) / 10
+        avgGrowthRate: withHistory.length > 0
+          ? Math.round((withHistory.reduce((s, c) => s + c.growthRate, 0) / withHistory.length) * 10) / 10
           : 0,
         highDemandItems: itemRows.filter((c) => c.trend === "increasing").length,
       },

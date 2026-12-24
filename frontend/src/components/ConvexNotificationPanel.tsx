@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { formatDate } from "../utils/formatDate";
-import { useState, useCallback } from "react";
-import { Bell, Megaphone, X, Check, AlertTriangle, Info, CheckCircle, XCircle, Trash2, RefreshCw } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { Bell, Megaphone, X, Check, AlertTriangle, Info, CheckCircle, XCircle, RefreshCw } from "lucide-react";
+import { useFocusTrap } from "../hooks/useFocusTrap";
+import { usePermissions } from "../hooks/usePermissions";
+import i18n from "../i18n";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useOrganization } from "../contexts/OrganizationContext";
@@ -15,9 +19,10 @@ interface ConvexAlert {
   type: string;
   title: string;
   message: string;
-  severity: string;
+  severity: "info" | "warning" | "critical";
+  entityType?: string;
+  entityId?: string;
   read: boolean;
-  dismissed: boolean;
   createdAt?: number;
 }
 
@@ -26,6 +31,8 @@ const ALERT_ICONS: Record<string, typeof Info> = {
   DEPLETION_ALERT: XCircle,
   ALLOCATION_COMPLETE: CheckCircle,
   CROP_STATUS_CHANGE: Info,
+  EXPIRY_WARNING: AlertTriangle,
+  OVERDUE_PO: AlertTriangle,
   SYSTEM_ALERT: AlertTriangle,
   AI_RECOMMENDATION: Info,
 };
@@ -39,11 +46,23 @@ const SEVERITY_STYLES: Record<string, string> = {
 
 function formatRelativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
-  if (diff < 60000) return "Just now";
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
-  if (diff < 604800000) return `${Math.floor(diff / 86400000)}d ago`;
+  const ago = new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto", style: "short" });
+  if (diff < 3600000) return ago.format(-Math.max(0, Math.floor(diff / 60000)), "minute");
+  if (diff < 86400000) return ago.format(-Math.floor(diff / 3600000), "hour");
+  if (diff < 604800000) return ago.format(-Math.floor(diff / 86400000), "day");
   return formatDate(timestamp);
+}
+
+/** The page about the thing an alert is about. */
+function alertPath(alert: ConvexAlert): string | null {
+  switch (alert.entityType) {
+    case "warehouse": return "/warehouses";
+    case "resource":
+    case "purchaseOrder": return "/resources"; // purchase orders open from there
+    case "lot": return "/lots";
+    case "allocation": return `/allocations/${alert.entityId}`;
+    default: return null;
+  }
 }
 
 export default function ConvexNotificationPanel() {
@@ -52,6 +71,15 @@ export default function ConvexNotificationPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   const { addToast } = useToast();
+  const { canManage } = usePermissions();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, panelRef);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen]);
 
   // Real-time Convex queries
   const alerts = useQuery(
@@ -75,8 +103,6 @@ export default function ConvexNotificationPanel() {
   const markAsRead = useMutation(api.alerts.markAsRead);
   const markAllAsRead = useMutation(api.alerts.markAllAsRead);
   const dismissAlert = useMutation(api.alerts.dismissAlert);
-  const deleteAlert = useMutation(api.alerts.deleteAlert);
-  const clearDismissed = useMutation(api.alerts.clearDismissed);
 
   const scanAlerts = useMutation(api.alerts.scanAlerts);
 
@@ -90,7 +116,6 @@ export default function ConvexNotificationPanel() {
 
   const handleMarkAsRead = useCallback((id: Id<"alerts">) => attempt(() => markAsRead({ id })), [attempt, markAsRead]);
   const handleDismiss = useCallback((id: Id<"alerts">) => attempt(() => dismissAlert({ id })), [attempt, dismissAlert]);
-  const handleDelete = useCallback((id: Id<"alerts">) => attempt(() => deleteAlert({ id })), [attempt, deleteAlert]);
 
   const handleMarkAllAsRead = useCallback(() => {
     if (!selectedOrganization) return;
@@ -100,23 +125,18 @@ export default function ConvexNotificationPanel() {
     });
   }, [attempt, markAllAsRead, markAnnouncementRead, selectedOrganization]);
 
-  const handleClearDismissed = useCallback(() => {
-    if (!selectedOrganization) return;
-    return attempt(() => clearDismissed({ organizationId: selectedOrganization._id }));
-  }, [attempt, clearDismissed, selectedOrganization]);
-
   const handleScan = useCallback(async () => {
     if (!selectedOrganization) return;
     setScanning(true);
     try {
       const created = await scanAlerts({ organizationId: selectedOrganization._id });
-      addToast(created > 0 ? `${created} new alert${created === 1 ? "" : "s"}` : "No new issues found", created > 0 ? "warning" : "success");
+      addToast(created > 0 ? t("notifications.found", { count: created }) : t("notifications.foundNone"), created > 0 ? "warning" : "success");
     } catch (e) {
       addToast(getFriendlyErrorMessage(e), "error");
     } finally {
       setScanning(false);
     }
-  }, [addToast, scanAlerts, selectedOrganization]);
+  }, [addToast, scanAlerts, selectedOrganization, t]);
 
   const displayCount = (unreadCount ?? 0) + unreadAnnouncements.length;
   const alertList: ConvexAlert[] = (alerts ?? []) as ConvexAlert[];
@@ -126,8 +146,10 @@ export default function ConvexNotificationPanel() {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
         className="relative p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-md transition-colors"
-        aria-label={`Notifications${displayCount > 0 ? `, ${displayCount} unread` : ""}`}
+        aria-label={displayCount > 0 ? t("notifications.bellUnread", { count: displayCount }) : t("notifications.notifications")}
       >
         <Bell size={18} aria-hidden="true" />
         {displayCount > 0 && (
@@ -145,7 +167,11 @@ export default function ConvexNotificationPanel() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} aria-hidden="true" />
           <div
-            className="absolute right-0 top-full mt-2 w-[380px] max-w-[calc(100vw-2rem)] card z-50 max-h-[480px] overflow-hidden flex flex-col"
+            ref={panelRef}
+            role="dialog"
+            aria-label={t("notifications.notifications")}
+            tabIndex={-1}
+            className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[380px] card z-50 max-h-[min(480px,75vh)] overflow-hidden flex flex-col"
             style={{ boxShadow: "var(--shadow-lg)" }}
           >
             {/* Header */}
@@ -161,7 +187,7 @@ export default function ConvexNotificationPanel() {
                       borderColor: "var(--status-danger-border)",
                     }}
                   >
-                    {displayCount} new
+                    {t("notifications.newCount", { count: displayCount })}
                   </span>
                 )}
               </h3>
@@ -170,7 +196,7 @@ export default function ConvexNotificationPanel() {
                   type="button"
                   onClick={handleScan}
                   disabled={scanning}
-                  className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded disabled:opacity-50"
+                  className="p-2.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded disabled:opacity-50"
                   title={t("notifications.checkNow")}
                   aria-label={t("notifications.checkAlerts")}
                 >
@@ -184,23 +210,12 @@ export default function ConvexNotificationPanel() {
                     {t("notifications.markAllRead")}
                   </button>
                 )}
-                {alertList.some(a => a.dismissed) && (
-                  <>
-                    <span className="text-[var(--text-muted)] ">|</span>
-                    <button
-                      onClick={handleClearDismissed}
-                      className="text-xs text-[var(--status-danger-text)] hover:underline"
-                    >
-                      {t("notifications.clearDismissed")}
-                    </button>
-                  </>
-                )}
               </div>
             </div>
 
             {/* Alert List */}
             <div className="flex-1 overflow-y-auto">
-              {(announcements ?? []).slice(0, 5).map((a) => (
+              {(announcements ?? []).map((a) => (
                 <div
                   key={a._id}
                   className={`px-4 py-3 flex items-start gap-3 ${a.read ? "" : "bg-[var(--status-info-bg)]"}`}
@@ -210,14 +225,14 @@ export default function ConvexNotificationPanel() {
                     <Megaphone size={14} aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{a.title}</h4>
-                    {a.body && <p className="text-xs mt-0.5 line-clamp-3 whitespace-pre-line" style={{ color: "var(--text-muted)" }}>{a.body}</p>}
+                    <h4 className="text-sm font-medium break-words" style={{ color: "var(--text-primary)" }}>{a.title}</h4>
+                    {a.body && <p className="text-xs mt-0.5 line-clamp-3 whitespace-pre-line break-words" style={{ color: "var(--text-muted)" }}>{a.body}</p>}
                   </div>
                   {!a.read && selectedOrganization && (
                     <button
                       type="button"
                       onClick={() => void attempt(() => markAnnouncementRead({ organizationId: selectedOrganization._id, id: a._id }))}
-                      className="p-1 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] rounded"
+                      className="p-2.5 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] rounded"
                       title={t("notifications.markRead")}
                       aria-label={t("notifications.markRead")}
                     >
@@ -237,16 +252,12 @@ export default function ConvexNotificationPanel() {
                   const IconComponent = ALERT_ICONS[alert.type] || Info;
                   const severityStyle = SEVERITY_STYLES[alert.severity] || SEVERITY_STYLES.info;
 
+                  const path = alertPath(alert);
+
                   return (
                     <div
                       key={alert._id}
-                      className={`px-4 py-3 last:border-b-0 transition-colors ${
- alert.dismissed
-                          ? "opacity-50"
-                          : !alert.read
-                            ? "bg-[var(--status-info-bg)] "
-                            : ""
-                      }`}
+                      className={`px-4 py-3 last:border-b-0 transition-colors ${alert.read ? "" : "bg-[var(--status-info-bg)]"}`}
                       style={{ borderBottom: "1px solid var(--border)" }}
                     >
                       <div className="flex items-start gap-3">
@@ -254,47 +265,52 @@ export default function ConvexNotificationPanel() {
                           <IconComponent size={14} />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-sm font-medium truncate flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
-                              {alert.title}
-                              {!alert.read && (
-                                <span className="w-1.5 h-1.5 bg-[var(--accent)] rounded-full flex-shrink-0" />
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="min-w-0 text-sm font-medium break-words" style={{ color: "var(--text-primary)" }}>
+                              {path ? (
+                                <Link
+                                  to={path}
+                                  className="hover:underline"
+                                  onClick={() => {
+                                    setIsOpen(false);
+                                    if (!alert.read) void handleMarkAsRead(alert._id);
+                                  }}
+                                >
+                                  {alert.title}
+                                </Link>
+                              ) : (
+                                alert.title
                               )}
                             </h4>
                             <div className="flex items-center gap-1 flex-shrink-0">
                               {!alert.read && (
                                 <button
                                   onClick={() => handleMarkAsRead(alert._id)}
-                                  className="p-1 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)]  rounded"
+                                  className="p-2.5 text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] rounded"
                                   title={t("notifications.markRead")}
+                                  aria-label={t("notifications.markRead")}
                                 >
-                                  <Check size={12} />
+                                  <Check size={14} aria-hidden="true" />
                                 </button>
                               )}
-                              {!alert.dismissed && (
+                              {canManage && (
                                 <button
                                   onClick={() => handleDismiss(alert._id)}
-                                  className="p-1 text-[var(--text-muted)] hover:text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)]  rounded"
-                                  title={t("notifications.dismiss")}
+                                  className="p-2.5 text-[var(--text-muted)] hover:text-[var(--status-warning-text)] hover:bg-[var(--status-warning-bg)] rounded"
+                                  title={t("notifications.dismissHelp")}
+                                  aria-label={t("notifications.dismiss")}
                                 >
-                                  <X size={12} />
+                                  <X size={14} aria-hidden="true" />
                                 </button>
                               )}
-                              <button
-                                onClick={() => handleDelete(alert._id)}
-                                className="p-1 text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-[var(--status-danger-bg)]  rounded"
-                                title={t("common.delete")}
-                              >
-                                <Trash2 size={12} />
-                              </button>
                             </div>
                           </div>
-                          <p className="text-xs mt-0.5 line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                          <p className="text-xs mt-0.5 line-clamp-3 break-words" style={{ color: "var(--text-muted)" }}>
                             {alert.message}
                           </p>
                           <div className="flex items-center gap-2 mt-1.5">
                             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${severityStyle}`}>
-                              {alert.severity.toUpperCase()}
+                              {t(`dashboard.severity_${alert.severity}`)}
                             </span>
                             <span className="text-[10px] text-[var(--text-muted)] ">
                               {formatRelativeTime(alert.createdAt ?? alert._creationTime)}

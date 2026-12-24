@@ -85,6 +85,7 @@ describe("universal domain & industry profiles", () => {
     const now = Date.now();
     const day = 86400000;
     await t.run(async (ctx) => {
+      await ctx.db.insert("allocations", { itemId, warehouseId: whId, allocatedQuantity: 30, createdBy: a.userIds.ADMIN, organizationId: a.orgId, createdAt: now - 20 * day });
       await ctx.db.insert("allocations", {
         itemId,
         warehouseId: whId,
