@@ -10,7 +10,7 @@ export default function AcceptInvitePage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, signOut } = useAuth();
   const [invite, setInvite] = useState<InvitePreview | null>(null);
   const [error, setError] = useState<string | null>(token ? null : t("invite.incomplete"));
   const [busy, setBusy] = useState(false);
@@ -34,9 +34,10 @@ export default function AcceptInvitePage() {
     };
   }, [token]);
 
-  // Signed out: remember the link so signing in (or signing up and verifying) resumes here.
+  // Signed out: remember the link so signing in (or signing up and verifying) resumes here. Once here and signed
+  // in it has done its job; keeping it would send every page back here for someone who cannot accept.
   useEffect(() => {
-    if (invite && isLoaded && !isSignedIn) setPendingInvite(token);
+    if (invite && isLoaded) setPendingInvite(isSignedIn ? null : token);
   }, [invite, isLoaded, isSignedIn, token]);
 
   async function onAccept() {
@@ -60,9 +61,11 @@ export default function AcceptInvitePage() {
       description={t("invite.description")}
       title={t("invite.title")}
       footer={
-        <Link to="/login" className="text-[var(--accent-text)] font-semibold hover:underline">
-          {t("auth.verify.goToSignIn")}
-        </Link>
+        done ? null : (
+          <Link to={isSignedIn ? "/" : "/login"} className="text-[var(--accent-text)] font-semibold hover:underline">
+            {isSignedIn ? t("invite.notNow") : t("auth.verify.goToSignIn")}
+          </Link>
+        )
       }
     >
       {error && <FormMessage kind="error">{error}</FormMessage>}
@@ -70,13 +73,18 @@ export default function AcceptInvitePage() {
       {invite && !done && (
         <div className="space-y-4">
           <p className="text-sm text-[var(--text-secondary)]">
-            {t("invite.summary", { org: invite.organizationName, role: invite.role })}
+            {t("invite.summary", { org: invite.organizationName, role: t(`roles.${invite.role}`) })}
           </p>
           <p className="text-xs text-[var(--text-muted)]">{t("invite.forEmail", { email: invite.email })}</p>
           {!isLoaded ? null : isSignedIn ? (
-            <Button type="button" variant="primary" loading={busy} onClick={onAccept} className="w-full">
-              {t("invite.accept")}
-            </Button>
+            <div className="space-y-2">
+              <Button type="button" variant="primary" loading={busy} onClick={onAccept} className="w-full">
+                {t("invite.accept")}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => void signOut()} className="w-full">
+                {t("invite.otherAccount")}
+              </Button>
+            </div>
           ) : (
             <div className="space-y-2">
               <Link to="/login" className="btn btn-primary w-full justify-center">{t("invite.signIn")}</Link>

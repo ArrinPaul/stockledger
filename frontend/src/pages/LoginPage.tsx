@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, type Location } from "react-router-dom";
 import { AuthShell, FormMessage, PasswordInput } from "../components/auth/AuthShell";
 import { Button, Input } from "../components/ui";
 import { useAuth } from "../auth/authContext";
@@ -10,6 +10,7 @@ export default function LoginPage() {
   const { t } = useTranslation();
   const { signIn } = useAuth();
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: Location } | null)?.from; // the page they were sent here from
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,13 +20,17 @@ export default function LoginPage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError(t("auth.login.missing"));
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     setNeedsVerification(false);
     try {
       await signIn(email, password);
-      navigate("/", { replace: true });
+      navigate(from ?? "/", { replace: true });
     } catch (err) {
       setNeedsVerification(errorCode(err) === "EMAIL_NOT_VERIFIED");
       setError(errorMessage(err));

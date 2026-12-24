@@ -14,7 +14,7 @@ export async function assertCanMoveIntoOrganization(
   newOrganizationId: Id<"organizations">
 ): Promise<void> {
   if (target.organizationId === newOrganizationId) {
-    throw new ConvexError("That person is already in your organization.");
+    throw new ConvexError("You are already in this organization.");
   }
   const oldOrgId = target.organizationId;
   if (!oldOrgId) return;
@@ -36,7 +36,7 @@ export async function assertCanMoveIntoOrganization(
     .first();
   if (members.length > 1 || hasWarehouse || hasItem || hasResource) {
     throw new ConvexError(
-      "That person already belongs to an active organization, so they can't be added. Ask them to leave it or use a different account."
+      "Your account already has a workspace in use, and an account can only be in one. Ask for an invitation to a different email address, or delete your own workspace in Settings first."
     );
   }
 }
