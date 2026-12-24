@@ -24,6 +24,7 @@ export const en = {
       newHere: "New here?",
       createAccount: "Create an account",
       resend: "Resend verification email",
+      missing: "Enter your email address and password.",
       resendNotice: "If that account needs verification, a new link is on its way.",
     },
     signup: {
@@ -1157,6 +1158,8 @@ export const en = {
     createAccount: "Create an account",
     accepted: "You joined the organization.",
     open: "Open Stockwell",
+    notNow: "Open my workspace",
+    otherAccount: "Use a different account",
   },
   alertEmail: {
     weeklyDigest: "Also send a weekly summary every Monday",

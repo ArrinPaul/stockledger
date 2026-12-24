@@ -113,7 +113,7 @@ test.describe("Team invitation link", () => {
   test("a signed-out invitee sees the invite, can sign in or sign up, and the link is remembered", async ({ page }) => {
     await mockConvexActions(page, { "invites:previewInvite": () => ({ value: preview }) });
     await page.goto("/accept-invite?token=inv-1");
-    await expect(page.getByText("You were invited to join Acme Foods as MANAGER.")).toBeVisible();
+    await expect(page.getByText("You were invited to join Acme Foods as Manager.")).toBeVisible();
     await expect(page.getByText(/This invitation is for ines@example.test/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in to accept" })).toHaveAttribute("href", "/login");
     await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/sign-up?email=ines%40example.test");
@@ -121,6 +121,22 @@ test.describe("Team invitation link", () => {
 
     await page.getByRole("link", { name: "Create an account" }).click();
     await expect(page.getByLabel("Email")).toHaveValue("ines@example.test");
+  });
+
+  test("a signed-in person is not held on the invitation page", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("sl_access_token", "a");
+      localStorage.setItem("sl_refresh_token", "r");
+      localStorage.setItem("sl_access_exp", String(Date.now() + 600_000));
+      localStorage.setItem("sl_pending_invite", "inv-1");
+    });
+    await mockConvexActions(page, { "invites:previewInvite": () => ({ value: preview }) });
+    await page.goto("/accept-invite?token=inv-1");
+    await expect(page.getByRole("button", { name: "Use a different account" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open my workspace" })).toHaveAttribute("href", "/");
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("sl_pending_invite"))).toBeNull();
   });
 
   test("an invalid invitation shows the reason and forgets the token", async ({ page }) => {

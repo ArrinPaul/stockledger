@@ -11,12 +11,19 @@ import { applyItemQuantityChange, recordStockMovement } from "./lib/stockLedger"
 import { customFieldValuesValidator, validateItemCustomFields } from "./customFields";
 import { reserve } from "./lib/usageLimits";
 
-export async function allocatedQuantityForItem(ctx: QueryCtx, itemId: Id<"items">) {
-  const allocations = await ctx.db
-    .query("allocations")
-    .withIndex("by_item", (q) => q.eq("itemId", itemId))
-    .collect();
-  return allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0);
+/** Units already spoken for: held in warehouses, plus those travelling between two of them. */
+export async function allocatedQuantityForItem(ctx: QueryCtx, organizationId: Id<"organizations">, itemId: Id<"items">) {
+  const [allocations, travelling] = await Promise.all([
+    ctx.db.query("allocations").withIndex("by_item", (q) => q.eq("itemId", itemId)).collect(),
+    ctx.db
+      .query("transfers")
+      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "IN_TRANSIT"))
+      .collect(),
+  ]);
+  return (
+    allocations.reduce((sum, a) => sum + a.allocatedQuantity, 0) +
+    travelling.filter((t) => t.itemId === itemId).reduce((sum, t) => sum + t.quantity, 0)
+  );
 }
 
 function cleanName(name: string) {
@@ -277,7 +284,7 @@ export const updateItem = orgMutation({
       if (!Number.isFinite(args.quantity) || args.quantity < 0) {
         throw new ConvexError("Quantity cannot be negative");
       }
-      const allocated = await allocatedQuantityForItem(ctx, args.id);
+      const allocated = await allocatedQuantityForItem(ctx, item.organizationId, args.id);
       if (args.quantity < allocated) {
         throw new ConvexError(`Quantity cannot be less than what is already allocated (${allocated})`);
       }

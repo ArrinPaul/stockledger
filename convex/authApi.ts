@@ -68,7 +68,7 @@ async function sendLink(
   userId: Id<"users">,
   email: string,
   type: "VERIFY_EMAIL" | "RESET_PASSWORD",
-  passwordHash?: string
+  kind: "verify" | "reset" | "finish" = type === "VERIFY_EMAIL" ? "verify" : "reset"
 ) {
   const token = randomToken();
   await ctx.runMutation(internal.authInternal.storeToken, {
@@ -76,12 +76,11 @@ async function sendLink(
     type,
     tokenHash: await sha256Hex(token),
     ttlMs: type === "VERIFY_EMAIL" ? VERIFY_TOKEN_TTL_MS : RESET_TOKEN_TTL_MS,
-    passwordHash,
   });
   const path = type === "VERIFY_EMAIL" ? "verify-email" : "reset-password";
   await ctx.runAction(internal.authEmail.sendAuthEmail, {
     to: email,
-    kind: type === "VERIFY_EMAIL" ? "verify" : "reset",
+    kind,
     link: `${siteUrl()}/${path}?token=${encodeURIComponent(token)}`,
   });
 }
@@ -93,7 +92,7 @@ export const signUp = action({
       throw new ConvexError("Agree to the Terms of Service and Privacy Policy to create an account.");
     }
     const email = normalizeEmail(args.email);
-    const name = args.name.trim().slice(0, 100);
+    const name = [...args.name.trim()].slice(0, 100).join("");
     if (!isValidEmail(email)) throw new ConvexError("Enter a valid email address.");
     if (!name) throw new ConvexError("Enter your name.");
     const policy = passwordPolicyError(args.password);
@@ -113,12 +112,13 @@ export const signUp = action({
     });
 
     if (!userId) {
-      // Already registered. Do not reveal it. If the account was never verified, the address may have
-      // been registered by someone else, so the password chosen now travels inside the new link and is
-      // applied only when the mailbox owner opens it. The older link stops working.
+      // Already registered. Do not reveal it. If the account was never verified, two people may have typed
+      // this address and we cannot tell which one owns the mailbox. So no password typed so far counts: the
+      // earlier links stop working and whoever opens the mailbox chooses one.
       const existing = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
       if (existing && !existing.emailVerifiedAt) {
-        await sendLink(ctx, existing._id, email, "VERIFY_EMAIL", existing.passwordHash ? passwordHash : undefined);
+        await ctx.runMutation(internal.authInternal.forgetUnprovenPassword, { userId: existing._id });
+        await sendLink(ctx, existing._id, email, "RESET_PASSWORD", "finish");
       }
       return { status: "verification_sent" as const };
     }
@@ -133,14 +133,12 @@ export const verifyEmail = action({
   handler: async (ctx, args) => {
     // No rate limit here. These tokens are 32 random bytes and cannot be guessed, and a limit shared
     // by every caller would let anyone lock all users out of this step by sending junk tokens.
-    const consumed = await ctx.runMutation(internal.authInternal.consumeVerifyToken, {
+    const userId = await ctx.runMutation(internal.authInternal.consumeToken, {
       tokenHash: await sha256Hex(args.token),
+      type: "VERIFY_EMAIL",
     });
-    if (!consumed) throw new ConvexError("This verification link is invalid or has expired.");
-    await ctx.runMutation(internal.authInternal.markEmailVerified, {
-      userId: consumed.userId,
-      passwordHash: consumed.passwordHash ?? undefined,
-    });
+    if (!userId) throw new ConvexError("This verification link is invalid or has expired.");
+    await ctx.runMutation(internal.authInternal.markEmailVerified, { userId });
     return { ok: true as const };
   },
 });
@@ -151,7 +149,10 @@ export const resendVerification = action({
     const email = normalizeEmail(args.email);
     await limit(ctx, `resend:${email}`, 5, HOUR);
     const user = await ctx.runQuery(internal.authInternal.findUserByEmail, { email });
-    if (user && user.passwordHash && !user.emailVerifiedAt) await sendLink(ctx, user._id, email, "VERIFY_EMAIL");
+    if (user && !user.emailVerifiedAt) {
+      if (user.passwordHash) await sendLink(ctx, user._id, email, "VERIFY_EMAIL");
+      else await sendLink(ctx, user._id, email, "RESET_PASSWORD", "finish");
+    }
     return { ok: true as const };
   },
 });

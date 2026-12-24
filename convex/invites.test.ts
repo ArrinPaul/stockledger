@@ -74,6 +74,7 @@ describe("team invitations", () => {
     await expectConvexError(w.b.as.ADMIN.action(api.invites.sendInvite, args), /Only an administrator/);
     await expectConvexError(w.t.action(api.invites.sendInvite, args), /Not authenticated/);
     await expectConvexError(w.a.as.ADMIN.action(api.invites.sendInvite, { ...args, email: "nope" }), /valid email/);
+    await expectConvexError(w.a.as.ADMIN.action(api.invites.sendInvite, { ...args, email: "<b>x</b>@y.test" }), /valid email/);
     const manager = await w.t.run(async (ctx) => ctx.db.get(w.a.userIds.MANAGER));
     await expectConvexError(w.a.as.ADMIN.action(api.invites.sendInvite, { ...args, email: manager!.email }), /already in your organization/);
     expect(links).toHaveLength(0);
@@ -92,7 +93,7 @@ describe("team invitations", () => {
     const invitee = await createPersonalUser(w.t, "ines@x.test", "Ines");
     await insertWarehouse(w.t, invitee.organizationId);
     await w.a.as.ADMIN.action(api.invites.sendInvite, { organizationId: w.a.orgId, email: "ines@x.test", role: "OPERATOR" });
-    await expectConvexError(invitee.as.action(api.invites.acceptInvite, { token: tokenOf(links[0]) }), /active organization/);
+    await expectConvexError(invitee.as.action(api.invites.acceptInvite, { token: tokenOf(links[0]) }), /already has a workspace in use/);
     expect((await w.t.run(async (ctx) => ctx.db.get(invitee.userId)))?.organizationId).toBe(invitee.organizationId);
   });
 

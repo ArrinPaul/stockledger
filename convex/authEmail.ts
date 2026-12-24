@@ -10,7 +10,7 @@ import { escapeHtml } from "./lib/escapeHtml";
 export const sendAuthEmail = internalAction({
   args: {
     to: v.string(),
-    kind: v.union(v.literal("verify"), v.literal("reset"), v.literal("changeEmail"), v.literal("invite")),
+    kind: v.union(v.literal("verify"), v.literal("reset"), v.literal("finish"), v.literal("changeEmail"), v.literal("invite")),
     link: v.string(),
     organizationName: v.optional(v.string()),
     inviterName: v.optional(v.string()),
@@ -19,6 +19,8 @@ export const sendAuthEmail = internalAction({
     const subject: string =
       args.kind === "verify"
         ? "Verify your email address"
+        : args.kind === "finish"
+          ? "Finish creating your account"
         : args.kind === "changeEmail"
           ? "Confirm your new email address"
           : args.kind === "invite"
@@ -27,12 +29,14 @@ export const sendAuthEmail = internalAction({
     const intro =
       args.kind === "verify"
         ? "Welcome to Stockwell. Confirm your email address to finish creating your account."
+        : args.kind === "finish"
+          ? "This address was used to sign up for Stockwell more than once. Choose your password to confirm the address and finish. If this was not you, ignore this email."
         : args.kind === "invite"
           ? `${args.inviterName ?? "An administrator"} invited you to join ${args.organizationName ?? "their workspace"} on Stockwell. Sign in or create an account with this email address to accept.`
         : args.kind === "changeEmail"
           ? "Confirm that this address should become the sign-in email for your Stockwell account. If this was not you, ignore this email."
           : "We received a request to reset your Stockwell password. If this was not you, ignore this email.";
-    const action = args.kind === "verify" ? "Verify email" : args.kind === "changeEmail" ? "Confirm email" : args.kind === "invite" ? "Accept invitation" : "Reset password";
+    const action = args.kind === "verify" ? "Verify email" : args.kind === "finish" ? "Choose password" : args.kind === "changeEmail" ? "Confirm email" : args.kind === "invite" ? "Accept invitation" : "Reset password";
     const apiKey = process.env.RESEND_API_KEY;
 
     if (process.env.AUTH_LOG_LINKS === "true") {

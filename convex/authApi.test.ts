@@ -8,6 +8,7 @@ import { passwordPolicyError, hashPassword, verifyPassword } from "./lib/passwor
 import { expectConvexError, newTest, type TestConvex } from "./test.setup";
 
 const PASSWORD = "Tractor-4-field";
+const ATTACKER = "Attacker-pass-77";
 
 beforeAll(() => {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -109,19 +110,21 @@ describe("sign-up and email verification", () => {
     expect(users[0].name).toBe("Nina Field");
   });
 
-  it("finding 2: the attacker's password does not survive when the real owner signs up and verifies", async () => {
-    const t = newTest();
-    const ATTACKER = "Attacker-pass-77";
-    // 1. The attacker registers the victim's address with a password they know.
-    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: ATTACKER, name: "Nina" });
-    // 2. The real owner signs up with their own password and opens the link sent to their mailbox.
-    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
-    await t.action(api.authApi.verifyEmail, { token: tokenFromLink(links[links.length - 1]) });
-    // 3. Only the owner's password works.
-    await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: ATTACKER }), /Incorrect|Invalid|email or password/i);
-    const ok = await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD });
-    expect(ok.accessToken).toBeTruthy();
-  });
+  it.each([["the owner signs up last", ATTACKER, PASSWORD], ["the attacker signs up last", PASSWORD, ATTACKER]])(
+    "after a repeat sign-up no typed password works; the mailbox owner chooses one (%s)",
+    async (_case, first, second) => {
+      const t = newTest();
+      const email = "nina@farm.test";
+      for (const password of [first, second]) await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email, password, name: "Nina" });
+      await t.action(api.authApi.resendVerification, { email }); // asking for the email again must not bring one back
+      const link = links[links.length - 1];
+      expect(new URL(link).pathname).toBe("/reset-password");
+      await t.action(api.authApi.resetPassword, { token: tokenFromLink(link), newPassword: "Chosen-by-owner-5" });
+
+      for (const password of [first, second]) await expectConvexError(t.action(api.authApi.signIn, { email, password }), /Incorrect|Invalid|email or password/i);
+      expect((await t.action(api.authApi.signIn, { email, password: "Chosen-by-owner-5" })).accessToken).toBeTruthy();
+    }
+  );
 
   it("finding 2: the first link (from the attacker's sign-up) stops working once the owner signs up", async () => {
     const t = newTest();
@@ -129,16 +132,6 @@ describe("sign-up and email verification", () => {
     const first = tokenFromLink(links[0]);
     await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
     await expectConvexError(t.action(api.authApi.verifyEmail, { token: first }), /invalid or has expired/);
-  });
-
-  it("finding 2: a resent link still carries the owner's password", async () => {
-    const t = newTest();
-    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: "Attacker-pass-77", name: "Nina" });
-    await t.action(api.authApi.signUp, { acceptedTerms: TERMS_VERSION, email: "nina@farm.test", password: PASSWORD, name: "Nina" });
-    await t.action(api.authApi.resendVerification, { email: "nina@farm.test" });
-    await t.action(api.authApi.verifyEmail, { token: tokenFromLink(links[links.length - 1]) });
-    await expectConvexError(t.action(api.authApi.signIn, { email: "nina@farm.test", password: "Attacker-pass-77" }), /./);
-    expect((await t.action(api.authApi.signIn, { email: "nina@farm.test", password: PASSWORD })).accessToken).toBeTruthy();
   });
 
   it("finding 2: signing up again over a VERIFIED account changes nothing", async () => {

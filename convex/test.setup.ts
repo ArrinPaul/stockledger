@@ -133,9 +133,10 @@ export async function linkResource(
   resourceId: Id<"resources">,
   requiredQuantity: number
 ): Promise<Id<"itemResources">> {
-  return await t.run(async (ctx) =>
-    ctx.db.insert("itemResources", { itemId, resourceId, requiredQuantity, createdAt: Date.now() })
-  );
+  return await t.run(async (ctx) => {
+    const organizationId = (await ctx.db.get(itemId))!.organizationId;
+    return await ctx.db.insert("itemResources", { organizationId, itemId, resourceId, requiredQuantity, createdAt: Date.now() });
+  });
 }
 
 /** Every table that allocation logic can touch, for before/after comparisons. */

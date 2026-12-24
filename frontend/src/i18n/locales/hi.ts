@@ -28,6 +28,7 @@ export const hi: DeepStrings<Messages> = {
       newHere: "यहाँ नए हैं?",
       createAccount: "खाता बनाएँ",
       resend: "सत्यापन ईमेल दोबारा भेजें",
+      missing: "अपना ईमेल पता और पासवर्ड दर्ज करें।",
       resendNotice: "यदि उस खाते को सत्यापन चाहिए, तो नया लिंक भेजा जा रहा है।",
     },
     signup: {
@@ -1161,6 +1162,8 @@ export const hi: DeepStrings<Messages> = {
     createAccount: "खाता बनाएँ",
     accepted: "आप संगठन में शामिल हो गए।",
     open: "Stockwell खोलें",
+    notNow: "मेरा कार्यक्षेत्र खोलें",
+    otherAccount: "दूसरा खाता उपयोग करें",
   },
   alertEmail: {
     weeklyDigest: "हर सोमवार साप्ताहिक सारांश भी भेजें",

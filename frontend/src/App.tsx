@@ -1,7 +1,7 @@
 import { SkeletonPage } from "./components/Skeleton";
 import { isOnboardingBlocking } from "./utils/onboardingGate";
 import ModuleRoute from "./components/ModuleRoute";
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, type Location } from "react-router-dom";
 import { useAuth } from "./auth/authContext";
 import { useConvexAuth, useQuery } from "convex/react";
 import { lazy, Suspense, useEffect, useState, type ReactElement, type ReactNode } from "react";
@@ -111,6 +111,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
 }
 
 function ProtectedRoute() {
+  const location = useLocation();
   const { isLoaded, isSignedIn } = useAuth();
   const { isLoading: convexLoading, isAuthenticated } = useConvexAuth();
   const me = useQuery(api.auth.getCurrentUser, isAuthenticated ? {} : "skip");
@@ -128,7 +129,7 @@ function ProtectedRoute() {
   }
 
   if (!isSignedIn) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   if (!isAuthenticated) {
@@ -161,13 +162,14 @@ function ProtectedRoute() {
 }
 
 function PublicRoute() {
+  const from = (useLocation().state as { from?: Location } | null)?.from;
   const { isLoaded, isSignedIn } = useAuth();
 
   if (!isLoaded) {
     return <LoadingFallback />;
   }
 
-  return isSignedIn ? <Navigate to="/" replace /> : <Outlet />;
+  return isSignedIn ? <Navigate to={from ?? "/"} replace /> : <Outlet />;
 }
 
 function RootEntry() {

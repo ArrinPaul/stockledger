@@ -72,6 +72,34 @@ describe("transfers", () => {
     await expectConvexError(a.as.OPERATOR.mutation(api.transfers.cancelTransfer, { id: transferId }));
   });
 
+  it("stock on its way between warehouses cannot be allocated a second time", async () => {
+    const { t, a } = await seedWorld();
+    const [from, to] = [await insertWarehouse(t, a.orgId, { totalCapacity: 500 }), await insertWarehouse(t, a.orgId, { totalCapacity: 500 })];
+    const itemId = await insertItem(t, a.orgId, { quantity: 7 });
+    const base = { itemId, organizationId: a.orgId };
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, { ...base, warehouseId: from, quantity: 7 });
+    await a.as.OPERATOR.mutation(api.transfers.createTransfer, { ...base, fromWarehouseId: from, toWarehouseId: to, quantity: 7 });
+
+    await expectConvexError(a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, { ...base, warehouseId: from, quantity: 1 }));
+    await expectConvexError(a.as.MANAGER.mutation(api.items.updateItem, { id: itemId, quantity: 6 }));
+  });
+
+  it("cancelling a transfer never puts more in a bin than it holds", async () => {
+    const { t, a } = await seedWorld();
+    const [from, to] = [await insertWarehouse(t, a.orgId, { totalCapacity: 500 }), await insertWarehouse(t, a.orgId, { totalCapacity: 500 })];
+    const itemId = await insertItem(t, a.orgId, { quantity: 8 });
+    const binId = await a.as.MANAGER.mutation(api.storageBins.createBin, { warehouseId: from, code: "A1", capacity: 4 });
+    const put = { itemId, organizationId: a.orgId, warehouseId: from, binId, quantity: 4 };
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, put);
+    const id = await a.as.OPERATOR.mutation(api.transfers.createTransfer, { itemId, organizationId: a.orgId, fromWarehouseId: from, toWarehouseId: to, quantity: 4 });
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, put);
+    await a.as.OPERATOR.mutation(api.transfers.cancelTransfer, { id });
+
+    const rows = await t.run((ctx) => ctx.db.query("allocations").collect());
+    expect(rows.filter((r) => r.binId === binId).reduce((s, r) => s + r.allocatedQuantity, 0)).toBe(4);
+    expect(rows.reduce((s, r) => s + r.allocatedQuantity, 0)).toBe(8);
+  });
+
   it("rejects transfers with insufficient source stock, insufficient destination capacity, or cross-org access", async () => {
     const { t, a, b } = await seedWorld();
     const fromId = await insertWarehouse(t, a.orgId, { name: "Source", totalCapacity: 500 });

@@ -111,7 +111,6 @@ export const storeToken = internalMutation({
     tokenHash: v.string(),
     ttlMs: v.number(),
     newEmail: v.optional(v.string()),
-    passwordHash: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -119,19 +118,12 @@ export const storeToken = internalMutation({
       .query("authTokens")
       .withIndex("by_user_type", (q) => q.eq("userId", args.userId).eq("type", args.type))
       .collect();
-    // A resent verify link keeps the password the link it replaces was carrying.
-    let inherited = args.passwordHash;
-    for (const t of [...old].sort((a, b) => b.createdAt - a.createdAt)) {
-      if (t.usedAt) continue;
-      inherited ??= t.passwordHash;
-      await ctx.db.patch(t._id, { usedAt: now });
-    }
+    for (const t of old) if (!t.usedAt) await ctx.db.patch(t._id, { usedAt: now });
     await ctx.db.insert("authTokens", {
       userId: args.userId,
       type: args.type,
       tokenHash: args.tokenHash,
       newEmail: args.newEmail,
-      passwordHash: args.type === "VERIFY_EMAIL" ? inherited : undefined,
       createdAt: now,
       expiresAt: now + args.ttlMs,
     });
@@ -153,33 +145,23 @@ export const consumeToken = internalMutation({
   },
 });
 
-/** Like consumeToken for VERIFY_EMAIL, but also returns the password hash the link carries, if any. */
-export const consumeVerifyToken = internalMutation({
-  args: { tokenHash: v.string() },
-  handler: async (ctx, args) => {
-    const token = await ctx.db
-      .query("authTokens")
-      .withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash))
-      .first();
-    const now = Date.now();
-    if (!token || token.type !== "VERIFY_EMAIL" || token.usedAt || token.expiresAt < now) return null;
-    await ctx.db.patch(token._id, { usedAt: now });
-    return { userId: token.userId, passwordHash: token.passwordHash ?? null };
-  },
-});
-
 export const markEmailVerified = internalMutation({
-  args: { userId: v.id("users"), passwordHash: v.optional(v.string()) },
+  args: { userId: v.id("users") },
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
     if (!user) return;
-    await ctx.db.patch(args.userId, {
-      emailVerifiedAt: user.emailVerifiedAt ?? Date.now(),
-      updatedAt: Date.now(),
-      // A password carried by the link replaces whatever was set before the mailbox owner proved ownership.
-      ...(args.passwordHash ? { passwordHash: args.passwordHash, failedLoginCount: 0, lockedUntil: undefined } : {}),
-    });
-    if (args.passwordHash) await revokeUserSessions(ctx, args.userId);
+    await ctx.db.patch(args.userId, { emailVerifiedAt: user.emailVerifiedAt ?? Date.now(), updatedAt: Date.now() });
+  },
+});
+
+/** Clears the password of an account nobody has proved to own yet, and ends every link sent for it. */
+export const forgetUnprovenPassword = internalMutation({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user || user.emailVerifiedAt) return;
+    await ctx.db.patch(args.userId, { passwordHash: undefined, updatedAt: Date.now() });
+    await voidUserTokens(ctx, args.userId);
   },
 });
 

@@ -5,6 +5,7 @@ import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { AlertTriangle, CheckCircle, Warehouse } from "lucide-react";
 import { useData } from "../../contexts/DataContext";
+import { useOrganization } from "../../contexts/OrganizationContext";
 import { useToast } from "../../components/Toast";
 import { validateNumberRange } from "../../utils/security";
 
@@ -35,6 +36,9 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
     warehouseId ? { warehouseId: warehouseId as Id<"warehouses"> } : "skip",
   );
 
+  const { currentOrgId } = useOrganization();
+  const transfers = useQuery(api.transfers.listTransfers, currentOrgId ? { organizationId: currentOrgId } : "skip");
+
   const selectedItem = items.find((c) => c._id === itemId);
   const selectedWarehouse = warehouses.find((w) => w._id === warehouseId);
   const qty = Number(quantity);
@@ -58,13 +62,12 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
         })
     : [];
 
-  const alreadyAllocated = selectedItem
-    ? allocations
-        .filter((a) => a.itemId === selectedItem._id)
-        .reduce((s, a) => s + a.allocatedQuantity, 0)
-    : 0;
+  // In a warehouse already, or on its way to one.
+  const spokenFor = (id: string) =>
+    allocations.filter((a) => a.itemId === id).reduce((s, a) => s + a.allocatedQuantity, 0) +
+    (transfers ?? []).filter((x) => x.itemId === id && x.status === "IN_TRANSIT").reduce((s, x) => s + x.quantity, 0);
   const unallocated = selectedItem
-    ? selectedItem.quantity - alreadyAllocated
+    ? selectedItem.quantity - spokenFor(selectedItem._id)
     : null;
   const itemQtyOk = unallocated === null || qty <= unallocated;
 
@@ -131,11 +134,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
         >
           <option value="">{t("allocations.chooseAItem")}</option>
           {items.map((c) => {
-            const left =
-              c.quantity -
-              allocations
-                .filter((a) => a.itemId === c._id)
-                .reduce((s, a) => s + a.allocatedQuantity, 0);
+            const left = c.quantity - spokenFor(c._id);
             return (
               <option key={c._id} value={c._id} disabled={left <= 0}>
                 {c.name} ({left} of {c.quantity} unallocated, {c.status})
@@ -168,6 +167,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
           value={warehouseId}
           onChange={(e) => {
             setWarehouseId(e.target.value);
+            setBinId("");
             if (errors.warehouse) setErrors((p) => ({ ...p, warehouse: "" }));
           }}
           className="input"
@@ -265,7 +265,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
             <button
               type="button"
               key={r.warehouse._id}
-              onClick={() => setWarehouseId(r.warehouse._id)}
+              onClick={() => { setWarehouseId(r.warehouse._id); setBinId(""); }}
               className={`w-full flex items-center justify-between text-left text-xs rounded-md px-2 py-1.5 transition-colors hover:bg-[var(--surface)] ${warehouseId === r.warehouse._id ? "ring-1 ring-[var(--brand-500)]" : ""}`}
             >
               <span style={{ color: "var(--text-primary)" }}>
