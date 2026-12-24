@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
-import { useState, useId } from "react";
+import { useMemo, useState, useId } from "react";
 import { Upload, Download, AlertTriangle, CheckCircle } from "lucide-react";
 import Modal from "./Modal";
 import { importInBatches } from "../utils/importBatches";
+import { csvNumber, findColumns, parseCsv, type CsvColumn } from "../utils/csv";
 import { Button } from "./ui";
 
 export interface CsvImportResult {
@@ -17,46 +18,10 @@ interface CsvImportModalProps<T> {
   title: string;
   templateFilename: string;
   templateCsv: string;
-  expectedColumns: string[];
-  parseRow: (cells: string[], headers: string[]) => { row?: T; error?: string };
+  columns: CsvColumn[];
+  /** `get` reads a cell by column key, `num` as a number (NaN when it is not one). Return a text to leave the row out. */
+  parseRow: (get: (key: string) => string, num: (key: string) => number) => T | string;
   onImport: (rows: T[]) => Promise<CsvImportResult>;
-}
-
-function parseCsvText(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"' && text[i + 1] === '"') {
-        cell += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cell.trim());
-      cell = "";
-    } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-      row.push(cell.trim());
-      if (row.some((c) => c.length > 0)) rows.push(row);
-      row = [];
-      cell = "";
-    } else {
-      cell += ch;
-    }
-  }
-  row.push(cell.trim());
-  if (row.some((c) => c.length > 0)) rows.push(row);
-  return rows;
 }
 
 export default function CsvImportModal<T>({
@@ -65,7 +30,7 @@ export default function CsvImportModal<T>({
   title,
   templateFilename,
   templateCsv,
-  expectedColumns,
+  columns,
   parseRow,
   onImport,
 }: CsvImportModalProps<T>) {
@@ -76,22 +41,26 @@ export default function CsvImportModal<T>({
   const [result, setResult] = useState<CsvImportResult | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const parsed = (() => {
-    if (!csvText.trim()) return { valid: [] as T[], errors: [] as { row: number; message: string }[] };
-    const matrix = parseCsvText(csvText);
-    if (matrix.length < 2) {
-      return { valid: [] as T[], errors: [{ row: 1, message: t("csv.needHeaderAndRow") }] };
-    }
-    const headers = matrix[0].map((h) => h.toLowerCase());
-    const valid: T[] = [];
+  const parsed = useMemo(() => {
+    const valid: { row: T; line: number }[] = [];
     const errors: { row: number; message: string }[] = [];
-    for (let i = 1; i < matrix.length; i++) {
-      const res = parseRow(matrix[i], headers);
-      if (res.error) errors.push({ row: i + 1, message: res.error });
-      else if (res.row) valid.push(res.row);
+    if (!csvText.trim()) return { valid, errors };
+    const { delimiter, rows } = parseCsv(csvText);
+    if (rows.length < 2) return { valid, errors: [{ row: 1, message: t("csv.needHeaderAndRow") }] };
+    const { at, missing } = findColumns(rows[0].cells, columns);
+    if (missing.length > 0) {
+      return { valid, errors: [{ row: rows[0].line, message: t("csv.missingColumns", { names: missing.map((c) => c.label).join(", ") }) }] };
+    }
+    for (const { line, cells } of rows.slice(1)) {
+      const get = (key: string) => cells[at(key)]?.trim() ?? "";
+      const row = parseRow(get, (key) => csvNumber(get(key), delimiter));
+      if (typeof row === "string") errors.push({ row: line, message: row });
+      else valid.push({ row, line });
     }
     return { valid, errors };
-  })();
+    // the columns and parseRow come from the page and only change with its settings
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [csvText, t]);
 
   function handleDownloadTemplate() {
     const blob = new Blob([templateCsv], { type: "text/csv;charset=utf-8;" });
@@ -120,10 +89,13 @@ export default function CsvImportModal<T>({
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const res = await importInBatches(parsed.valid, onImport);
-      setResult(res);
+      const sent = parsed.valid;
+      const res = await importInBatches(sent.map((v) => v.row), onImport);
+      // the server counts from the first row it was sent; the person looks at lines of the file
+      setResult({ ...res, errors: res.errors.map((e) => ({ ...e, row: sent[e.row - 1]?.line ?? e.row })) });
+      // what is in must not be sent again by a second click
+      setCsvText("");
       if (res.imported > 0 && res.errors.length === 0 && parsed.errors.length === 0) {
-        setCsvText("");
         onClose();
       }
     } catch (err) {
@@ -138,7 +110,7 @@ export default function CsvImportModal<T>({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <p className="text-xs text-[var(--text-muted)]">
-            {t("csv.columns")} <span className="font-mono">{expectedColumns.join(", ")}</span>
+            {t("csv.columns")} <span className="font-mono">{columns.map((c) => (c.required ? c.label : `${c.label} (${t("csv.optional")})`)).join(", ")}</span>
           </p>
           <Button type="button" variant="secondary" onClick={handleDownloadTemplate}>
             <Download size={13} aria-hidden="true" />
@@ -181,13 +153,13 @@ export default function CsvImportModal<T>({
           <div className="rounded-md border border-[var(--border)] p-3 bg-[var(--surface-subtle)] space-y-1.5 text-xs">
             <div className="flex items-center gap-2 text-[var(--text-primary)] font-medium">
               <CheckCircle size={14} className="text-[var(--status-success-text)]" />
-              {parsed.valid.length} valid row{parsed.valid.length === 1 ? "" : "s"} ready to import
+              {t("csv.ready", { count: parsed.valid.length })}
             </div>
             {parsed.errors.length > 0 && (
               <div className="text-[var(--status-warning-text)] space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium">
                   <AlertTriangle size={13} />
-                  {parsed.errors.length} row{parsed.errors.length === 1 ? "" : "s"} skipped:
+                  {t("csv.leftOut", { count: parsed.errors.length })}
                 </div>
                 {parsed.errors.slice(0, 5).map((e, i) => (
                   <p key={i} className="pl-5">{t("csv.row")} {e.row}: {e.message}</p>
@@ -202,8 +174,12 @@ export default function CsvImportModal<T>({
         )}
 
         {result && (
-          <div className="rounded-md border border-[var(--border)] p-3 text-xs bg-[var(--surface)]">
-            {t("csv.imported")} <strong>{result.imported}</strong>, skipped <strong>{result.skipped}</strong>.
+          <div role="status" className="rounded-md border border-[var(--border)] p-3 text-xs bg-[var(--surface)]">
+            <p>{t("csv.result", { imported: result.imported, skipped: result.skipped })}</p>
+            {result.errors.slice(0, 20).map((e, i) => (
+              <p key={i} className="mt-1 text-[var(--status-warning-text)] [overflow-wrap:anywhere]">{t("csv.row")} {e.row}: {e.message}</p>
+            ))}
+            {result.errors.length > 20 && <p className="mt-1 text-[var(--text-muted)]">{t("csv.andMore", { count: result.errors.length - 20 })}</p>}
           </div>
         )}
 
@@ -216,7 +192,7 @@ export default function CsvImportModal<T>({
             onClick={handleSubmit}
           >
             <Upload size={14} aria-hidden="true" />
-            {submitting ? "Importing…" : `Import ${parsed.valid.length || ""} Rows`}
+            {t("csv.importRows", { count: parsed.valid.length })}
           </Button>
         </div>
       </div>

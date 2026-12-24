@@ -15,16 +15,17 @@ export function AdjustStockModal({
   const uid = useId();
   const [delta, setDelta] = useState("0");
   const numDelta = Number(delta) || 0;
-  const preview = resource.stockQuantity + numDelta;
+  const preview = Math.round((resource.stockQuantity + numDelta) * 1e6) / 1e6; // 5.3 - 5 is 0.3, not 0.2999999999999998
+  const unit = resource.unit ?? t("dashboard.unitsWord");
 
   return (
     <div className="space-y-4">
       <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
         {t("resources.currentStock")}{" "}
         <strong style={{ color: "var(--text-primary)" }}>
-          {resource.stockQuantity}
+          {resource.stockQuantity.toLocaleString()}
         </strong>{" "}
-        units
+        {unit}
       </p>
       <div>
         <label
@@ -37,6 +38,7 @@ export function AdjustStockModal({
         <input
           id={`${uid}-f4`}
           type="number"
+          step="any"
           value={delta}
           onChange={(e) => setDelta(e.target.value)}
           className="input"
@@ -46,8 +48,8 @@ export function AdjustStockModal({
         className={`text-sm ${preview < 0 ? "text-[var(--status-danger-text)]" : ""}`}
         style={preview >= 0 ? { color: "var(--text-secondary)" } : undefined}
       >
-        {t("resources.result")} <strong>{preview}</strong> units{" "}
-        {preview < 0 && "(invalid)"}
+        {t("resources.result")} <strong>{preview.toLocaleString()}</strong> {unit}{" "}
+        {preview < 0 && t("resources.belowZero")}
       </p>
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} className="btn btn-secondary">

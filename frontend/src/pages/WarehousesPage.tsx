@@ -1,4 +1,6 @@
 import i18n from "../i18n";
+import type { CsvColumn } from "../utils/csv";
+import { csvValue } from "../utils/exportUtils";
 import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, lazy, Suspense, useId } from "react";
@@ -309,31 +311,36 @@ export default function WarehousesPage() {
   }
 
   // CSV Export
+  const importColumns: CsvColumn[] = [
+    { key: "name", label: t("csv.name"), required: true },
+    { key: "location", label: t("csv.location"), required: true },
+    { key: "totalCapacity", label: t("csv.capacity"), aliases: ["capacity"], required: true },
+  ];
+
+  /** Headings and values the import on this page can read back. */
+  function exportTable() {
+    return {
+      headers: [...importColumns.map((c) => c.label), t("csv.used"), t("csv.utilization"), t("csv.created"), ...listCustomFields.map((f) => f.name)],
+      rows: filtered.map((w) => [
+        w.name,
+        w.location,
+        w.totalCapacity,
+        w.usedCapacity,
+        w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
+        formatDate(w.createdAt),
+        ...listCustomFields.map((f) => csvValue(w.customFields?.[f.key])),
+      ]),
+    };
+  }
+
   function handleExport() {
-    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created", ...listCustomFields.map((f) => f.name)];
-    const rows = filtered.map(w => [
-      w.name,
-      w.location,
-      w.totalCapacity.toString(),
-      w.usedCapacity.toString(),
-      (w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0).toString(),
-      formatDate(w.createdAt),
-      ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
-    ]);
+    const { headers, rows } = exportTable();
     exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("warehouses.warehousesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created"];
-    const rows = filtered.map((w) => [
-      w.name,
-      w.location,
-      w.totalCapacity,
-      w.usedCapacity,
-      w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
-      formatDate(w.createdAt),
-    ]);
+    const { headers, rows } = exportTable();
     exportToExcel(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}`);
     addToast(t("warehouses.warehousesExportedToExcel"), "success");
   }
@@ -563,18 +570,15 @@ export default function WarehousesPage() {
         onClose={() => setImportOpen(false)}
         title={t("warehouses.importWarehousesFromCsv")}
         templateFilename="warehouses_template.csv"
-        templateCsv={"name,location,totalCapacity\nCentral Hub,Zone A,1500\nNorth Depot,Highway 4,800"}
-        expectedColumns={["name", "location", "totalCapacity"]}
-        parseRow={(cells, headers) => {
-          const idx = (k: string) => headers.indexOf(k);
-          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
-          const location = (idx("location") >= 0 ? cells[idx("location")] : cells[1]) ?? "";
-          const capRaw = (idx("totalcapacity") >= 0 ? cells[idx("totalcapacity")] : cells[2]) ?? "";
-          const totalCapacity = Number(capRaw);
-          if (!name.trim()) return { error: "Missing name" };
-          if (!location.trim()) return { error: "Missing location" };
-          if (!Number.isFinite(totalCapacity) || totalCapacity <= 0) return { error: "totalCapacity must be > 0" };
-          return { row: { name: name.trim(), location: location.trim(), totalCapacity } };
+        templateCsv={`${importColumns.map((c) => c.label).join(",")}\nCentral Hub,Zone A,1500\nNorth Depot,Highway 4,800`}
+        columns={importColumns}
+        parseRow={(get, num) => {
+          const name = get("name");
+          if (!name) return t("csv.nameMissing");
+          if (!get("location")) return t("csv.locationMissing");
+          const totalCapacity = num("totalCapacity");
+          if (!(totalCapacity > 0)) return t("csv.notNumber", { name: t("csv.capacity") });
+          return { name, location: get("location"), totalCapacity };
         }}
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");
@@ -584,7 +588,7 @@ export default function WarehousesPage() {
         }}
       />
 
-      <Modal open={!!binsTarget} onClose={() => setBinsTarget(null)} title={`Zones & Bins — ${binsTarget?.name}`}>
+      <Modal open={!!binsTarget} onClose={() => setBinsTarget(null)} title={t("warehouses.binsOf", { name: binsTarget?.name ?? "" })}>
         {binsTarget && (
           <WarehouseBinsModal warehouse={binsTarget} canManage={canManage} onClose={() => setBinsTarget(null)} />
         )}

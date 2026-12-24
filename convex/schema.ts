@@ -196,6 +196,7 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["status"])
     .index("by_category", ["categoryId"])
+    .index("by_sku", ["organizationId", "sku"])
     .index("by_parent_item", ["parentItemId"]),
 
   // Resources / Supplies table

@@ -47,7 +47,7 @@ export function exportToExcel(
 
   const rowXml = (cells: unknown[]) =>
     `<Row>${cells
-      .map((c) => `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`)
+      .map((c) => `<Cell><Data ss:Type="${typeof c === "number" && Number.isFinite(c) ? "Number" : "String"}">${escapeXml(c)}</Data></Cell>`)
       .join("")}</Row>`;
 
   const xml = `<?xml version="1.0"?>
@@ -63,3 +63,6 @@ export function exportToExcel(
   const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
   triggerDownload(blob, filename.endsWith(".xls") ? filename : `${filename}.xls`);
 }
+
+/** A custom field for a file: empty when it has no value, several values separated by semicolons. */
+export const csvValue = (v: unknown): string | number => (v === undefined || v === null ? "" : Array.isArray(v) ? v.join("; ") : typeof v === "number" ? v : String(v));
