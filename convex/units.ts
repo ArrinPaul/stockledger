@@ -3,6 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+import { unitInUse } from "./lib/openReferences";
 
 /** Pure conversion between two compatible units sharing the same baseUnitSymbol. */
 export function convertBetweenUnits(
@@ -87,6 +88,8 @@ export const deleteUnit = orgMutation({
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("unitDefinitions", args.id, "Unit");
+    const inUse = await unitInUse(ctx, doc.organizationId, args.id);
+    if (inUse) throw new ConvexError(`Cannot delete the unit ${doc.symbol}: ${inUse}. Give that item another unit first.`);
     await ctx.db.delete(args.id);
     await logAudit(ctx, {
       action: "DELETE_UNIT",

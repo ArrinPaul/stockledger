@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
@@ -113,7 +114,7 @@ export const createLot = orgMutation({
     if (!lotNumber || lotNumber.length > 80) {
       throw new ConvexError("Lot number must be 1–80 characters");
     }
-    if (!Number.isFinite(args.quantity) || args.quantity < 0) {
+    if (!isAmount(args.quantity) || args.quantity < 0) {
       throw new ConvexError("Lot quantity cannot be negative");
     }
     const item = await ctx.db.get(args.itemId);

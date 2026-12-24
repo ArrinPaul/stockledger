@@ -1,5 +1,6 @@
 import { ConvexError } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { tidy } from "./amount";
 import type { Id } from "../_generated/dataModel";
 
 export type MovementType = "IN" | "OUT" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUST";
@@ -62,7 +63,7 @@ export async function applyResourceStockChange(
   if (!resource) {
     throw new ConvexError("Resource not found");
   }
-  const newStock = resource.stockQuantity + args.delta;
+  const newStock = tidy(resource.stockQuantity + args.delta);
   if (!Number.isFinite(newStock) || newStock < 0) {
     throw new ConvexError(`Insufficient stock: only ${resource.stockQuantity} available`);
   }
@@ -108,7 +109,7 @@ export async function applyItemQuantityChange(
   if (!item) {
     throw new ConvexError("Item not found");
   }
-  const newQuantity = item.quantity + args.delta;
+  const newQuantity = tidy(item.quantity + args.delta);
   if (!Number.isFinite(newQuantity) || newQuantity < 0) {
     throw new ConvexError("Quantity cannot be negative");
   }

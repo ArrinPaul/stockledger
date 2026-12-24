@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
+import { MAX_AMOUNT } from "./lib/amount";
 import { checkResourceAlert, logAudit } from "./lib/activity";
 import { recordStockMovement } from "./lib/stockLedger";
 import { itemStatusValidator, resourceTypeValidator } from "./lib/domain";
@@ -47,7 +48,7 @@ export const bulkImportWarehouses = orgMutation({
         errors.push({ row: i + 1, message: "Location must be 1–200 characters" });
         continue;
       }
-      if (!Number.isFinite(row.totalCapacity) || row.totalCapacity <= 0) {
+      if (!(row.totalCapacity <= MAX_AMOUNT) || row.totalCapacity <= 0) {
         errors.push({ row: i + 1, message: "Total capacity must be greater than 0" });
         continue;
       }
@@ -114,7 +115,7 @@ export const bulkImportItems = orgMutation({
         errors.push({ row: i + 1, message: "Name must be 1–100 characters" });
         continue;
       }
-      if (!Number.isFinite(row.quantity) || row.quantity < 0) {
+      if (!(row.quantity <= MAX_AMOUNT) || row.quantity < 0) {
         errors.push({ row: i + 1, message: "Quantity cannot be negative" });
         continue;
       }
@@ -212,7 +213,7 @@ export const bulkImportResources = orgMutation({
         errors.push({ row: i + 1, message: "Name must be 1–100 characters" });
         continue;
       }
-      if (!Number.isFinite(row.stockQuantity) || row.stockQuantity < 0) {
+      if (!(row.stockQuantity <= MAX_AMOUNT) || row.stockQuantity < 0) {
         errors.push({ row: i + 1, message: "Stock quantity cannot be negative" });
         continue;
       }

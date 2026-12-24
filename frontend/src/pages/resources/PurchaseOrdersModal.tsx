@@ -51,6 +51,21 @@ export function PurchaseOrdersModal({
   const poFieldDefs = useCustomFieldsForEntity("purchaseOrder");
   const [partialQty, setPartialQty] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  /** One step at a time: a second click while the first is on its way would do it twice. */
+  async function step(run: () => Promise<unknown>, message: string, kind: "success" | "info") {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await run();
+      addToast(message, kind);
+    } catch (e) {
+      addToast(getFriendlyErrorMessage(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleDraftAll() {
     setDrafting(true);
@@ -116,24 +131,13 @@ export function PurchaseOrdersModal({
                 {canManage && (
                   <button
                     type="button"
+                    disabled={busy}
                     onClick={() =>
-                      createPO({
-                        organizationId,
-                        resourceId: s.resourceId,
-                        supplierId: s.supplierId,
-                        quantity: s.suggestedQuantity,
-                      })
-                        .then(() =>
-                          addToast(
-                            t("resources.draftPoCreated", {
-                              name: s.resourceName,
-                            }),
-                            "success",
-                          ),
-                        )
-                        .catch((e) =>
-                          addToast(getFriendlyErrorMessage(e), "error"),
-                        )
+                      void step(
+                        () => createPO({ organizationId, resourceId: s.resourceId, supplierId: s.supplierId, quantity: s.suggestedQuantity }),
+                        t("resources.draftPoCreated", { name: s.resourceName }),
+                        "success",
+                      )
                     }
                     className="btn btn-secondary text-xs py-0.5 px-2"
                   >
@@ -250,15 +254,8 @@ export function PurchaseOrdersModal({
                   {canManage && po.status === "DRAFT" && (
                     <button
                       type="button"
-                      onClick={() =>
-                        markOrdered({ id: po._id })
-                          .then(() =>
-                            addToast(t("resources.markedOrdered"), "info"),
-                          )
-                          .catch((e) =>
-                            addToast(getFriendlyErrorMessage(e), "error"),
-                          )
-                      }
+                      disabled={busy}
+                      onClick={() => void step(() => markOrdered({ id: po._id }), t("resources.markedOrdered"), "info")}
                       className="btn btn-secondary text-xs py-1 px-2"
                     >
                       {t("resources.markOrdered")}
@@ -268,7 +265,8 @@ export function PurchaseOrdersModal({
                     <>
                       <input
                         type="number"
-                        min={1}
+                        min={0}
+                        step="any"
                         max={remaining}
                         value={inputQty}
                         onChange={(e) =>
@@ -282,17 +280,13 @@ export function PurchaseOrdersModal({
                       />
                       <button
                         type="button"
+                        disabled={busy || !(Number(inputQty) > 0)}
                         onClick={() =>
-                          receivePO({
-                            id: po._id,
-                            quantity: Number(inputQty) || remaining,
-                          })
-                            .then(() =>
-                              addToast(t("resources.stockReceived"), "success"),
-                            )
-                            .catch((e) =>
-                              addToast(getFriendlyErrorMessage(e), "error"),
-                            )
+                          void step(
+                            () => receivePO({ id: po._id, quantity: Number(inputQty) }).then(() => setPartialQty((p) => Object.fromEntries(Object.entries(p).filter(([id]) => id !== po._id)))),
+                            t("resources.stockReceived"),
+                            "success",
+                          )
                         }
                         className="btn btn-primary text-xs py-1 px-2"
                       >
@@ -303,15 +297,8 @@ export function PurchaseOrdersModal({
                   {canManage && canReceive && (
                     <button
                       type="button"
-                      onClick={() =>
-                        cancelPO({ id: po._id })
-                          .then(() =>
-                            addToast(t("resources.poCancelled"), "info"),
-                          )
-                          .catch((e) =>
-                            addToast(getFriendlyErrorMessage(e), "error"),
-                          )
-                      }
+                      disabled={busy}
+                      onClick={() => void step(() => cancelPO({ id: po._id }), t("resources.poCancelled"), "info")}
                       className="text-[var(--status-danger-text)] hover:underline px-1"
                     >
                       {t("common.cancel")}

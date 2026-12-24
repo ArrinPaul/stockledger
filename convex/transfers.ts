@@ -1,6 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
+import { isAmount } from "./lib/amount";
+import { assertNotReserved } from "./lib/reserved";
 import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
@@ -31,7 +33,7 @@ export const createTransfer = orgMutation({
     if (!args.itemId) {
       throw new ConvexError("Item ID is required");
     }
-    if (!Number.isFinite(args.quantity) || args.quantity <= 0) {
+    if (!isAmount(args.quantity) || args.quantity <= 0) {
       throw new ConvexError("Transfer quantity must be greater than 0");
     }
     if (args.fromWarehouseId === args.toWarehouseId) {
@@ -54,6 +56,7 @@ export const createTransfer = orgMutation({
       throw new ConvexError("Destination warehouse not found");
     }
     ctx.requireWarehouse(args.fromWarehouseId, "write");
+    ctx.requireWarehouse(args.toWarehouseId, "read"); // or the refusals below would describe a warehouse this person may not see
 
     const toRemaining = toWh.totalCapacity - toWh.usedCapacity;
     if (toRemaining < args.quantity) {
@@ -85,6 +88,14 @@ export const createTransfer = orgMutation({
         `Not enough ${target.name} in ${fromWh.name}. Available: ${availableInSource}, Requested: ${args.quantity}`
       );
     }
+
+    await assertNotReserved(ctx, {
+      organizationId: args.organizationId,
+      itemId: args.itemId,
+      warehouseId: args.fromWarehouseId,
+      held: availableInSource,
+      removing: args.quantity,
+    });
 
     // Deduct from source allocations (oldest first) and remember lot, batch, expiry and bin
     // of what leaves, so the stock keeps its identity at the destination.

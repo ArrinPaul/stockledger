@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { isAmount } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { itemInUse } from "./lib/openReferences";
@@ -97,10 +98,10 @@ export const createItem = orgMutation({
   handler: async (ctx, args) => {
     await enforceRateLimit(ctx, ctx.user._id, "create_item");
     await reserve(ctx, ctx.orgId, "items");
-    if (!Number.isFinite(args.quantity) || args.quantity < 0) {
+    if (!isAmount(args.quantity) || args.quantity < 0) {
       throw new ConvexError("Quantity cannot be negative");
     }
-    if (args.unitCost !== undefined && (!Number.isFinite(args.unitCost) || args.unitCost < 0)) {
+    if (args.unitCost !== undefined && (!isAmount(args.unitCost) || args.unitCost < 0)) {
       throw new ConvexError("Unit cost cannot be negative");
     }
     const name = cleanName(args.name);
@@ -188,21 +189,22 @@ export const listItems = orgQuery({
 });
 
 /** Update item. Name/quantity need Admin/Manager; status-only change is open to Operators. */
+// null clears a field; leaving it out keeps it.
 export const updateItem = orgMutation({
   args: {
     id: v.id("items"),
     name: v.optional(v.string()),
     quantity: v.optional(v.number()),
     status: v.optional(statusValidator),
-    sku: v.optional(v.string()),
-    category: v.optional(v.string()),
-    categoryId: v.optional(v.id("itemCategories")),
-    variantAttributes: v.optional(v.record(v.string(), v.string())),
-    unit: v.optional(v.string()),
-    baseUnitId: v.optional(v.id("unitDefinitions")),
-    purchaseUnitId: v.optional(v.id("unitDefinitions")),
-    salesUnitId: v.optional(v.id("unitDefinitions")),
-    unitCost: v.optional(v.number()),
+    sku: v.optional(v.union(v.string(), v.null())),
+    category: v.optional(v.union(v.string(), v.null())),
+    categoryId: v.optional(v.union(v.id("itemCategories"), v.null())),
+    variantAttributes: v.optional(v.union(v.record(v.string(), v.string()), v.null())),
+    unit: v.optional(v.union(v.string(), v.null())),
+    baseUnitId: v.optional(v.union(v.id("unitDefinitions"), v.null())),
+    purchaseUnitId: v.optional(v.union(v.id("unitDefinitions"), v.null())),
+    salesUnitId: v.optional(v.union(v.id("unitDefinitions"), v.null())),
+    unitCost: v.optional(v.union(v.number(), v.null())),
     customFields: v.optional(customFieldValuesValidator),
   },
   handler: async (ctx, args) => {
@@ -227,10 +229,10 @@ export const updateItem = orgMutation({
     const item = await ctx.getOrgDoc("items", args.id, "Item");
 
     const { categoryName, baseUnitSymbol } = await resolveItemRefs(ctx, item.organizationId, {
-      categoryId: args.categoryId,
-      baseUnitId: args.baseUnitId,
-      purchaseUnitId: args.purchaseUnitId,
-      salesUnitId: args.salesUnitId,
+      categoryId: args.categoryId ?? undefined,
+      baseUnitId: args.baseUnitId ?? undefined,
+      purchaseUnitId: args.purchaseUnitId ?? undefined,
+      salesUnitId: args.salesUnitId ?? undefined,
     });
 
     const updates: {
@@ -252,25 +254,25 @@ export const updateItem = orgMutation({
     };
     if (args.name !== undefined) updates.name = cleanName(args.name);
     if (args.status !== undefined) updates.status = args.status;
-    if (args.sku !== undefined) updates.sku = args.sku.trim() || undefined;
+    if (args.sku !== undefined) updates.sku = args.sku?.trim() || undefined;
     if (args.categoryId !== undefined) {
-      updates.categoryId = args.categoryId;
+      updates.categoryId = args.categoryId ?? undefined;
       if (args.category === undefined && categoryName) updates.category = categoryName;
     }
-    if (args.category !== undefined) updates.category = args.category.trim() || undefined;
-    if (args.variantAttributes !== undefined) updates.variantAttributes = args.variantAttributes;
+    if (args.category !== undefined) updates.category = args.category?.trim() || undefined;
+    if (args.variantAttributes !== undefined) updates.variantAttributes = args.variantAttributes ?? undefined;
     if (args.baseUnitId !== undefined) {
-      updates.baseUnitId = args.baseUnitId;
+      updates.baseUnitId = args.baseUnitId ?? undefined;
       if (args.unit === undefined && baseUnitSymbol) updates.unit = baseUnitSymbol;
     }
-    if (args.purchaseUnitId !== undefined) updates.purchaseUnitId = args.purchaseUnitId;
-    if (args.salesUnitId !== undefined) updates.salesUnitId = args.salesUnitId;
-    if (args.unit !== undefined) updates.unit = args.unit.trim() || undefined;
+    if (args.purchaseUnitId !== undefined) updates.purchaseUnitId = args.purchaseUnitId ?? undefined;
+    if (args.salesUnitId !== undefined) updates.salesUnitId = args.salesUnitId ?? undefined;
+    if (args.unit !== undefined) updates.unit = args.unit?.trim() || undefined;
     if (args.unitCost !== undefined) {
-      if (!Number.isFinite(args.unitCost) || args.unitCost < 0) {
+      if (args.unitCost !== null && (!isAmount(args.unitCost) || args.unitCost < 0)) {
         throw new ConvexError("Unit cost cannot be negative");
       }
-      updates.unitCost = args.unitCost;
+      updates.unitCost = args.unitCost ?? undefined;
     }
     if (args.customFields !== undefined || args.category !== undefined) {
       const nextCategory = args.category !== undefined ? updates.category : item.category;
@@ -281,7 +283,7 @@ export const updateItem = orgMutation({
       });
     }
     if (args.quantity !== undefined) {
-      if (!Number.isFinite(args.quantity) || args.quantity < 0) {
+      if (!isAmount(args.quantity) || args.quantity < 0) {
         throw new ConvexError("Quantity cannot be negative");
       }
       const allocated = await allocatedQuantityForItem(ctx, item.organizationId, args.id);

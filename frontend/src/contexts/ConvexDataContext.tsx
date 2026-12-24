@@ -32,14 +32,14 @@ interface DataContextType {
   // Items / Items
   items: Item[] | undefined;
   createItem: (data: { name: string; quantity: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
-  updateItem: (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
+  updateItem: (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string | null; category?: string | null; categoryId?: Id<"itemCategories"> | null; variantAttributes?: Record<string, string> | null; unit?: string | null; unitCost?: number | null; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
   deleteItem: (id: Id<"items">) => Promise<void>;
   getItem: (id: Id<"items">) => Item | undefined;
   
   // Resources
   resources: Resource[] | undefined;
   createResource: (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: Id<"suppliers"> }) => Promise<void>;
-  updateResource: (id: Id<"resources">, data: { name?: string; type?: ResourceType; stockQuantity?: number; unit?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: Id<"suppliers"> }) => Promise<void>;
+  updateResource: (id: Id<"resources">, data: { name?: string; type?: ResourceType; stockQuantity?: number; unit?: string | null; unitCost?: number | null; minStockThreshold?: number | null; reorderQuantity?: number | null; supplierId?: Id<"suppliers"> | null }) => Promise<void>;
   deleteResource: (id: Id<"resources">) => Promise<void>;
   adjustStock: (id: Id<"resources">, delta: number) => Promise<void>;
   getResource: (id: Id<"resources">) => Resource | undefined;
@@ -166,7 +166,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createItemMutation]);
 
-  const updateItem = useCallback(async (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: Id<"itemCategories">; variantAttributes?: Record<string, string>; unit?: string; baseUnitId?: Id<"unitDefinitions">; purchaseUnitId?: Id<"unitDefinitions">; salesUnitId?: Id<"unitDefinitions">; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => {
+  const updateItem = useCallback(async (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string | null; category?: string | null; categoryId?: Id<"itemCategories"> | null; variantAttributes?: Record<string, string> | null; unit?: string | null; baseUnitId?: Id<"unitDefinitions"> | null; purchaseUnitId?: Id<"unitDefinitions"> | null; salesUnitId?: Id<"unitDefinitions"> | null; unitCost?: number | null; customFields?: Record<string, CustomFieldValue> }) => {
     await updateItemMutation({ id, ...data });
   }, [updateItemMutation]);
 
@@ -187,7 +187,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [currentOrgId, createResourceMutation]);
 
-  const updateResource = useCallback(async (id: Id<"resources">, data: { name?: string; type?: ResourceType; stockQuantity?: number; unit?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: Id<"suppliers"> }) => {
+  const updateResource = useCallback(async (id: Id<"resources">, data: { name?: string; type?: ResourceType; stockQuantity?: number; unit?: string | null; unitCost?: number | null; minStockThreshold?: number | null; reorderQuantity?: number | null; supplierId?: Id<"suppliers"> | null }) => {
     await updateResourceMutation({ id, ...data });
   }, [updateResourceMutation]);
 

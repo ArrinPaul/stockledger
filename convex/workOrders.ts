@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { isAmount, tidy } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
@@ -130,7 +131,7 @@ export const createWorkOrder = orgMutation({
       .withIndex("by_org_number", (q) => q.eq("organizationId", args.organizationId).eq("orderNumber", orderNumber))
       .first();
     if (sameNumber) throw new ConvexError(`Work order number ${orderNumber} already exists`);
-    if (!Number.isFinite(args.targetQuantity) || args.targetQuantity <= 0) {
+    if (!isAmount(args.targetQuantity) || args.targetQuantity <= 0) {
       throw new ConvexError("Target quantity must be greater than 0");
     }
     const item = await ctx.db.get(args.outputItemId);
@@ -216,7 +217,7 @@ export const completeWorkOrder = orgMutation({
       throw new ConvexError(`Cannot complete work order in ${wo.status} status`);
     }
     const producedQty = args.producedQuantity ?? wo.targetQuantity;
-    if (!Number.isFinite(producedQty) || producedQty <= 0) {
+    if (!isAmount(producedQty) || producedQty <= 0) {
       throw new ConvexError("Produced quantity must be greater than 0");
     }
 
@@ -224,12 +225,29 @@ export const completeWorkOrder = orgMutation({
     if (wo.status === "PLANNED") {
       await consumeBomComponents(ctx, {
         outputItemId: wo.outputItemId,
-        quantity: wo.targetQuantity,
+        quantity: producedQty,
         workOrderId: wo._id,
         orderNumber: wo.orderNumber,
         performedBy: ctx.user._id,
         now,
       });
+    } else if (producedQty !== wo.targetQuantity) {
+      // The parts for the planned amount were taken at the start. Settle the difference, by the recipe of that day.
+      const ratio = producedQty / wo.targetQuantity - 1;
+      for (const c of wo.consumed ?? []) {
+        if (!(await ctx.db.get(c.resourceId))) continue;
+        await applyResourceStockChange(ctx, {
+          resourceId: c.resourceId,
+          delta: tidy(-c.quantity * ratio),
+          type: ratio > 0 ? "OUT" : "IN",
+          reason: ratio > 0 ? `Extra parts for work order ${wo.orderNumber}` : `Parts not needed by work order ${wo.orderNumber}`,
+          performedBy: ctx.user._id,
+          referenceType: "workOrder",
+          referenceId: wo._id,
+          now,
+        });
+        await checkResourceAlert(ctx, c.resourceId);
+      }
     }
 
     await applyItemQuantityChange(ctx, {
@@ -312,6 +330,7 @@ export const cancelWorkOrder = orgMutation({
               .collect()
           ).map((link) => ({ resourceId: link.resourceId, amount: link.requiredQuantity * wo.targetQuantity }));
       for (const link of bomLinks) {
+        if (!(await ctx.db.get(link.resourceId))) continue; // deleted since, so there is nowhere to put it back
         await applyResourceStockChange(ctx, {
           resourceId: link.resourceId,
           delta: link.amount,
