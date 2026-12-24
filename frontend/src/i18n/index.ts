@@ -51,6 +51,12 @@ export function formatDate(value: number | string | Date, locale?: string): stri
   return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-GB", { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
+/** A calendar day, such as an expiry date. It is stored as midnight UTC and must read the same in every time zone. */
+export function formatDay(value: number, locale?: string): string {
+  const loc = locale || i18n.language || "en";
+  return new Intl.DateTimeFormat(loc === "hi" ? "hi-IN" : "en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(value);
+}
+
 export function formatCurrency(value: number, currency = "USD", locale?: string): string {
   const loc = locale || i18n.language || "en";
   return new Intl.NumberFormat(loc === "hi" ? "hi-IN" : "en-US", {

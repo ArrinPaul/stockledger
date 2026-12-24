@@ -248,7 +248,7 @@ export default function WarehousesPage() {
     itemsPerPage,
     setPage,
     setItemsPerPage,
-  } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10 });
+  } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10, resetKey: searchQuery });
 
   async function handleCreate(form: FormData) {
     const cap = Number(form.totalCapacity);

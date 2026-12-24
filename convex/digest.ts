@@ -5,7 +5,6 @@ import type { Doc } from "./_generated/dataModel";
 import { LOW_STOCK_THRESHOLD } from "./lib/activity";
 import { daysLeft, todayIn } from "./lib/expiry";
 
-const DAY = 86_400_000;
 const ORGS_PER_PAGE = 20;
 const READ_LIMIT = 2000;
 const NAMED = 5;

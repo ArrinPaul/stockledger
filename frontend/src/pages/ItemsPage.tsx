@@ -91,7 +91,7 @@ export default function ItemsPage() {
     itemsPerPage,
     setPage,
     setItemsPerPage,
-  } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10 });
+  } = usePagination(filtered, { initialPage: 1, itemsPerPage: 10, resetKey: `${searchQuery}|${statusFilter}` });
 
   async function handleCreate(form: FormData) {
     const qty = Number(form.quantity);

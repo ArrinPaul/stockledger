@@ -1,5 +1,5 @@
 import i18n from "../i18n";
-import { formatDate } from "../utils/formatDate";
+import { formatDate, formatDay } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, useId } from "react";
 import { Link } from "react-router-dom";
@@ -14,6 +14,8 @@ import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import Modal from "../components/Modal";
 import SearchBar from "../components/SearchBar";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button, KPI } from "../components/ui";
@@ -103,6 +105,8 @@ export default function LotsPage() {
     });
   }, [lots, items, searchQuery, statusFilter]);
 
+  const { paginatedData, currentPage, itemsPerPage, setPage, setItemsPerPage } = usePagination(filteredLots, { itemsPerPage: 25, resetKey: `${searchQuery}|${statusFilter}` });
+
   const counts = useMemo(() => {
     const list = lots ?? [];
     return {
@@ -121,7 +125,11 @@ export default function LotsPage() {
 
   async function handleCreateLot(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentOrgId || !itemId || !lotNumber.trim()) return;
+    if (!currentOrgId || !itemId) return;
+    if (!lotNumber.trim()) {
+      addToast(t("lots.numberNeeded"), "error");
+      return;
+    }
     const qty = Number(quantity);
     if (!Number.isFinite(qty) || qty < 0) {
       addToast(t("lots.quantityMustBe0Or"), "error");
@@ -257,10 +265,10 @@ export default function LotsPage() {
           <div className="space-y-3 pt-2 border-t border-[var(--border)]">
             {recallResults.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                {t("lots.noLotsMatched")} {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}".
+                {t("lots.noLotsMatched")} {submittedLookup.mode === "lot" ? "lot" : "serial"} "{submittedLookup.query}". {t("lots.wholeNumber")}
               </p>
             ) : (
-              recallResults.map(({ lot, itemName, locations, hiddenLocations }) => (
+              recallResults.map(({ lot, itemName, locations, hiddenLocations, inTransit, shipped, recordedAt }) => (
                 <div
                   key={lot._id}
                   className="p-3.5 rounded-lg border space-y-2"
@@ -286,8 +294,23 @@ export default function LotsPage() {
                   {hiddenLocations > 0 && (
                     <p className="text-xs font-medium text-[var(--status-warning-text)]">{t("lots.hiddenLocations", { count: hiddenLocations })}</p>
                   )}
-                  {locations.length === 0 && hiddenLocations > 0 ? null : locations.length === 0 ? (
-                    <p className="text-xs text-[var(--text-muted)]">{t("lots.noActiveAllocationsLinkedTo")}</p>
+                  {locations.length + inTransit.length + shipped.length === 0 && recordedAt && (
+                    <p className="text-xs text-[var(--text-secondary)]">{t("lots.recordedAt", { place: recordedAt })}</p>
+                  )}
+                  {inTransit.map((x) => (
+                    <p key={x.transferId} className="text-xs font-medium text-[var(--status-warning-text)]">
+                      {t("lots.inTransit", { count: x.quantity, from: x.from, to: x.to })}
+                    </p>
+                  ))}
+                  {shipped.map((x) => (
+                    <p key={x.id} className="text-xs font-medium text-[var(--status-danger-text)]">
+                      {t("lots.shippedTo", { count: x.quantity, customer: x.customerName, order: x.orderNumber, date: formatDate(x.shippedAt) })}
+                    </p>
+                  ))}
+                  {locations.length === 0 ? (
+                    hiddenLocations + inTransit.length + shipped.length > 0 || recordedAt ? null : (
+                      <p className="text-xs text-[var(--text-muted)]">{t("lots.noActiveAllocationsLinkedTo")}</p>
+                    )
                   ) : (
                     <div className="space-y-1">
                       <p className="text-[11px] font-semibold text-[var(--text-muted)]">
@@ -375,7 +398,7 @@ export default function LotsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
-              {filteredLots.map((lot) => {
+              {paginatedData.items.map((lot) => {
                 const item = items.find((c) => c._id === lot.itemId);
                 const wh = lot.warehouseId ? warehouses.find((w) => w._id === lot.warehouseId) : undefined;
                 const bin = lot.binId ? bins?.find((b) => b._id === lot.binId) : undefined;
@@ -408,7 +431,7 @@ export default function LotsPage() {
                       {wh ? `${wh.name}${bin ? ` (${bin.code})` : ""}` : "—"}
                     </td>
                     <td className="py-3 px-4 text-xs text-[var(--text-secondary)]">
-                      {lot.expiresAt ? formatDate(lot.expiresAt) : "—"}
+                      {lot.expiresAt ? formatDay(lot.expiresAt) : "—"}
                     </td>
                     <td className="py-3 px-4">
                       <span className={`inline-block text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
@@ -443,6 +466,19 @@ export default function LotsPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {paginatedData.totalPages > 1 && (
+        <Pagination
+          currentPage={currentPage}
+          totalPages={paginatedData.totalPages}
+          totalItems={paginatedData.totalItems}
+          itemsPerPage={itemsPerPage}
+          hasNext={paginatedData.hasNext}
+          hasPrev={paginatedData.hasPrev}
+          onPageChange={setPage}
+          onItemsPerPageChange={setItemsPerPage}
+          showItemsPerPage={true}
+        />
       )}
 
       {/* Create Lot Modal */}
