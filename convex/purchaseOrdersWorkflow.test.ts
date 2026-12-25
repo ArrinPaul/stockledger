@@ -79,3 +79,15 @@ describe("purchaseOrders partial receipts, price history, and reorder suggestion
     expect(history[0].unitCost).toBe(2.4);
   });
 });
+
+it("an order without a supplier still records what was paid", async () => {
+  const { a } = await seedWorld();
+  const org = { organizationId: a.orgId };
+  const resourceId = await a.as.MANAGER.mutation(api.resources.createResource, { ...org, name: "Tape", type: "PACKAGING", stockQuantity: 0 });
+  const id = await a.as.MANAGER.mutation(api.purchaseOrders.createPurchaseOrder, { ...org, resourceId, quantity: 4, unitCost: 3 });
+  await a.as.MANAGER.mutation(api.purchaseOrders.markOrdered, { id });
+  await a.as.MANAGER.mutation(api.purchaseOrders.receivePurchaseOrder, { id });
+  const [row] = await a.as.MANAGER.query(api.purchaseOrders.getSupplierPriceHistory, { ...org, resourceId });
+  expect(row).toMatchObject({ unitCost: 3, quantity: 4 });
+  expect(row.supplierName).toBeUndefined();
+});

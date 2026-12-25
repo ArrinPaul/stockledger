@@ -377,7 +377,7 @@ export const shipSalesOrder = orgMutation({
       const available = allocs.reduce((s, a) => s + a.allocatedQuantity, 0);
       if (available < line.quantity) {
         throw new ConvexError(
-          `Insufficient shippable stock for a line (expired, recalled and on-hold lots are excluded). Available: ${available}, Requested: ${line.quantity}`
+          `Insufficient shippable stock: only ${available} of ${line.quantity} units can still be shipped. The rest has expired, is on hold or was recalled. Cancel the order or allocate other stock.`
         );
       }
 

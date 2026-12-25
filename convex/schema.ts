@@ -686,7 +686,7 @@ export default defineSchema({
   // Historical supplier pricing captured on PO receipts
   supplierPriceHistory: defineTable({
     organizationId: v.id("organizations"),
-    supplierId: v.id("suppliers"),
+    supplierId: v.optional(v.id("suppliers")), // missing when the order named none; the price still counts for valuation
     resourceId: v.id("resources"),
     purchaseOrderId: v.id("purchaseOrders"),
     unitCost: v.number(),

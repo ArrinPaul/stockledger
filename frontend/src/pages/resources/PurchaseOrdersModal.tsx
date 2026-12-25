@@ -327,7 +327,7 @@ export function PurchaseOrdersModal({
                 className="px-3 py-1.5 flex items-center justify-between text-xs"
               >
                 <span className="text-[var(--text-primary)]">
-                  {h.resourceName} · {h.supplierName}
+                  {h.resourceName}{h.supplierName ? ` · ${h.supplierName}` : ""}
                 </span>
                 <span className="font-mono text-[var(--text-secondary)]">
                   {formatCurrency(h.unitCost, { currency: selectedOrganization?.currency, locale: i18n.language })} × {h.quantity.toLocaleString()} (
