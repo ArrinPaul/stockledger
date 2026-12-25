@@ -1,6 +1,6 @@
 # Webhooks
 
-Settings, API and webhooks, creates a webhook: an HTTPS address and the events it wants (or `*` for all).
+Settings, API and webhooks, creates a webhook: an HTTPS address (`http://localhost` also works, for development) and the events it wants (or `*` for all).
 Events are the names of business actions, for example `CREATE_ITEM`, `ALLOCATION_CREATED`, `SHIP_SALES_ORDER`.
 The full list is `WEBHOOK_EVENTS` in `convex/lib/webhookEvents.ts`. Management and security actions
 (API keys, roles, permissions, settings) are never sent.

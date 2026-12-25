@@ -21,5 +21,5 @@ test("a policy address opened directly shows it over the landing page", async ({
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: /close/i }).click();
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
 });

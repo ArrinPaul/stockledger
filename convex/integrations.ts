@@ -3,6 +3,7 @@ import { internalAction, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
+import { isModuleEnabled } from "./lib/modules";
 import { logAudit } from "./lib/activity";
 import { ALL_EVENTS, isWebhookEvent, wantsEvent } from "./lib/webhookEvents";
 import { reserve } from "./lib/usageLimits";
@@ -91,6 +92,7 @@ export const revokeApiKey = orgMutation({
   roles: ["ADMIN"],
   handler: async (ctx, args) => {
     const doc = await ctx.getOrgDoc("apiKeys", args.id, "API key");
+    if (doc.revokedAt !== undefined) return args.id; // keeps the date it stopped working
     await ctx.db.patch(args.id, { revokedAt: Date.now() });
     await logAudit(ctx, {
       action: "REVOKE_API_KEY",
@@ -118,26 +120,34 @@ export const verifyApiKey = internalQuery({
   },
 });
 
+const pageArgs = { organizationId: v.id("organizations"), cursor: v.optional(v.string()), limit: v.optional(v.number()) };
+
+/** Removed items are left out, as in the app, so a page can hold fewer than `limit`: follow nextCursor until it is null. */
 export const listItemsForApi = internalQuery({
-  args: { organizationId: v.id("organizations"), cursor: v.optional(v.string()), limit: v.optional(v.number()) },
+  args: pageArgs,
   handler: async (ctx, args) => {
-    const numItems = Math.min(Math.max(Math.floor(args.limit ?? 100), 1), 200);
+    const numItems = args.limit ?? 100;
     const page = await ctx.db
       .query("items")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .paginate({ numItems, cursor: args.cursor ?? null });
     return { items: page.page, nextCursor: page.isDone ? null : page.continueCursor };
   },
 });
 
 export const listMovementsForApi = internalQuery({
-  args: { organizationId: v.id("organizations") },
+  args: pageArgs,
   handler: async (ctx, args) => {
-    return await ctx.db
+    const page = await ctx.db
       .query("stockMovements")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
       .order("desc")
-      .take(200);
+      .paginate({ numItems: args.limit ?? 200, cursor: args.cursor ?? null });
+    return {
+      movements: page.page.map(({ performedBy: _person, ...rest }) => rest),
+      nextCursor: page.isDone ? null : page.continueCursor,
+    };
   },
 });
 
@@ -159,8 +169,11 @@ function isInternalHost(hostname: string): boolean {
   return false;
 }
 
+// A public name can still point at an internal address. Webhooks are sent from Convex's servers, whose own network
+// refuses that, so nothing of this app can be reached that way.
 /** Returns why a webhook URL is not allowed, or null. Local http://localhost stays allowed for development. */
 export function webhookUrlProblem(url: string): string | null {
+  if (url.length > 2000) return "Webhook URL can have at most 2,000 characters";
   let parsed: URL;
   try {
     parsed = new URL(url.trim());
@@ -279,6 +292,8 @@ export const deleteWebhook = orgMutation({
 export const getActiveWebhooksForEvent = internalQuery({
   args: { organizationId: v.id("organizations"), event: v.string() },
   handler: async (ctx, args) => {
+    const org = await ctx.db.get(args.organizationId);
+    if (!org || !isModuleEnabled(org.enabledModules, "webhooks")) return [];
     const hooks = await ctx.db
       .query("webhooks")
       .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
@@ -298,9 +313,10 @@ export const dispatchWebhookEvent = internalAction({
       organizationId: args.organizationId,
       event: args.event,
     });
-    for (const hook of hooks) {
+    // All at once: one slow receiver must not hold up the others
+    await Promise.all(hooks.map(async (hook) => {
       // Re-check at send time: older hooks were saved before the address check existed.
-      if (webhookUrlProblem(hook.url)) continue;
+      if (webhookUrlProblem(hook.url)) return;
       const key = await crypto.subtle.importKey(
         "raw",
         new TextEncoder().encode(hook.secret),
@@ -342,6 +358,6 @@ export const dispatchWebhookEvent = internalAction({
           if (res.status >= 300) console.error(`[webhook] ${hook.url} answered ${res.status} for ${args.event}`);
         })
         .catch((err) => console.error(`[webhook] delivery to ${hook.url} failed for ${args.event}:`, err instanceof Error ? err.message : err));
-    }
+    }));
   },
 });
