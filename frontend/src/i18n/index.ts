@@ -22,6 +22,11 @@ function getInitialLocale(): SupportedLocale {
   return "en";
 }
 
+// Screen readers and hyphenation follow the page's language
+i18n.on("languageChanged", (lng) => {
+  if (typeof document !== "undefined") document.documentElement.lang = lng;
+});
+
 i18n.use(initReactI18next).init({
   resources,
   lng: getInitialLocale(),
@@ -36,6 +41,18 @@ export function setAppLocale(locale: SupportedLocale) {
     /* storage unavailable */
   }
   void i18n.changeLanguage(locale);
+}
+
+/** The workspace's language, for people who have not picked one on this browser. */
+export function applyWorkspaceLocale(locale: string | undefined) {
+  if (!locale) return;
+  try {
+    if (localStorage.getItem(LOCALE_STORAGE_KEY)) return;
+  } catch {
+    /* storage unavailable */
+  }
+  const wanted: SupportedLocale = locale.startsWith("hi") ? "hi" : "en";
+  if (i18n.language !== wanted) void i18n.changeLanguage(wanted);
 }
 
 export function formatNumber(value: number, locale?: string): string {

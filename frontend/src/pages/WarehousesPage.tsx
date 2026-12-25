@@ -169,10 +169,10 @@ function WarehouseBinsModal({
     <div className="space-y-4">
       {canManage && (
         <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input required value={code} onChange={(e) => setCode(e.target.value)} className="input" placeholder={t("warehouses.binCodeEGA")} />
-          <input value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder={t("warehouses.zoneEGCold")} />
+          <input required maxLength={40} aria-label={t("warehouses.binCodeEGA")} value={code} onChange={(e) => setCode(e.target.value)} className="input" placeholder={t("warehouses.binCodeEGA")} />
+          <input maxLength={80} aria-label={t("warehouses.zoneEGCold")} value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder={t("warehouses.zoneEGCold")} />
           <div className="flex gap-2">
-            <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder={t("warehouses.cap")} />
+            <input type="number" min={1} aria-label={t("warehouses.cap")} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder={t("warehouses.cap")} />
             <Button type="submit" variant="primary" disabled={saving || !code.trim()}>{t("resources.add")}</Button>
           </div>
         </form>
@@ -184,17 +184,18 @@ function WarehouseBinsModal({
           <p className="p-4 text-xs text-[var(--text-muted)]">{t("warehouses.noBinsZonesDefinedFor")} {warehouse.name}.</p>
         ) : (
           bins.map((b) => (
-            <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-              <div>
+            <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-mono font-semibold text-[var(--text-primary)]">{b.code}</span>
                 {b.zone && <span className="ml-2 text-[var(--text-secondary)]">· {b.zone}</span>}
-                {b.capacity !== undefined && <span className="ml-2 text-[var(--text-muted)]">({b.capacity} cap)</span>}
+                {b.capacity !== undefined && <span className="ml-2 text-[var(--text-muted)]">({t("warehouses.binCapacity", { count: b.capacity })})</span>}
               </div>
               {canManage && (
                 <button
                   type="button"
                   onClick={() => deleteBin({ id: b._id }).then(() => addToast(t("warehouses.binDeleted"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
-                  className="text-[var(--status-danger-text)] hover:underline"
+                  aria-label={`${t("warehouses.remove")}: ${b.code}`}
+                  className="shrink-0 text-[var(--status-danger-text)] hover:underline"
                 >
                   {t("warehouses.remove")}
                 </button>
@@ -435,7 +436,7 @@ export default function WarehousesPage() {
       {bulkSelectMode && selectedWarehouses.size > 0 && (
         <div className="card px-4 py-3 flex items-center justify-between" style={{ background: "var(--accent-subtle)" }}>
           <span className="text-xs font-medium" style={{ color: "var(--accent-text)" }}>
-            {selectedWarehouses.size} warehouses selected
+            {t("listCommon.selected", { count: selectedWarehouses.size })}
           </span>
           <Button variant="danger" size="sm" onClick={handleBulkDelete}>
             {t("warehouses.deleteSelected")}
@@ -500,7 +501,7 @@ export default function WarehousesPage() {
               <tr key={w._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 {bulkSelectMode && (
                   <td className="px-5 py-4">
-                    <input type="checkbox" aria-label={`Select ${w.name}`} checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
+                    <input type="checkbox" aria-label={t("listCommon.selectName", { name: w.name })} checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
                       className="rounded" style={{ accentColor: "var(--brand-600)" }} />
                   </td>
                 )}
@@ -521,9 +522,9 @@ export default function WarehousesPage() {
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{formatDate(w.createdAt)}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
-                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
-                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" aria-label={t("warehouses.binsFor", { name: w.name })} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
+                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={t("listCommon.editName", { name: w.name })}><Pencil size={15} aria-hidden="true" /></button>}
+                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={t("listCommon.deleteName", { name: w.name })}><Trash2 size={15} aria-hidden="true" /></button>}
                   </div>
                 </td>
               </tr>

@@ -1,8 +1,17 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
 import { MANAGE_ROLES } from "./lib/auth";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { logAudit } from "./lib/activity";
+
+/** "Tools" and "tools" next to each other are one category typed twice. The same name under another parent is fine. */
+async function checkFreeName(ctx: QueryCtx, organizationId: Id<"organizations">, name: string, parentId: Id<"itemCategories"> | undefined, self?: Id<"itemCategories">) {
+  const all = await ctx.db.query("itemCategories").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect();
+  if (all.some((c) => c._id !== self && c.parentId === parentId && c.name.trim().toLowerCase() === name.toLowerCase())) {
+    throw new ConvexError(`There is already a category called "${name}"`);
+  }
+}
 
 export const listCategories = orgQuery({
   args: { organizationId: v.id("organizations") },
@@ -33,6 +42,7 @@ export const createCategory = orgMutation({
         throw new ConvexError("Parent category not found");
       }
     }
+    await checkFreeName(ctx, args.organizationId, name, args.parentId);
     const now = Date.now();
     const id = await ctx.db.insert("itemCategories", {
       organizationId: args.organizationId,
@@ -99,6 +109,9 @@ export const updateCategory = orgMutation({
       updates.parentId = args.parentId;
     }
 
+    if (updates.name !== undefined || updates.parentId !== undefined) {
+      await checkFreeName(ctx, doc.organizationId, updates.name ?? doc.name, updates.parentId ?? doc.parentId, args.id);
+    }
     await ctx.db.patch(args.id, updates);
     await logAudit(ctx, {
       action: "UPDATE_CATEGORY",

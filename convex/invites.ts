@@ -82,7 +82,7 @@ export const acceptInvite = action({
   handler: async (ctx, args) => {
     const userId = await currentUserId(ctx);
     const allowed = await ctx.runMutation(internal.authInternal.consumeRateLimit, { key: `invite-accept:${userId}`, maxAttempts: 20, windowMs: HOUR });
-    if (!allowed) throw new ConvexError("Too many attempts. Please wait a few minutes and try again.");
+    if (!allowed) throw new ConvexError("Too many attempts. Please wait up to an hour and try again.");
     await ctx.runMutation(internal.invitesInternal.applyInvite, { userId, tokenHash: await sha256Hex(args.token) });
     return { ok: true as const };
   },

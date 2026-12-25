@@ -6,7 +6,7 @@ import { TERMS_VERSION } from "../../../convex/lib/legal";
 import { useAuth } from "../auth/authContext";
 import legal from "../legal/documents.json";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { LegalLink } from "./LegalLinks";
+import { LegalLink, type LegalSlug } from "./LegalLinks";
 import Modal from "./Modal";
 import { Button } from "./ui";
 
@@ -43,7 +43,7 @@ export default function PolicyGate({ acceptedVersion, children }: { acceptedVers
           {legal.documents.map((d) => (
             <li key={d.slug}>
               <LegalLink slug={d.slug} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-[var(--surface-subtle)]">
-                <span>{d.title}</span>
+                <span className="min-w-0">{t(`policies.names.${d.slug as LegalSlug}`)}</span>
                 <span className="text-[var(--accent-text)] underline">{t("policies.read")}</span>
               </LegalLink>
             </li>

@@ -55,7 +55,7 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             required
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => { setPassword(e.target.value); setError(null); }}
             hint={t("auth.reset.hint")}
           />
           <Input
@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
             autoComplete="new-password"
             required
             value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
+            onChange={(e) => { setConfirm(e.target.value); setError(null); }}
             error={mismatch ? t("auth.reset.mismatch") : undefined}
           />
           {error && <FormMessage kind="error">{error}</FormMessage>}

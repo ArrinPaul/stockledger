@@ -117,6 +117,9 @@
             ["stockwell_locale", "Remember English or Hindi", "You clear site data"],
             ["stockwell_current_org", "Remember which workspace you last opened", "You clear site data"],
             ["stockwell_nav_folded", "Remember whether the menu is folded", "You clear site data"],
+            ["Pending invitation", "Finish joining a workspace after you sign in or sign up", "You join the workspace, or clear site data"],
+            ["stockwell_setup_step", "Continue workspace setup where you stopped", "Setup is finished"],
+            ["Offline copy of the app's files", "Open the app faster and show a message when you are offline. It holds no data of yours", "The app is updated, or you clear site data"],
             ["Dismissed notices", "Hide a checklist or announcement you closed", "You clear site data"]
           ],
           "p": [

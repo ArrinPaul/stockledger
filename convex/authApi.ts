@@ -40,7 +40,7 @@ function verificationRequired(): boolean {
 
 async function limit(ctx: ActionCtx, key: string, maxAttempts: number, windowMs: number) {
   const ok = await ctx.runMutation(internal.authInternal.consumeRateLimit, { key, maxAttempts, windowMs });
-  if (!ok) throw new ConvexError("Too many attempts. Please wait a few minutes and try again.");
+  if (!ok) throw new ConvexError("Too many attempts. Please wait up to an hour and try again.");
 }
 
 interface TokenPair {

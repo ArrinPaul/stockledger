@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { applyWorkspaceLocale } from "../i18n";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { CustomDomainConfig, IndustryProfile } from "../types";
 
@@ -76,6 +77,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const setCurrentOrgId = useCallback((id: Id<"organizations"> | null) => setStoredOrgId(id), []);
 
   const selectedOrganization = organizations?.find((o) => o._id === currentOrgId);
+  const locale = selectedOrganization?.locale;
+  useEffect(() => applyWorkspaceLocale(locale), [locale]);
 
   return (
     <OrganizationContext.Provider value={{ currentOrgId, setCurrentOrgId, organizations, isLoading, selectedOrganization }}>

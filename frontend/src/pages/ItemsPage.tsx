@@ -185,12 +185,12 @@ export default function ItemsPage() {
 
   async function handleLink(itemId: string, resourceId: string, qty: number) {
     const err = await linkResource(itemId, resourceId, qty);
-    addToast(err ?? "Resource linked", err ? "error" : "success");
+    addToast(err ?? t("items.resourceLinked"), err ? "error" : "success");
   }
 
   async function handleUnlink(itemId: string, resourceId: string) {
     const err = await unlinkResource(itemId, resourceId);
-    addToast(err ?? "Resource unlinked", err ? "error" : "info");
+    addToast(err ?? t("items.resourceUnlinked"), err ? "error" : "info");
   }
 
   // Bulk operations
@@ -438,7 +438,7 @@ export default function ItemsPage() {
                     <td className="px-5 py-4">
                       <input 
                         type="checkbox" 
-                        aria-label={`Select ${c.name}`}
+                        aria-label={t("listCommon.selectName", { name: c.name })}
                         checked={selectedItems.has(c._id)}
                         onChange={() => toggleItemSelection(c._id)}
                         className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
@@ -451,7 +451,7 @@ export default function ItemsPage() {
                   <td className="px-5 py-4 tabular-nums" style={{ color: (c.quantity ?? 0) <= 0 ? "var(--status-danger-text)" : "var(--text-secondary)", fontWeight: (c.quantity ?? 0) <= 0 ? 500 : undefined }}>{t("listCommon.units", { count: c.quantity ?? 0, n: (c.quantity ?? 0).toLocaleString() })}</td>
                   <td className="px-5 py-4">
                     <div className="group relative inline-block">
-                      <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
+                      <select aria-label={t("listCommon.statusFor", { name: c.name })} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
                         style={{
                           backgroundColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).bg,
                           color: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).text,
@@ -488,8 +488,8 @@ export default function ItemsPage() {
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{formatDate(c.createdAt)}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={t("listCommon.editName", { name: c.name })}><Pencil size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={t("listCommon.deleteName", { name: c.name })}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>

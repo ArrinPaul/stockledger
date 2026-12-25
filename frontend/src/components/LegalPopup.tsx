@@ -1,7 +1,7 @@
-import { useCallback, useEffect, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Modal from "./Modal";
-import { BRAND } from "../config/brand";
+import { usePageTitle } from "../hooks/usePageTitle";
 import legal from "../legal/documents.json";
 
 // Legal text is English only on purpose: a translation of a legal document needs a professional translator.
@@ -67,13 +67,9 @@ export default function LegalPopup({ slug }: { slug: string }) {
   const navigate = useNavigate();
   const opened = !!(useLocation().state as { background?: unknown } | null)?.background;
   const doc = DOCS.find((d) => d.slug === slug) ?? DOCS[0];
-  useEffect(() => {
-    const before = document.title;
-    document.title = `${doc.title} · ${BRAND.name}`;
-    return () => { document.title = before; };
-  }, [doc.title]);
-  // Back to the page underneath, or to the landing page when the address was opened directly.
-  const close = useCallback(() => (opened ? navigate(-1) : navigate("/home", { replace: true })), [opened, navigate]);
+  usePageTitle(doc.title);
+  // Back to the page underneath, or to the start page (the app, when signed in) when the address was opened directly.
+  const close = useCallback(() => (opened ? navigate(-1) : navigate("/", { replace: true })), [opened, navigate]);
 
   return (
     <Modal open onClose={close} title={doc.title} wide>

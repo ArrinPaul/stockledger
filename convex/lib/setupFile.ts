@@ -9,7 +9,9 @@ export const SETUP_FORMAT = "stockwell-setup";
 /** Files exported before the rename still load. */
 const LEGACY_SETUP_FORMAT = "stockledger-setup";
 export const SETUP_VERSION = 1;
-export const SETUP_MAX_BYTES = 64 * 1024;
+export const SETUP_MAX_BYTES = 128 * 1024;
+/** Export stops with a message above these, so nothing is left out silently. */
+export const SETUP_LIMITS = { categories: 500, units: 200, customFields: 100 };
 
 const INDUSTRIES = ["AGRICULTURE", "GENERAL", "RETAIL", "MANUFACTURING", "COLD_CHAIN"] as const;
 const FIELD_TYPES = ["text", "longtext", "number", "currency", "boolean", "select", "multiselect", "date"] as const;
@@ -103,9 +105,9 @@ export function parseSetup(raw: string, knownWidgetTypes: readonly string[]): Pa
             return m as ModuleId;
           });
 
-    const categories = list(data.categories, "categories", 100).map((c, i) => text(c, `categories[${i}]`, 80));
+    const categories = list(data.categories, "categories", SETUP_LIMITS.categories).map((c, i) => text(c, `categories[${i}]`, 80));
 
-    const units: TemplateUnit[] = list(data.units, "units", 50).map((u, i) => {
+    const units: TemplateUnit[] = list(data.units, "units", SETUP_LIMITS.units).map((u, i) => {
       if (!isObject(u)) return fail(`units[${i}] must be an object`);
       onlyKeys(u, ["name", "symbol", "baseUnitSymbol", "conversionFactor"], `units[${i}]`);
       const f = u.conversionFactor;
@@ -113,16 +115,16 @@ export function parseSetup(raw: string, knownWidgetTypes: readonly string[]): Pa
       return { name: text(u.name, `units[${i}].name`, 60), symbol: text(u.symbol, `units[${i}].symbol`, 12), baseUnitSymbol: text(u.baseUnitSymbol, `units[${i}].baseUnitSymbol`, 12), conversionFactor: f as number };
     });
 
-    const customFields: TemplateField[] = list(data.customFields, "customFields", 50).map((f, i) => {
+    const customFields: TemplateField[] = list(data.customFields, "customFields", SETUP_LIMITS.customFields).map((f, i) => {
       if (!isObject(f)) return fail(`customFields[${i}] must be an object`);
       onlyKeys(f, ["name", "key", "fieldType", "options"], `customFields[${i}]`);
-      const key = text(f.key, `customFields[${i}].key`, 40);
-      if (!/^[a-z][a-z0-9_]*$/.test(key)) fail(`customFields[${i}].key must be lowercase letters, numbers and underscores`);
+      const key = text(f.key, `customFields[${i}].key`, 80);
+      if (!/^[a-z0-9][a-z0-9_]*$/.test(key)) fail(`customFields[${i}].key must be lowercase letters, numbers and underscores`);
       const fieldType = f.fieldType;
       if (typeof fieldType !== "string" || !(FIELD_TYPES as readonly string[]).includes(fieldType)) fail(`customFields[${i}].fieldType is not supported`);
       const out: TemplateField = { name: text(f.name, `customFields[${i}].name`, 80), key, fieldType: fieldType as TemplateField["fieldType"] };
       if (fieldType === "select" || fieldType === "multiselect") {
-        const options = list(f.options, `customFields[${i}].options`, 50).map((o, j) => text(o, `customFields[${i}].options[${j}]`, 60));
+        const options = list(f.options, `customFields[${i}].options`, 200).map((o, j) => text(o, `customFields[${i}].options[${j}]`, 200));
         if (options.length === 0) fail(`customFields[${i}] needs at least one option`);
         out.options = options;
       } else if (f.options !== undefined) {

@@ -45,7 +45,7 @@ describe("reading a setup file", () => {
     expect(bad(file({ customFields: [{ name: "X", key: "x", fieldType: "select" }] }))).toMatch(/at least one option/);
     expect(bad(file({ modules: ["lots", "magic"] }))).toMatch(/not a known module/);
     expect(bad(file({ categories: ["ok", "bad\u0000name"] }))).toMatch(/hidden characters/);
-    expect(bad(file({ categories: Array.from({ length: 101 }, (_, i) => `c${i}`) }))).toMatch(/at most 100/);
+    expect(bad(file({ categories: Array.from({ length: 501 }, (_, i) => `c${i}`) }))).toMatch(/at most 500/);
     expect(bad(file({ units: [{ name: "x", symbol: "x", baseUnitSymbol: "x", conversionFactor: 0 }] }))).toMatch(/positive/);
     expect(bad("x".repeat(SETUP_MAX_BYTES + 1))).toMatch(/too large/);
   });

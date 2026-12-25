@@ -9,6 +9,7 @@ import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 import { Button } from "../../components/ui";
+import AdminOnlyNote from "./AdminOnlyNote";
 
 export default function IntegrationsSection() {
   const { t } = useTranslation();
@@ -42,6 +43,7 @@ export default function IntegrationsSection() {
 
   return (
     <div className="space-y-5">
+      {!isAdmin && <AdminOnlyNote />}
       {isAdmin && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* API Keys */}

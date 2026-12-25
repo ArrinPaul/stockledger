@@ -172,6 +172,13 @@ function PublicRoute() {
   return isSignedIn ? <Navigate to={from ?? "/"} replace /> : <Outlet />;
 }
 
+/** The marketing page; someone already signed in belongs in the app. */
+function HomeEntry() {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return <LoadingFallback />;
+  return isSignedIn ? <Navigate to="/" replace /> : <LandingPage />;
+}
+
 function RootEntry() {
   const { isLoaded, isSignedIn } = useAuth();
   if (!isLoaded) return <LoadingFallback />;
@@ -181,11 +188,12 @@ function RootEntry() {
 /** All routes. At a legal document's address the page underneath stays as it was and the document opens over it. */
 function AppRoutes() {
   const location = useLocation();
+  const { isSignedIn } = useAuth();
   const slug = LEGAL_SLUGS.find((s) => location.pathname === `/${s}`);
   const background = (location.state as { background?: typeof location } | null)?.background;
   return (
     <>
-      <Routes location={slug ? (background ?? "/home") : location}>
+      <Routes location={slug ? (background ?? (isSignedIn ? "/" : "/home")) : location}>
         {/* Public routes: redirect to the app when already signed in */}
         <Route element={<PublicRoute />}>
           <Route path="/login" element={<LoginPage />} />
@@ -197,7 +205,7 @@ function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/accept-invite" element={<AcceptInvitePage />} />
         <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
-        <Route path="/home" element={<LandingPage />} />
+        <Route path="/home" element={<HomeEntry />} />
 
         {/* Root: Landing page when signed out, Dashboard when signed in */}
         <Route path="/" element={<RootEntry />}>

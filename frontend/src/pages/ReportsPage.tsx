@@ -306,7 +306,7 @@ export default function ReportsPage() {
                             onChange={(e) => setStartDate(e.target.value)}
                             className="input text-sm w-auto min-w-0"
                         />
-                        <span style={{ color: "var(--text-muted)" }}>to</span>
+                        <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>–</span>
                         <input
                             type="date"
                             aria-label={t("reports.endDate")}

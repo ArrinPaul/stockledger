@@ -44,7 +44,7 @@ export default function TeamPage({
     | "integrations"
   >(() => {
     const wanted = new URLSearchParams(window.location.search).get("tab");
-    const settingsTabs = ["general", "templates", "modules", "branding", "announcements", "regional", "terminology", "categories", "units", "fields", "alerts", "integrations"];
+    const settingsTabs = ["general", "templates", "modules", "usage", "branding", "announcements", "regional", "terminology", "categories", "units", "fields", "alerts", "integrations"];
     return mode === "settings" ? (wanted && settingsTabs.includes(wanted) ? (wanted as never) : "general") : "members";
   });
 
@@ -55,9 +55,9 @@ export default function TeamPage({
         description={
           mode === "settings"
             ? t("settings.subtitle", {
-                name: selectedOrganization?.name ?? "your organization",
+                name: selectedOrganization?.name ?? "…",
               })
-            : `Members of ${selectedOrganization?.name ?? "your organization"} — your role: ${myRole ? t(`roles.${myRole}`) : "…"}`
+            : t("team.membersOf", { name: selectedOrganization?.name ?? "…", role: myRole ? t(`roles.${myRole}`) : "…" })
         }
       />
 
@@ -191,14 +191,14 @@ export default function TeamPage({
             </button>
           </nav>
           <div className="space-y-5 min-w-0">
-            {tab === "general" && <GeneralSection key={`${selectedOrganization?.industry}-${selectedOrganization?.capacityWarningPct}-${selectedOrganization?.capacityCriticalPct}`} />}
+            {tab === "general" && <GeneralSection />}
             {tab === "templates" && <TemplatesSection />}
             {tab === "modules" && <ModulesSection />}
             {tab === "usage" && <UsageSection />}
             {tab === "branding" && <BrandingSection key={selectedOrganization?._id} />}
             {tab === "announcements" && <AnnouncementsSection />}
-            {tab === "regional" && <RegionalSection key={`${selectedOrganization?.locale}-${selectedOrganization?.currency}-${selectedOrganization?.timezone}-${selectedOrganization?.valuationMethod}`} />}
-            {tab === "terminology" && <TerminologySection key={JSON.stringify(selectedOrganization?.customDomainConfig ?? null)} />}
+            {tab === "regional" && <RegionalSection />}
+            {tab === "terminology" && <TerminologySection />}
             {tab === "categories" && <CategoriesSection />}
             {tab === "units" && <UnitsSection />}
             {tab === "fields" && <CustomFieldsSection />}

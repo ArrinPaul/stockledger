@@ -808,6 +808,15 @@ export default defineSchema({
       modulesReplaced: v.optional(v.boolean()),
       enabledModules: v.optional(v.array(v.string())),
     }),
+    // What the template set, so undo leaves alone what was changed after it. Missing on older rows.
+    applied: v.optional(
+      v.object({
+        industry: v.optional(industryValidator),
+        terms: v.optional(v.any()),
+        enabledModules: v.optional(v.array(v.string())),
+        dashboardVersion: v.optional(v.number()),
+      })
+    ),
     added: v.object({ categories: v.number(), units: v.number(), fields: v.number(), rules: v.number() }),
     revertedAt: v.optional(v.number()),
   }).index("by_organization", ["organizationId"]),

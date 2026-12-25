@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { browserTimeZone, CURRENCIES, currencyLabel, timeZones } from "../utils/region";
 import { formatDate } from "../utils/formatDate";
 import SecondAdminCard from "./team/SecondAdminCard";
 import { onboardingOpensAt } from "../utils/onboardingGate";
@@ -18,6 +19,7 @@ import TemplatesSection from "./team/TemplatesSection";
 import ModulesSection from "./team/ModulesSection";
 import BrandingSection from "./team/BrandingSection";
 
+const STEP_KEY = "stockwell_setup_step";
 const STEPS = ["workspace", "template", "modules", "branding", "finish"] as const;
 type Step = (typeof STEPS)[number];
 
@@ -28,24 +30,47 @@ export default function OnboardingPage() {
   const { currentOrgId, selectedOrganization } = useOrganization();
   const { addToast } = useToast();
   useApplyBranding(); // shows the chosen colour while it is picked
-  const rename = useMutation(api.organizations.updateOrganization);
+  const updateOrganization = useMutation(api.organizations.updateOrganization);
   const finish = useMutation(api.onboarding.completeOnboarding);
-  const [index, setIndex] = useState(0);
+  // Kept in the browser, so a refresh or a break does not start over
+  const [index, setIndex] = useState(() => {
+    try {
+      const [org, step] = (localStorage.getItem(STEP_KEY) ?? "").split(":");
+      return org === currentOrgId ? Math.max(0, STEPS.indexOf(step as Step)) : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [region, setRegion] = useState<{ currency?: string; timezone?: string }>({});
   const [name, setName] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [brandingUnsaved, setBrandingUnsaved] = useState(false);
   const step: Step = STEPS[index];
+  const currency = region.currency ?? selectedOrganization?.currency ?? "USD";
+  const timezone = region.timezone ?? selectedOrganization?.timezone ?? browserTimeZone();
+  useEffect(() => {
+    try {
+      localStorage.setItem(STEP_KEY, `${currentOrgId}:${step}`);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [currentOrgId, step]);
   const shownName = name ?? selectedOrganization?.name ?? "";
 
   async function next() {
     if (!currentOrgId) return;
     setBusy(true);
     try {
-      if (step === "workspace" && name !== undefined && name.trim() && name.trim() !== selectedOrganization?.name) {
-        await rename({ id: currentOrgId, name: name.trim() });
+      if (step === "workspace") {
+        await updateOrganization({ id: currentOrgId, currency, timezone, ...(name?.trim() ? { name: name.trim() } : {}) });
       }
       if (step === "finish") {
         await finish({ organizationId: currentOrgId });
+        try {
+          localStorage.removeItem(STEP_KEY);
+        } catch {
+          /* storage unavailable */
+        }
         return; // the gate opens the app as soon as the workspace is marked done
       }
       setIndex((i) => Math.min(STEPS.length - 1, i + 1));
@@ -70,8 +95,8 @@ export default function OnboardingPage() {
         </button>
       </header>
 
-      <div className="flex-1 mx-auto w-full max-w-5xl px-5 sm:px-8 py-8 grid gap-8 lg:grid-cols-[220px_1fr] items-start">
-        <nav aria-label={t("onboarding.stepsLabel")}>
+      <div className="flex-1 mx-auto w-full max-w-5xl px-5 sm:px-8 py-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[220px_minmax(0,1fr)] items-start">
+        <nav aria-label={t("onboarding.stepsLabel")} className="min-w-0">
           <ol className="flex lg:flex-col gap-2 lg:gap-1 overflow-x-auto">
             {STEPS.map((s, i) => {
               const done = i < index;
@@ -97,8 +122,22 @@ export default function OnboardingPage() {
 
           {step === "workspace" && (
             <div className="max-w-xl space-y-4">
-              <div className="card p-5">
+              <div className="card p-5 space-y-4">
                 <Input label={t("onboarding.workspaceName")} value={shownName} maxLength={100} onChange={(e) => setName(e.target.value)} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block min-w-0 space-y-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <span>{t("onboarding.currency")}</span>
+                    <select className="input w-full" value={currency} onChange={(e) => setRegion((r) => ({ ...r, currency: e.target.value }))}>
+                      {CURRENCIES.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
+                    </select>
+                  </label>
+                  <label className="block min-w-0 space-y-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                    <span>{t("onboarding.timezone")}</span>
+                    <select className="input w-full" value={timezone} onChange={(e) => setRegion((r) => ({ ...r, timezone: e.target.value }))}>
+                      {timeZones(timezone).map((z) => <option key={z}>{z}</option>)}
+                    </select>
+                  </label>
+                </div>
               </div>
               <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
                 {(["comingUp", "finishNote", "teamWaits"] as const).map((k) => (

@@ -5,6 +5,7 @@ import BrandMark from "../BrandMark";
 import { LegalLink } from "../LegalLinks";
 import { Check, Languages, Moon, Sun } from "lucide-react";
 import { setAppLocale } from "../../i18n";
+import { usePageTitle } from "../../hooks/usePageTitle";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Input } from "../ui";
 import { BRAND } from "../../config/brand";
@@ -22,6 +23,7 @@ interface AuthShellProps {
 /** Shared two-panel layout for sign-in, sign-up and account-recovery screens. */
 export function AuthShell({ eyebrow, headline, description, title, subtitle, children, footer }: AuthShellProps) {
   const { t } = useTranslation();
+  usePageTitle(title);
   return (
     <div className="min-h-screen flex" style={{ background: "var(--surface)" }}>
       <aside
@@ -40,7 +42,7 @@ export function AuthShell({ eyebrow, headline, description, title, subtitle, chi
             <p className="font-display font-semibold text-base leading-none" style={{ color: "var(--rail-text)" }}>
               {BRAND.name}
             </p>
-            <p className="text-xs mt-1" style={{ color: "var(--rail-text-muted)" }}>{BRAND.tagline}</p>
+            <p className="text-xs mt-1" style={{ color: "var(--rail-text-muted)" }}>{t("auth.shell.tagline")}</p>
           </div>
         </div>
 

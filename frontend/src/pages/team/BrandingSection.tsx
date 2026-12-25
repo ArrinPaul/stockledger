@@ -75,6 +75,10 @@ export default function BrandingSection({ embedded = false, onDirtyChange }: { e
       if (!currentOrgId) return;
       if (!(LOGO_TYPES as readonly string[]).includes(file.type)) return void addToast(t("branding.logoBadType"), "error");
       if (file.size > LOGO_MAX_BYTES) return void addToast(t("branding.logoTooBig"), "error");
+      // A renamed text file also calls itself an image; only the browser opening it proves it is one
+      const picture = await createImageBitmap(file).catch(() => null);
+      if (!picture) return void addToast(t("branding.logoBadType"), "error");
+      picture.close();
       const url = await makeUploadUrl({ organizationId: currentOrgId });
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": file.type }, body: file });
       if (!res.ok) throw new Error(t("branding.uploadFailed"));

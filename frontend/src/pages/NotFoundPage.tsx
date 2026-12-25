@@ -1,5 +1,7 @@
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "../auth/authContext";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { useNavigate, Link } from "react-router-dom";
 import { Compass, ArrowLeft, Home } from "lucide-react";
 import BrandMark from "../components/BrandMark";
@@ -16,6 +18,8 @@ const QUICK_LINKS = [
 export default function NotFoundPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { isSignedIn } = useAuth();
+  usePageTitle(t("notFound.pageNotFound"));
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--bg-primary)" }}>
@@ -34,18 +38,18 @@ export default function NotFoundPage() {
             </div>
             <div>
               <p className="text-xs font-mono font-semibold text-[var(--text-muted)]">
-                Error 404 · Page not found
+                404
               </p>
               <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mt-1">
-                {t("notFound.workspacePageNotFound")}
+                {t("notFound.pageNotFound")}
               </h1>
               <p className="text-sm text-[var(--text-secondary)] mt-2 leading-relaxed">
-                {t("notFound.thisUrlDoesNotMatch")}
+                {t(isSignedIn ? "notFound.thisUrlDoesNotMatch" : "notFound.visitorBody")}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          {isSignedIn && <div className="grid grid-cols-2 gap-2">
             {QUICK_LINKS.map((item) => (
               <Link
                 key={item.to}
@@ -55,7 +59,7 @@ export default function NotFoundPage() {
                 {item.label}
               </Link>
             ))}
-          </div>
+          </div>}
 
           <div className="flex gap-2.5 pt-2 border-t border-[var(--border)]">
             <Button variant="secondary" onClick={() => navigate(-1)}>
@@ -64,7 +68,7 @@ export default function NotFoundPage() {
             </Button>
             <Button variant="primary" onClick={() => navigate("/")}>
               <Home size={14} aria-hidden="true" />
-              {t("notFound.returnToDashboard")}
+              {t(isSignedIn ? "notFound.returnToDashboard" : "notFound.homePage")}
             </Button>
           </div>
         </div>
