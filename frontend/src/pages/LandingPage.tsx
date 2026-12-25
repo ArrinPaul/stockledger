@@ -258,12 +258,12 @@ export default function LandingPage() {
           </span>
           <span className="text-lg font-semibold">{BRAND.name}</span>
         </Link>
-        <nav aria-label={t("landing.primary")} className="flex items-center gap-2 text-sm md:gap-7">
+        <nav aria-label={t("landing.primary")} className="flex items-center gap-0.5 sm:gap-2 text-sm md:gap-7">
           <a href="#product" className="hidden text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:inline">{t("landing.product")}</a>
           <a href="#counts" className="hidden text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:inline">{t("landing.howItCounts")}</a>
           <a href="#setups" className="hidden text-[var(--text-secondary)] hover:text-[var(--text-primary)] md:inline">{t("landing.setups")}</a>
           <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)]" onClick={() => setAppLocale(hindi ? "en" : "hi")} aria-label={t("auth.shell.language")}>
-            <Languages size={15} aria-hidden="true" /> {hindi ? "English" : "हिन्दी"}
+            <Languages size={15} aria-hidden="true" className="max-sm:hidden" /> {hindi ? "English" : "हिन्दी"}
           </button>
           <button
             type="button"
@@ -284,7 +284,7 @@ export default function LandingPage() {
       <section className={`${WRAP} grid items-center gap-12 pb-20 pt-10 lg:pb-32 lg:pt-16 lg:grid-cols-[minmax(0,500px)_1fr] lg:gap-8 lg:pt-14`}>
         <div className="lg:pt-6">
           <p className="text-sm text-[var(--text-muted)]">{t("landing.tagline")}</p>
-          <h1 className="mt-4 font-display text-5xl font-medium leading-[1.02] tracking-[-0.02em] md:text-[68px]">
+          <h1 className={`mt-4 font-display text-5xl font-medium md:text-[68px] ${hindi ? "leading-[1.25] md:leading-[1.2]" : "leading-[1.02] tracking-[-0.02em]"}`}>
             {t("landing.h1")}
           </h1>
           <p className="mt-6 text-lg leading-relaxed text-[var(--text-secondary)]">
