@@ -7,6 +7,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { logAudit } from "./lib/activity";
 import { assertCanMoveIntoOrganization } from "./lib/membership";
+import { consumeKeyedRateLimit } from "./lib/rateLimit";
 import { reserve, spendDaily } from "./lib/usageLimits";
 
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -54,8 +55,10 @@ export const createInviteRecord = internalMutation({
     for (const inv of earlier) {
       if (!inv.acceptedAt && !inv.revokedAt) await ctx.db.patch(inv._id, { revokedAt: now });
     }
-    // In the same transaction, so an invitation refused here costs neither a seat nor one of the day's emails.
+    // In the same transaction, so an invitation refused here costs nothing: no seat, no try and no email.
     await reserve(ctx, args.organizationId, "members");
+    const wait = await consumeKeyedRateLimit(ctx, `auth:invite:${args.organizationId}`, { maxAttempts: 30, windowMs: 60 * 60 * 1000 });
+    if (wait !== null) throw new ConvexError("Too many invitations sent. Please wait up to an hour and try again.");
     if ((await spendDaily(ctx, args.organizationId, "emails")) !== null) {
       throw new ConvexError("This workspace has sent all the emails it can today. Please try again tomorrow.");
     }

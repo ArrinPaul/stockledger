@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { browserTimeZone, CURRENCIES, currencyLabel, timeZones } from "../utils/region";
+import { browserTimeZone, CURRENCIES, currencyFor, currencyLabel, timeZones } from "../utils/region";
 import { formatDate } from "../utils/formatDate";
 import SecondAdminCard from "./team/SecondAdminCard";
 import { onboardingOpensAt } from "../utils/onboardingGate";
@@ -46,8 +46,8 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [brandingUnsaved, setBrandingUnsaved] = useState(false);
   const step: Step = STEPS[index];
-  const currency = region.currency ?? selectedOrganization?.currency ?? "USD";
   const timezone = region.timezone ?? selectedOrganization?.timezone ?? browserTimeZone();
+  const currency = region.currency ?? selectedOrganization?.currency ?? currencyFor(timezone);
   useEffect(() => {
     try {
       localStorage.setItem(STEP_KEY, `${currentOrgId}:${step}`);

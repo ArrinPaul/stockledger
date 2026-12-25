@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { createPersonalUser, expectConvexError, insertWarehouse, seedWorld } from "./test.setup";
 
 beforeAll(() => {
@@ -130,4 +130,17 @@ describe("team invitations", () => {
     expect(JSON.stringify(inv)).not.toMatch(/tokenHash/);
     await expectConvexError(w.b.as.ADMIN.mutation(api.invites.revokeInvite, { organizationId: w.b.orgId, inviteId: inv._id }), /not found/);
   });
+});
+
+it("an invitation refused because the workspace is full does not use up the hour's tries", async () => {
+  const { t, a } = await seedWorld();
+  const record = (n: number) =>
+    t.mutation(internal.invitesInternal.createInviteRecord, { organizationId: a.orgId, email: `p${n}@full.test`, role: "OPERATOR", tokenHash: `h${n}`, invitedBy: a.userIds.ADMIN });
+  let sent = 0;
+  while (await record(sent).then(() => true, () => false)) sent++;
+  for (let i = 0; i < 40; i++) await expectConvexError(record(100 + i), /members|people/i);
+  await t.run(async (ctx) => {
+    for (const inv of await ctx.db.query("orgInvites").take(2)) await ctx.db.patch(inv._id, { revokedAt: 1 });
+  });
+  await record(999);
 });

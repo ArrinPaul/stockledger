@@ -61,7 +61,7 @@ export default function AcceptInvitePage() {
       description={t("invite.description")}
       title={t("invite.title")}
       footer={
-        done ? null : (
+        done || (invite && !isSignedIn) ? null : (
           <Link to={isSignedIn ? "/" : "/login"} className="text-[var(--accent-text)] font-semibold hover:underline">
             {isSignedIn ? t("invite.notNow") : t("auth.verify.goToSignIn")}
           </Link>
