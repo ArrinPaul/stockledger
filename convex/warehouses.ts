@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation } from "./_generated/server";
-import type { MutationCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { isAmount } from "./lib/amount";
@@ -20,6 +20,11 @@ function cleanText(value: string, label: string, max: number) {
 }
 
 // Create a new warehouse (Admin / Manager)
+async function assertNameFree(ctx: QueryCtx, organizationId: Id<"organizations">, name: string, except?: Id<"warehouses">) {
+  const all = await ctx.db.query("warehouses").withIndex("by_organization", (q) => q.eq("organizationId", organizationId)).collect();
+  if (all.some((w) => w._id !== except && w.name.trim().toLowerCase() === name.toLowerCase())) throw new ConvexError(`There is already a warehouse called ${name}`);
+}
+
 export const createWarehouse = orgMutation({
   args: {
     name: v.string(),
@@ -36,6 +41,7 @@ export const createWarehouse = orgMutation({
       throw new ConvexError("Total capacity must be greater than 0");
     }
     const name = cleanText(args.name, "Warehouse name", 100);
+    await assertNameFree(ctx, args.organizationId, name);
     const location = cleanText(args.location, "Location", 200);
     const customFields = await validateCustomFields(ctx, args.organizationId, "warehouse", args.customFields);
 
@@ -111,7 +117,10 @@ export const updateWarehouse = orgMutation({
         { excludeId: args.id, existingValues: warehouse.customFields }
       );
     }
-    if (args.name !== undefined) updates.name = cleanText(args.name, "Warehouse name", 100);
+    if (args.name !== undefined) {
+      updates.name = cleanText(args.name, "Warehouse name", 100);
+      if (updates.name !== warehouse.name) await assertNameFree(ctx, warehouse.organizationId, updates.name, warehouse._id);
+    }
     if (args.location !== undefined) updates.location = cleanText(args.location, "Location", 200);
     if (args.totalCapacity !== undefined) {
       if (!isAmount(args.totalCapacity) || args.totalCapacity <= 0) {

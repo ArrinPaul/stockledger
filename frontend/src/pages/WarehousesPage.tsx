@@ -1,4 +1,6 @@
 import i18n from "../i18n";
+import type { CsvColumn } from "../utils/csv";
+import { csvValue } from "../utils/exportUtils";
 import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, lazy, Suspense, useId } from "react";
@@ -167,10 +169,10 @@ function WarehouseBinsModal({
     <div className="space-y-4">
       {canManage && (
         <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input required value={code} onChange={(e) => setCode(e.target.value)} className="input" placeholder={t("warehouses.binCodeEGA")} />
-          <input value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder={t("warehouses.zoneEGCold")} />
+          <input required maxLength={40} aria-label={t("warehouses.binCodeEGA")} value={code} onChange={(e) => setCode(e.target.value)} className="input" placeholder={t("warehouses.binCodeEGA")} />
+          <input maxLength={80} aria-label={t("warehouses.zoneEGCold")} value={zone} onChange={(e) => setZone(e.target.value)} className="input" placeholder={t("warehouses.zoneEGCold")} />
           <div className="flex gap-2">
-            <input type="number" min={1} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder={t("warehouses.cap")} />
+            <input type="number" min={1} aria-label={t("warehouses.cap")} value={capacity} onChange={(e) => setCapacity(e.target.value)} className="input" placeholder={t("warehouses.cap")} />
             <Button type="submit" variant="primary" disabled={saving || !code.trim()}>{t("resources.add")}</Button>
           </div>
         </form>
@@ -182,17 +184,18 @@ function WarehouseBinsModal({
           <p className="p-4 text-xs text-[var(--text-muted)]">{t("warehouses.noBinsZonesDefinedFor")} {warehouse.name}.</p>
         ) : (
           bins.map((b) => (
-            <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-              <div>
+            <div key={b._id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-mono font-semibold text-[var(--text-primary)]">{b.code}</span>
                 {b.zone && <span className="ml-2 text-[var(--text-secondary)]">· {b.zone}</span>}
-                {b.capacity !== undefined && <span className="ml-2 text-[var(--text-muted)]">({b.capacity} cap)</span>}
+                {b.capacity !== undefined && <span className="ml-2 text-[var(--text-muted)]">({t("warehouses.binCapacity", { count: b.capacity })})</span>}
               </div>
               {canManage && (
                 <button
                   type="button"
                   onClick={() => deleteBin({ id: b._id }).then(() => addToast(t("warehouses.binDeleted"), "info")).catch((e) => addToast(getFriendlyErrorMessage(e), "error"))}
-                  className="text-[var(--status-danger-text)] hover:underline"
+                  aria-label={`${t("warehouses.remove")}: ${b.code}`}
+                  className="shrink-0 text-[var(--status-danger-text)] hover:underline"
                 >
                   {t("warehouses.remove")}
                 </button>
@@ -282,7 +285,7 @@ export default function WarehousesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], message: t("warehouses.warehouseDeleted"), run: deleteWarehouse });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteWarehouse });
   }
 
   // Bulk operations
@@ -303,37 +306,42 @@ export default function WarehousesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedWarehouses], message: t("warehouses.deletedCount", { count: selectedWarehouses.size }), run: deleteWarehouse });
+    deleteWithUndo({ ids: [...selectedWarehouses], run: deleteWarehouse });
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
   }
 
   // CSV Export
+  const importColumns: CsvColumn[] = [
+    { key: "name", label: t("csv.name"), required: true },
+    { key: "location", label: t("csv.location"), required: true },
+    { key: "totalCapacity", label: t("csv.capacity"), aliases: ["capacity"], required: true },
+  ];
+
+  /** Headings and values the import on this page can read back. */
+  function exportTable() {
+    return {
+      headers: [...importColumns.map((c) => c.label), t("csv.used"), t("csv.utilization"), t("csv.created"), ...listCustomFields.map((f) => f.name)],
+      rows: filtered.map((w) => [
+        w.name,
+        w.location,
+        w.totalCapacity,
+        w.usedCapacity,
+        w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
+        formatDate(w.createdAt),
+        ...listCustomFields.map((f) => csvValue(w.customFields?.[f.key])),
+      ]),
+    };
+  }
+
   function handleExport() {
-    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created", ...listCustomFields.map((f) => f.name)];
-    const rows = filtered.map(w => [
-      w.name,
-      w.location,
-      w.totalCapacity.toString(),
-      w.usedCapacity.toString(),
-      (w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0).toString(),
-      formatDate(w.createdAt),
-      ...listCustomFields.map((f) => formatCustomFieldValue(w.customFields?.[f.key])),
-    ]);
+    const { headers, rows } = exportTable();
     exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("warehouses.warehousesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Location", "Total capacity", "Used Capacity", "Utilization %", "Created"];
-    const rows = filtered.map((w) => [
-      w.name,
-      w.location,
-      w.totalCapacity,
-      w.usedCapacity,
-      w.totalCapacity > 0 ? Math.round((w.usedCapacity / w.totalCapacity) * 100) : 0,
-      formatDate(w.createdAt),
-    ]);
+    const { headers, rows } = exportTable();
     exportToExcel(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}`);
     addToast(t("warehouses.warehousesExportedToExcel"), "success");
   }
@@ -428,7 +436,7 @@ export default function WarehousesPage() {
       {bulkSelectMode && selectedWarehouses.size > 0 && (
         <div className="card px-4 py-3 flex items-center justify-between" style={{ background: "var(--accent-subtle)" }}>
           <span className="text-xs font-medium" style={{ color: "var(--accent-text)" }}>
-            {selectedWarehouses.size} warehouses selected
+            {t("listCommon.selected", { count: selectedWarehouses.size })}
           </span>
           <Button variant="danger" size="sm" onClick={handleBulkDelete}>
             {t("warehouses.deleteSelected")}
@@ -493,7 +501,7 @@ export default function WarehousesPage() {
               <tr key={w._id} className="table-row" style={{ borderBottom: "1px solid var(--border-light)" }}>
                 {bulkSelectMode && (
                   <td className="px-5 py-4">
-                    <input type="checkbox" aria-label={`Select ${w.name}`} checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
+                    <input type="checkbox" aria-label={t("listCommon.selectName", { name: w.name })} checked={selectedWarehouses.has(w._id)} onChange={() => toggleSelection(w._id)}
                       className="rounded" style={{ accentColor: "var(--brand-600)" }} />
                   </td>
                 )}
@@ -514,9 +522,9 @@ export default function WarehousesPage() {
                 <td className="px-5 py-4 text-[13px]" style={{ color: "var(--text-muted)" }}>{formatDate(w.createdAt)}</td>
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-0.5 justify-end">
-                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" aria-label={`Bins for ${w.name}`} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
-                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${w.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${w.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                    <button onClick={() => setBinsTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-success-text)] hover:bg-[var(--status-success-bg)] transition-colors" aria-label={t("warehouses.binsFor", { name: w.name })} title={t("warehouses.zonesBins")}><Layers size={15} aria-hidden="true" /></button>
+                    {canManage && <button onClick={() => setEditTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={t("listCommon.editName", { name: w.name })}><Pencil size={15} aria-hidden="true" /></button>}
+                    {canManage && <button onClick={() => setDeleteTarget(w)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={t("listCommon.deleteName", { name: w.name })}><Trash2 size={15} aria-hidden="true" /></button>}
                   </div>
                 </td>
               </tr>
@@ -563,18 +571,15 @@ export default function WarehousesPage() {
         onClose={() => setImportOpen(false)}
         title={t("warehouses.importWarehousesFromCsv")}
         templateFilename="warehouses_template.csv"
-        templateCsv={"name,location,totalCapacity\nCentral Hub,Zone A,1500\nNorth Depot,Highway 4,800"}
-        expectedColumns={["name", "location", "totalCapacity"]}
-        parseRow={(cells, headers) => {
-          const idx = (k: string) => headers.indexOf(k);
-          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
-          const location = (idx("location") >= 0 ? cells[idx("location")] : cells[1]) ?? "";
-          const capRaw = (idx("totalcapacity") >= 0 ? cells[idx("totalcapacity")] : cells[2]) ?? "";
-          const totalCapacity = Number(capRaw);
-          if (!name.trim()) return { error: "Missing name" };
-          if (!location.trim()) return { error: "Missing location" };
-          if (!Number.isFinite(totalCapacity) || totalCapacity <= 0) return { error: "totalCapacity must be > 0" };
-          return { row: { name: name.trim(), location: location.trim(), totalCapacity } };
+        templateCsv={`${importColumns.map((c) => c.label).join(",")}\nCentral Hub,Zone A,1500\nNorth Depot,Highway 4,800`}
+        columns={importColumns}
+        parseRow={(get, num) => {
+          const name = get("name");
+          if (!name) return t("csv.nameMissing");
+          if (!get("location")) return t("csv.locationMissing");
+          const totalCapacity = num("totalCapacity");
+          if (!(totalCapacity > 0)) return t("csv.notNumber", { name: t("csv.capacity") });
+          return { name, location: get("location"), totalCapacity };
         }}
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");
@@ -584,7 +589,7 @@ export default function WarehousesPage() {
         }}
       />
 
-      <Modal open={!!binsTarget} onClose={() => setBinsTarget(null)} title={`Zones & Bins — ${binsTarget?.name}`}>
+      <Modal open={!!binsTarget} onClose={() => setBinsTarget(null)} title={t("warehouses.binsOf", { name: binsTarget?.name ?? "" })}>
         {binsTarget && (
           <WarehouseBinsModal warehouse={binsTarget} canManage={canManage} onClose={() => setBinsTarget(null)} />
         )}

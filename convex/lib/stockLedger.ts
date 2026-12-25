@@ -164,7 +164,7 @@ export async function assertBinCapacity(
     const remaining = bin.capacity - used;
     if (remaining < args.additionalQuantity) {
       throw new ConvexError(
-        `Insufficient capacity in bin ${bin.code}. Available: ${remaining}, Required: ${args.additionalQuantity}`
+        `Insufficient capacity in bin ${bin.code}. Available: ${Math.max(0, remaining)}, Required: ${args.additionalQuantity}`
       );
     }
   }

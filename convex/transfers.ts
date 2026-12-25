@@ -3,6 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { isAmount } from "./lib/amount";
 import { assertNotReserved } from "./lib/reserved";
+import { namesOf } from "./lib/reportRead";
 import { openAndRecent } from "./lib/openAndRecent";
 import { orgMutation, orgQuery } from "./lib/orgFunctions";
 import { enforceRateLimit } from "./lib/rateLimit";
@@ -11,10 +12,6 @@ import { assertBinCapacity, recordStockMovement } from "./lib/stockLedger";
 import { consumeAllocations, insertAllocationsFromSlices, mergeSlices } from "./lib/allocationStock";
 
 const getItem = async (ctx: QueryCtx, id?: Id<"items">): Promise<Doc<"items"> | null> =>
-  id ? await ctx.db.get(id) : null;
-const getWarehouse = async (ctx: QueryCtx, id?: Id<"warehouses">): Promise<Doc<"warehouses"> | null> =>
-  id ? await ctx.db.get(id) : null;
-const getUser = async (ctx: QueryCtx, id?: Id<"users">): Promise<Doc<"users"> | null> =>
   id ? await ctx.db.get(id) : null;
 
 export const createTransfer = orgMutation({
@@ -25,6 +22,8 @@ export const createTransfer = orgMutation({
     toBinId: v.optional(v.id("storageBins")),
     quantity: v.number(),
     notes: v.optional(v.string()),
+    /** The person was told that held or recalled stock is among it, and goes on. */
+    confirmed: v.optional(v.boolean()),
     organizationId: v.id("organizations"),
   },
   handler: async (ctx, args) => {
@@ -61,7 +60,7 @@ export const createTransfer = orgMutation({
     const toRemaining = toWh.totalCapacity - toWh.usedCapacity;
     if (toRemaining < args.quantity) {
       throw new ConvexError(
-        `Insufficient capacity in ${toWh.name}. Available: ${toRemaining}, Required: ${args.quantity}`
+        `Insufficient capacity in ${toWh.name}. Available: ${Math.max(0, toRemaining)}, Required: ${args.quantity}`
       );
     }
     if (args.toBinId) {
@@ -100,6 +99,11 @@ export const createTransfer = orgMutation({
     // Deduct from source allocations (oldest first) and remember lot, batch, expiry and bin
     // of what leaves, so the stock keeps its identity at the destination.
     const slices = mergeSlices(await consumeAllocations(ctx, sourceAllocations, args.quantity));
+    if (!args.confirmed) {
+      const lots = await Promise.all(slices.map((s) => (s.lotId ? ctx.db.get(s.lotId) : null)));
+      const held = lots.filter((l) => l && (l.status === "QA_HOLD" || l.status === "RECALLED")).map((l) => l!.lotNumber);
+      if (held.length > 0) throw new ConvexError(`CONFIRM: Lot ${held.slice(0, 5).join(", ")} is on hold or recalled. Move it only to keep it apart from other stock.`);
+    }
 
     const now = Date.now();
     await ctx.db.patch(args.fromWarehouseId, {
@@ -175,7 +179,7 @@ export const receiveTransfer = orgMutation({
     const remaining = toWh.totalCapacity - toWh.usedCapacity;
     if (remaining < transfer.quantity) {
       throw new ConvexError(
-        `Insufficient capacity in ${toWh.name} to receive transfer. Available: ${remaining}, Required: ${transfer.quantity}`
+        `Insufficient capacity in ${toWh.name} to receive transfer. Available: ${Math.max(0, remaining)}, Required: ${transfer.quantity}`
       );
     }
 
@@ -262,13 +266,7 @@ export const cancelTransfer = orgMutation({
       throw new ConvexError("Source warehouse not found");
     }
 
-    const remaining = fromWh.totalCapacity - fromWh.usedCapacity;
-    if (remaining < transfer.quantity) {
-      throw new ConvexError(
-        `Cannot cancel: ${fromWh.name} no longer has ${transfer.quantity} units of free capacity`
-      );
-    }
-
+    // No capacity check: the goods are coming back whether or not they fit, and the capacity alert says so when they do not.
     const now = Date.now();
     for (const slice of transfer.slices ?? [{ quantity: transfer.quantity }]) {
       // The bin may have been filled or deleted meanwhile. The stock still comes back, just without a bin.
@@ -343,23 +341,22 @@ export const listTransfers = orgQuery({
     const visible = transfers.filter(
       (t) => ctx.canAccessWarehouse(t.fromWarehouseId, "read") || ctx.canAccessWarehouse(t.toWarehouseId, "read")
     );
-    return await Promise.all(
-      visible.map(async (t) => {
-        const [itemDoc, fromWh, toWh, creator] = await Promise.all([
-          getItem(ctx, t.itemId),
-          getWarehouse(ctx, t.fromWarehouseId),
-          getWarehouse(ctx, t.toWarehouseId),
-          getUser(ctx, t.createdBy),
-        ]);
-        const name = itemDoc?.name ?? "Unknown Item";
-        return {
-          ...t,
-          itemName: name,
-          fromWarehouseName: ctx.canAccessWarehouse(t.fromWarehouseId, "read") ? (fromWh?.name ?? "Unknown Warehouse") : "Another warehouse",
-          toWarehouseName: ctx.canAccessWarehouse(t.toWarehouseId, "read") ? (toWh?.name ?? "Unknown Warehouse") : "Another warehouse",
-          createdByName: creator?.name ?? creator?.email ?? "Unknown",
-        };
-      })
-    );
+    const [items, warehouses, people, bins] = await Promise.all([
+      namesOf(ctx, args.organizationId, "items"),
+      namesOf(ctx, args.organizationId, "warehouses"),
+      namesOf(ctx, args.organizationId, "users"),
+      ctx.db.query("storageBins").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+    ]);
+    const nameOf = (id: Id<"warehouses">) => (ctx.canAccessWarehouse(id, "read") ? (warehouses.get(id) ?? "Unknown Warehouse") : "Another warehouse");
+    return visible.map((t) => ({
+      ...t,
+      itemName: (t.itemId && items.get(t.itemId)) ?? "Unknown Item",
+      fromWarehouseName: nameOf(t.fromWarehouseId),
+      toWarehouseName: nameOf(t.toWarehouseId),
+      toBinCode: bins.find((b) => b._id === t.toBinId && ctx.canAccessWarehouse(b.warehouseId, "read"))?.code,
+      createdByName: people.get(t.createdBy) ?? "Former member",
+      canReceive: ctx.canAccessWarehouse(t.toWarehouseId, "write"),
+      canCancel: ctx.canAccessWarehouse(t.fromWarehouseId, "write"),
+    }));
   },
 });

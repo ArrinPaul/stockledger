@@ -33,6 +33,13 @@ export const listUnits = orgQuery({
   },
 });
 
+// The same limits as a setup file (lib/setupFile.ts), so an exported setup can always be imported.
+function unitName(raw: string) {
+  const name = raw.trim();
+  if (!name || name.length > 60) throw new ConvexError("Unit name must be 1–60 characters");
+  return name;
+}
+
 export const createUnit = orgMutation({
   args: {
     organizationId: v.id("organizations"),
@@ -43,22 +50,24 @@ export const createUnit = orgMutation({
   },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
-    const name = args.name.trim();
+    const name = unitName(args.name);
     const symbol = args.symbol.trim();
     const baseUnitSymbol = args.baseUnitSymbol.trim();
-    if (!name || !symbol || !baseUnitSymbol) {
+    if (!symbol || !baseUnitSymbol) {
       throw new ConvexError("Unit name, symbol, and base unit symbol are required");
     }
+    if (symbol.length > 12 || baseUnitSymbol.length > 12) throw new ConvexError("A unit symbol can have at most 12 characters");
     if (!Number.isFinite(args.conversionFactor) || args.conversionFactor <= 0) {
       throw new ConvexError("Conversion factor must be greater than 0");
     }
-    const dup = await ctx.db
+    if (args.conversionFactor > 1e9 || args.conversionFactor < 1e-9) {
+      throw new ConvexError("Conversion factor must be between 0.000000001 and 1,000,000,000");
+    }
+    const units = await ctx.db
       .query("unitDefinitions")
-      .withIndex("by_org_symbol", (q) =>
-        q.eq("organizationId", args.organizationId).eq("symbol", symbol)
-      )
-      .first();
-    if (dup) {
+      .withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId))
+      .collect();
+    if (units.some((u) => u.symbol.toLowerCase() === symbol.toLowerCase())) {
       throw new ConvexError(`Unit "${symbol}" already exists`);
     }
     const now = Date.now();
@@ -80,6 +89,26 @@ export const createUnit = orgMutation({
       details: { name, symbol, baseUnitSymbol, conversionFactor: args.conversionFactor },
     });
     return id;
+  },
+});
+
+/** Only the name: the symbol and factor are part of amounts already recorded. */
+export const renameUnit = orgMutation({
+  args: { id: v.id("unitDefinitions"), name: v.string() },
+  roles: MANAGE_ROLES,
+  handler: async (ctx, args) => {
+    const doc = await ctx.getOrgDoc("unitDefinitions", args.id, "Unit");
+    const name = unitName(args.name);
+    await ctx.db.patch(args.id, { name, updatedAt: Date.now() });
+    await logAudit(ctx, {
+      action: "UPDATE_UNIT",
+      entityType: "unitDefinition",
+      entityId: args.id,
+      performedBy: ctx.user._id,
+      organizationId: doc.organizationId,
+      details: { symbol: doc.symbol, from: doc.name, to: name },
+    });
+    return args.id;
   },
 });
 

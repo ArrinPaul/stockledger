@@ -1,7 +1,9 @@
 import i18n from "../i18n";
 import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
-import { useState, useMemo, useId } from "react";
+import { useState, useMemo, useId, type ReactNode } from "react";
+import type { TFunction } from "i18next";
+import type { FunctionReturnType } from "convex/server";
 import { Link } from "react-router-dom";
 import { ClipboardCheck, Plus, CheckCircle2, XCircle, Clock, FileCheck2 } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -12,7 +14,12 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
+import { confirmText } from "../utils/confirmError";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
+import { exportToCsv } from "../utils/exportUtils";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -27,6 +34,88 @@ const CC_STATUS_META: Record<CycleCountStatus, { label: string; badgeClass: stri
   APPROVED: { get label() { return i18n.t("cycleCounts.approved"); }, badgeClass: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  border-[var(--status-success-border)]" },
   REJECTED: { get label() { return i18n.t("cycleCounts.rejected"); }, badgeClass: "bg-rose-500/15 text-rose-700 border-rose-500/30" },
 };
+
+type Count = FunctionReturnType<typeof api.cycleCounts.listCycleCounts>[number];
+type Line = FunctionReturnType<typeof api.cycleCounts.listCountLines>[number];
+
+/** "Oil filter · lot OF-77-A · bin A-01": where to look, not only what to count. */
+function lineLabel(line: Line, t: TFunction) {
+  return [line.name ?? t("cycleCounts.deletedEntity"), line.lot && t("cycleCounts.lotNamed", { lot: line.lot }), line.bin && t("cycleCounts.binNamed", { bin: line.bin })].filter(Boolean).join(" · ");
+}
+
+/** One count with its lines. The lines are read per card, so a long history stays quick to open. */
+function CountCard({ count, actions }: { count: Count; actions: (lines: Line[]) => ReactNode }) {
+  const { t } = useTranslation();
+  const lines = useQuery(api.cycleCounts.listCountLines, { id: count._id });
+  const { selectedOrganization } = useOrganization();
+  const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
+  const meta = CC_STATUS_META[count.status];
+  const open = count.status === "OPEN"; // the expected number stays hidden until the count is handed in
+  return (
+    <div className="card overflow-hidden">
+      <div className="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="text-sm font-semibold text-[var(--text-primary)]">{count.warehouseName}</span>
+          <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
+            {meta.label}
+          </span>
+          <span className="text-xs text-[var(--text-muted)]">
+            {formatDate(count.createdAt)}
+          </span>
+          {count.notes && <span className="text-xs text-[var(--text-secondary)]">· {count.notes}</span>}
+        </div>
+        <div className="flex items-center gap-2">
+          {actions(lines ?? [])}
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
+              <th className="py-2 px-5">{t("auditLog.entity")}</th>
+              <th className="py-2 px-4">{t("customFieldsPage.type")}</th>
+              <th className="py-2 px-4 text-right">{t("cycleCounts.expected")}</th>
+              <th className="py-2 px-4 text-right">{t("cycleCounts.counted")}</th>
+              <th className="py-2 px-4 text-right">{t("cycleCounts.variance")}</th>
+              <th className="py-2 px-5">{t("cycleCounts.reason")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border)]">
+            {(lines ?? []).map((line) => (
+              <tr key={line._id}>
+                <td className="py-2.5 px-5 font-medium text-[var(--text-primary)]">
+                  {lineLabel(line, t)}
+                </td>
+                <td className="py-2.5 px-4 capitalize text-[var(--text-muted)]">
+                  {line.entityType === "item" ? domain.terms.item : t("cycleCounts.wholeWorkspace", { name: domain.terms.resource })}
+                </td>
+                <td className="py-2.5 px-4 text-right tabular-nums text-[var(--text-secondary)]">
+                  {open ? "—" : line.expectedQuantity.toLocaleString()}
+                </td>
+                <td className="py-2.5 px-4 text-right tabular-nums text-[var(--text-primary)]">
+                  {line.countedQuantity !== undefined ? line.countedQuantity.toLocaleString() : "—"}
+                </td>
+                <td className={`py-2.5 px-4 text-right tabular-nums font-medium ${
+ open || line.variance === undefined || line.variance === 0
+                    ? "text-[var(--text-muted)]"
+                    : line.variance > 0
+                      ? "text-[var(--status-success-text)] "
+                      : "text-[var(--status-danger-text)]"
+                }`}>
+                  {!open && line.variance !== undefined
+                    ? `${line.variance > 0 ? "+" : ""}${line.variance.toLocaleString()}`
+                    : "—"}
+                </td>
+                <td className="py-2.5 px-5 text-[var(--text-muted)]">{line.reason ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 
 export default function CycleCountsPage() {
   const { t } = useTranslation();
@@ -66,6 +155,10 @@ export default function CycleCountsPage() {
     [cycleCounts, submitTargetId]
   );
 
+  const submitLines = useQuery(api.cycleCounts.listCountLines, submitTarget ? { id: submitTarget._id } : "skip");
+  const [rejecting, setRejecting] = useState<Count | null>(null);
+  const [approving, setApproving] = useState<{ id: Id<"cycleCounts">; warning: string } | null>(null);
+
   const filteredCounts = useMemo(() => {
     const list = cycleCounts ?? [];
     const q = searchQuery.trim().toLowerCase();
@@ -79,6 +172,8 @@ export default function CycleCountsPage() {
     });
   }, [cycleCounts, searchQuery, statusFilter]);
 
+  const { paginatedData, currentPage, itemsPerPage, setPage, setItemsPerPage } = usePagination(filteredCounts, { resetKey: `${statusFilter}|${searchQuery}` });
+
   const counts = useMemo(() => {
     const list = cycleCounts ?? [];
     return {
@@ -88,13 +183,6 @@ export default function CycleCountsPage() {
       approved: list.filter((c) => c.status === "APPROVED").length,
     };
   }, [cycleCounts]);
-
-  function resolveEntityName(entityType: "item" | "resource", entityId: string) {
-    if (entityType === "item") {
-      return items.find((c) => c._id === entityId)?.name ?? "Unknown item";
-    }
-    return resources.find((r) => r._id === entityId)?.name ?? "Unknown resource";
-  }
 
   function toggleTarget(key: string) {
     setSelectedTargets((p) => ({ ...p, [key]: !p[key] }));
@@ -136,27 +224,19 @@ export default function CycleCountsPage() {
     }
   }
 
-  function openSubmitModal(ccId: Id<"cycleCounts">) {
-    const cc = cycleCounts?.find((c) => c._id === ccId);
-    if (!cc) return;
-    const initial: Record<string, { counted: string; reason: string }> = {};
-    for (const line of cc.lines) {
-      initial[line._id] = {
-        counted: String(line.countedQuantity ?? line.expectedQuantity),
-        reason: line.reason ?? "",
-      };
-    }
-    setLineDrafts(initial);
+  function openSubmitModal(ccId: Id<"cycleCounts">, lines: Line[]) {
+    // Nothing is filled in: a line nobody counted must not be sent as correct.
+    setLineDrafts(Object.fromEntries(lines.map((l) => [l._id, { counted: l.countedQuantity === undefined ? "" : String(l.countedQuantity), reason: l.reason ?? "" }])));
     setSubmitTargetId(ccId);
   }
 
   async function handleSubmitCounts(e: React.FormEvent) {
     e.preventDefault();
-    if (!submitTarget) return;
+    if (!submitTarget || !submitLines) return;
     const payload: Array<{ lineId: Id<"cycleCountLines">; countedQuantity: number; reason?: string }> = [];
-    for (const line of submitTarget.lines) {
+    for (const line of submitLines) {
       const draft = lineDrafts[line._id];
-      const val = Number(draft?.counted ?? "");
+      const val = draft?.counted.trim() ? Number(draft.counted) : NaN;
       if (!Number.isFinite(val) || val < 0) {
         addToast(t("cycleCounts.countedQuantitiesMustBe0"), "error");
         return;
@@ -180,13 +260,35 @@ export default function CycleCountsPage() {
     }
   }
 
-  async function runReviewAction(label: string, fn: () => Promise<unknown>) {
+  async function approve(id: Id<"cycleCounts">, confirmed = false) {
+    setApproving(null);
     try {
-      await fn();
-      addToast(label, "success");
+      await approveCycleCount({ id, confirmed });
+      addToast(t("cycleCounts.approvedToast"), "success");
+    } catch (err) {
+      const warning = confirmText(err);
+      if (warning) setApproving({ id, warning });
+      else addToast(getFriendlyErrorMessage(err), "error");
+    }
+  }
+
+  async function reject(id: Id<"cycleCounts">) {
+    setRejecting(null);
+    try {
+      await rejectCycleCount({ id });
+      addToast(t("cycleCounts.rejectedToast"), "success");
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
+  }
+
+  function exportCount(count: Count, lines: Line[]) {
+    const open = count.status === "OPEN";
+    exportToCsv(
+      [t("auditLog.entity"), t("cycleCounts.lot"), t("cycleCounts.bin"), t("cycleCounts.expected"), t("cycleCounts.counted"), t("cycleCounts.variance"), t("cycleCounts.reason")],
+      lines.map((l) => [l.name ?? "", l.lot ?? "", l.bin ?? "", open ? "" : l.expectedQuantity, l.countedQuantity ?? "", open ? "" : (l.variance ?? ""), l.reason ?? ""]),
+      `count_${count.warehouseName}_${new Date(count.createdAt).toISOString().slice(0, 10)}.csv`,
+    );
   }
 
   return (
@@ -213,7 +315,7 @@ export default function CycleCountsPage() {
         <SearchBar
           value={searchQuery}
           onSearch={setSearchQuery}
-          placeholder={`Search by ${domain.terms.warehouse.toLowerCase()} or notes...`}
+          placeholder={t("cycleCounts.searchHint", { name: domain.terms.warehouse.toLowerCase() })}
         />
         <div className="flex flex-wrap items-center gap-1.5">
           {(["ALL", "OPEN", "SUBMITTED", "APPROVED", "REJECTED"] as const).map((st) => (
@@ -227,7 +329,7 @@ export default function CycleCountsPage() {
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
-              {st === "ALL" ? "All" : CC_STATUS_META[st].label}
+              {st === "ALL" ? t("common.all") : CC_STATUS_META[st].label}
             </button>
           ))}
         </div>
@@ -251,34 +353,26 @@ export default function CycleCountsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {filteredCounts.map((cc) => {
-            const meta = CC_STATUS_META[cc.status];
+          {paginatedData.items.map((cc) => {
             return (
-              <div key={cc._id} className="card overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="text-sm font-semibold text-[var(--text-primary)]">{cc.warehouseName}</span>
-                    <span className={`text-[11px] font-medium px-2 py-0.5 rounded border ${meta.badgeClass}`}>
-                      {meta.label}
-                    </span>
-                    <span className="text-xs text-[var(--text-muted)]">
-                      {formatDate(cc.createdAt)}
-                    </span>
-                    {cc.notes && <span className="text-xs text-[var(--text-secondary)]">· {cc.notes}</span>}
-                  </div>
-                  <div className="flex items-center gap-2">
+              <CountCard
+                key={cc._id}
+                count={cc}
+                actions={(lines) => (
+                  <>
                     {cc.status === "OPEN" && (
                       <>
                         <Link to={`/cycle-counts/${cc._id}/count`} className="btn btn-primary">{t("cycleCounts.countOnPhone")}</Link>
-                        <Button type="button" variant="secondary" onClick={() => openSubmitModal(cc._id)}>
+                        <Button type="button" variant="secondary" onClick={() => openSubmitModal(cc._id, lines)}>
                           {t("cycleCounts.enterCounts")}
                         </Button>
                       </>
                     )}
+                    <Button type="button" variant="ghost" onClick={() => exportCount(cc, lines)} disabled={lines.length === 0}>{t("auditLog.exportCsv")}</Button>
                     {canManage && cc.status === "SUBMITTED" && (
                       <Button
                         type="button"
-                        onClick={() => runReviewAction("Cycle count approved & ledger adjusted", () => approveCycleCount({ id: cc._id }))}
+                        onClick={() => approve(cc._id)}
                       >
                         {t("cycleCounts.approveAdjust")}
                       </Button>
@@ -286,62 +380,20 @@ export default function CycleCountsPage() {
                     {canManage && (cc.status === "OPEN" || cc.status === "SUBMITTED") && (
                       <button
                         type="button"
-                        onClick={() => runReviewAction("Cycle count rejected", () => rejectCycleCount({ id: cc._id }))}
+                        onClick={() => setRejecting(cc)}
                         className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
                       >
-                        <XCircle size={13} /> {t("cycleCounts.reject")}
+                        <XCircle size={13} aria-hidden="true" /> {cc.status === "OPEN" ? t("cycleCounts.cancelCount") : t("cycleCounts.reject")}
                       </button>
                     )}
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[var(--border)] text-[11px] text-[var(--text-muted)]">
-                        <th className="py-2 px-5">{t("auditLog.entity")}</th>
-                        <th className="py-2 px-4">{t("customFieldsPage.type")}</th>
-                        <th className="py-2 px-4 text-right">{t("cycleCounts.expected")}</th>
-                        <th className="py-2 px-4 text-right">{t("cycleCounts.counted")}</th>
-                        <th className="py-2 px-4 text-right">{t("cycleCounts.variance")}</th>
-                        <th className="py-2 px-5">{t("cycleCounts.reason")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
-                      {cc.lines.map((line) => (
-                        <tr key={line._id}>
-                          <td className="py-2.5 px-5 font-medium text-[var(--text-primary)]">
-                            {resolveEntityName(line.entityType, line.entityId)}
-                          </td>
-                          <td className="py-2.5 px-4 capitalize text-[var(--text-muted)]">
-                            {line.entityType === "item" ? domain.terms.item : domain.terms.resource}
-                          </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[var(--text-secondary)]">
-                            {line.expectedQuantity.toLocaleString()}
-                          </td>
-                          <td className="py-2.5 px-4 text-right tabular-nums text-[var(--text-primary)]">
-                            {line.countedQuantity !== undefined ? line.countedQuantity.toLocaleString() : "—"}
-                          </td>
-                          <td className={`py-2.5 px-4 text-right tabular-nums font-medium ${
- line.variance === undefined || line.variance === 0
-                              ? "text-[var(--text-muted)]"
-                              : line.variance > 0
-                                ? "text-[var(--status-success-text)] "
-                                : "text-[var(--status-danger-text)]"
-                          }`}>
-                            {line.variance !== undefined
-                              ? `${line.variance > 0 ? "+" : ""}${line.variance.toLocaleString()}`
-                              : "—"}
-                          </td>
-                          <td className="py-2.5 px-5 text-[var(--text-muted)]">{line.reason ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                  </>
+                )}
+              />
             );
           })}
+          {paginatedData.totalPages > 1 && (
+            <Pagination currentPage={currentPage} totalPages={paginatedData.totalPages} totalItems={paginatedData.totalItems} itemsPerPage={itemsPerPage} hasNext={paginatedData.hasNext} hasPrev={paginatedData.hasPrev} onPageChange={setPage} onItemsPerPageChange={setItemsPerPage} />
+          )}
         </div>
       )}
 
@@ -380,7 +432,7 @@ export default function CycleCountsPage() {
 
           <div className="space-y-2 max-h-64 overflow-y-auto border border-[var(--border)] rounded-lg p-3">
             <p className="text-xs font-semibold text-[var(--text-muted)]">
-              {t("team.select")} {domain.terms.items} & {domain.terms.resources} to Count
+              {t("cycleCounts.selectWhat", { items: domain.terms.items, resources: domain.terms.resources })}
             </p>
             {items.map((c) => {
               const key = `item:${c._id}`;
@@ -410,7 +462,7 @@ export default function CycleCountsPage() {
                     />
                     <span className="font-medium text-[var(--text-primary)]">{r.name}</span>
                   </span>
-                  <span className="text-[var(--text-muted)]">{domain.terms.resource} ({r.stockQuantity})</span>
+                  <span className="text-[var(--text-muted)]">{t("cycleCounts.wholeWorkspace", { name: domain.terms.resource })}</span>
                 </label>
               );
             })}
@@ -431,35 +483,23 @@ export default function CycleCountsPage() {
       <Modal
         open={!!submitTarget}
         onClose={() => setSubmitTargetId(null)}
-        title={submitTarget ? `Enter counts — ${submitTarget.warehouseName}` : "Enter counts"}
+        title={t("cycleCounts.enterCountsFor", { name: submitTarget?.warehouseName ?? "" })}
       >
-        {submitTarget && (
+        {submitTarget && submitLines && (
           <form onSubmit={handleSubmitCounts} className="space-y-4">
             <div className="space-y-3 max-h-80 overflow-y-auto">
-              {submitTarget.lines.map((line) => {
-                const draft = lineDrafts[line._id] ?? { counted: String(line.expectedQuantity), reason: "" };
-                const countedNum = Number(draft.counted);
-                const variance = Number.isFinite(countedNum) ? countedNum - line.expectedQuantity : 0;
+              {submitLines.map((line) => {
+                const draft = lineDrafts[line._id] ?? { counted: "", reason: "" };
                 return (
                   <div key={line._id} className="p-3 rounded-lg border border-[var(--border)] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[var(--text-primary)]">
-                        {resolveEntityName(line.entityType, line.entityId)}
-                      </span>
-                      <span className="text-[var(--text-muted)]">
-                        {t("cycleCounts.expected2")} <strong className="tabular-nums">{line.expectedQuantity}</strong> · Variance:{" "}
-                        <strong className={variance === 0 ? "" : variance > 0 ? "text-[var(--status-success-text)]" : "text-[var(--status-danger-text)]"}>
-                          {variance > 0 ? `+${variance}` : variance}
-                        </strong>
-                      </span>
-                    </div>
+                    <p className="text-xs font-semibold text-[var(--text-primary)]">{lineLabel(line, t)}</p>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="number"
                         min={0}
                         step="any"
                         required
-                        aria-label={`Counted quantity for ${resolveEntityName(line.entityType, line.entityId)}`}
+                        aria-label={t("cycleCounts.countedFor", { name: lineLabel(line, t) })}
                         value={draft.counted}
                         onChange={(e) =>
                           setLineDrafts((p) => ({
@@ -472,7 +512,7 @@ export default function CycleCountsPage() {
                       />
                       <input
                         type="text"
-                        aria-label={`Variance reason for ${resolveEntityName(line.entityType, line.entityId)}`}
+                        aria-label={t("cycleCounts.reasonFor", { name: lineLabel(line, t) })}
                         value={draft.reason}
                         onChange={(e) =>
                           setLineDrafts((p) => ({
@@ -499,6 +539,22 @@ export default function CycleCountsPage() {
           </form>
         )}
       </Modal>
+      <ConfirmDialog
+        open={rejecting !== null}
+        onClose={() => setRejecting(null)}
+        onConfirm={() => rejecting && void reject(rejecting._id)}
+        title={rejecting?.status === "OPEN" ? t("cycleCounts.cancelTitle") : t("cycleCounts.rejectTitle")}
+        message={t("cycleCounts.rejectMessage", { name: rejecting?.warehouseName ?? "" })}
+        confirmLabel={rejecting?.status === "OPEN" ? t("cycleCounts.cancelCount") : t("cycleCounts.reject")}
+      />
+      <ConfirmDialog
+        open={approving !== null}
+        onClose={() => setApproving(null)}
+        onConfirm={() => approving && void approve(approving.id, true)}
+        title={t("cycleCounts.approveTitle")}
+        message={approving?.warning ?? ""}
+        confirmLabel={t("cycleCounts.approveAnyway")}
+      />
     </div>
   );
 }

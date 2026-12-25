@@ -169,7 +169,7 @@ describe("widget settings", () => {
     await expect(save(a, { title: "Cold rooms" })).resolves.toBeDefined();
     await expectConvexError(save(a, { title: "x".repeat(61) }), /at most 60/);
     await expectConvexError(save(a, { title: 5 }), /at most 60/);
-    await expectConvexError(save(a, { note: "y".repeat(2100) }), /too large/);
+    await expectConvexError(save(a, { note: Array.from({ length: 5 }, () => "y".repeat(450)) }), /too large/);
     await expectConvexError(save(a, ["nope"]), /must be an object/);
   });
 });

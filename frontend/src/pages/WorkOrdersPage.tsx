@@ -11,6 +11,10 @@ import { usePermissions } from "../hooks/usePermissions";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
 import Modal from "../components/Modal";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Pagination from "../components/Pagination";
+import { usePagination } from "../hooks/usePagination";
+import { exportToCsv } from "../utils/exportUtils";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -72,6 +76,11 @@ export default function WorkOrdersPage() {
   const [completeTargetId, setCompleteTargetId] = useState<Id<"workOrders"> | null>(null);
   const [producedQty, setProducedQty] = useState("");
   const [completing, setCompleting] = useState(false);
+  const [madeLot, setMadeLot] = useState("");
+  const [madeExpiry, setMadeExpiry] = useState("");
+  const [madeBin, setMadeBin] = useState("");
+  const [cancelling, setCancelling] = useState<{ _id: Id<"workOrders">; orderNumber: string } | null>(null);
+  const bins = useQuery(api.storageBins.listBins, currentOrgId && completeTargetId ? { organizationId: currentOrgId } : "skip");
 
   const completeTarget = useMemo(
     () => workOrders?.find((w) => w._id === completeTargetId) ?? null,
@@ -92,10 +101,12 @@ export default function WorkOrdersPage() {
     });
   }, [workOrders, searchQuery, statusFilter]);
 
+  const { paginatedData, currentPage, itemsPerPage, setPage, setItemsPerPage } = usePagination(filteredOrders, { resetKey: `${statusFilter}|${searchQuery}` });
+
   const counts = useMemo(() => {
     const list = workOrders ?? [];
     return {
-      total: list.length,
+      total: list.filter((w) => w.status !== "CANCELLED").length,
       planned: list.filter((w) => w.status === "PLANNED").length,
       inProgress: list.filter((w) => w.status === "IN_PROGRESS").length,
       completed: list.filter((w) => w.status === "COMPLETED").length,
@@ -148,8 +159,14 @@ export default function WorkOrdersPage() {
 
     setCompleting(true);
     try {
-      await completeWorkOrder({ id: completeTarget._id, producedQuantity: qty });
-      addToast(t("workOrders.completed", { number: completeTarget.orderNumber }), "success");
+      await completeWorkOrder({
+        id: completeTarget._id,
+        producedQuantity: qty,
+        lotNumber: madeLot.trim() || undefined,
+        expiresAt: madeExpiry ? new Date(`${madeExpiry}T00:00:00Z`).getTime() : undefined,
+        binId: madeBin ? (madeBin as Id<"storageBins">) : undefined,
+      });
+      addToast(t("workOrders.completedNumber", { number: completeTarget.orderNumber }), "success");
       setCompleteTargetId(null);
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
@@ -167,17 +184,28 @@ export default function WorkOrdersPage() {
     }
   }
 
+  function exportOrders() {
+    exportToCsv(
+      [t("salesOrders.order"), domain.terms.item, t("workOrders.target"), t("workOrders.produced"), domain.terms.warehouse, t("allocationDetail.status")],
+      filteredOrders.map((w) => [w.orderNumber, w.outputItemName, w.targetQuantity, w.producedQuantity ?? "", w.warehouseName ?? "", WO_STATUS_META[w.status].label]),
+      `work_orders_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("workOrders.workOrdersBillOfMaterials")}
-        description={`Inspect BOM component availability and manage production runs for ${domain.terms.items.toLowerCase()}`}
+        description={t("workOrders.subtitle", { name: domain.terms.items.toLowerCase() })}
         actions={
-          canManage ? (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus size={15} /> {t("workOrders.newWorkOrder")}
-            </Button>
-          ) : undefined
+          <>
+            <Button variant="secondary" onClick={exportOrders} disabled={filteredOrders.length === 0}>{t("auditLog.exportCsv")}</Button>
+            {canManage && (
+              <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                <Plus size={15} aria-hidden="true" /> {t("workOrders.newWorkOrder")}
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -280,7 +308,7 @@ export default function WorkOrdersPage() {
                   : "bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               }`}
             >
-              {st === "ALL" ? "All" : WO_STATUS_META[st].label}
+              {st === "ALL" ? t("common.all") : WO_STATUS_META[st].label}
             </button>
           ))}
         </div>
@@ -320,7 +348,7 @@ export default function WorkOrdersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)] text-sm">
-              {filteredOrders.map((wo) => {
+              {paginatedData.items.map((wo) => {
                 const meta = WO_STATUS_META[wo.status];
                 return (
                   <tr key={wo._id} className="hover:bg-[var(--bg-hover)]/50">
@@ -357,7 +385,7 @@ export default function WorkOrdersPage() {
                           <Button
                             type="button"
                             variant="secondary"
-                            onClick={() => runAction(`Work order ${wo.orderNumber} started`, () => startWorkOrder({ id: wo._id }))}
+                            onClick={() => runAction(t("workOrders.startedNumber", { number: wo.orderNumber }), () => startWorkOrder({ id: wo._id }))}
                           >
                             {t("workOrders.start")}
                           </Button>
@@ -368,6 +396,9 @@ export default function WorkOrdersPage() {
                             onClick={() => {
                               setCompleteTargetId(wo._id);
                               setProducedQty(String(wo.targetQuantity));
+                              setMadeLot("");
+                              setMadeExpiry("");
+                              setMadeBin("");
                             }}
                           >
                             {t("workOrders.complete")}
@@ -376,7 +407,7 @@ export default function WorkOrdersPage() {
                         {canManage && wo.status !== "COMPLETED" && wo.status !== "CANCELLED" && (
                           <button
                             type="button"
-                            onClick={() => runAction(`Work order ${wo.orderNumber} cancelled`, () => cancelWorkOrder({ id: wo._id }))}
+                            onClick={() => setCancelling(wo)}
                             className="text-xs text-[var(--status-danger-text)] hover:underline inline-flex items-center gap-1 px-2 py-1"
                           >
                             <XCircle size={13} /> {t("common.cancel")}
@@ -390,6 +421,9 @@ export default function WorkOrdersPage() {
             </tbody>
           </table>
         </div>
+      )}
+      {paginatedData.totalPages > 1 && (
+        <Pagination currentPage={currentPage} totalPages={paginatedData.totalPages} totalItems={paginatedData.totalItems} itemsPerPage={itemsPerPage} hasNext={paginatedData.hasNext} hasPrev={paginatedData.hasPrev} onPageChange={setPage} onItemsPerPageChange={setItemsPerPage} />
       )}
 
       {/* Create Work Order Modal */}
@@ -416,7 +450,7 @@ export default function WorkOrdersPage() {
               <input
                 id={`${uid}-wo-qty`}
                 type="number"
-                min={1}
+                min={0}
                 step="any"
                 required
                 value={targetQuantity}
@@ -493,12 +527,12 @@ export default function WorkOrdersPage() {
       <Modal
         open={!!completeTarget}
         onClose={() => setCompleteTargetId(null)}
-        title={completeTarget ? `Complete ${completeTarget.orderNumber}` : "Complete Work Order"}
+        title={t("workOrders.completeNamed", { number: completeTarget?.orderNumber ?? "" })}
       >
         {completeTarget && (
           <form onSubmit={handleComplete} className="space-y-4">
             <p className="text-xs text-[var(--text-secondary)]">
-              {t("workOrders.output")} <strong className="text-[var(--text-primary)]">{completeTarget.outputItemName}</strong> (Target: {completeTarget.targetQuantity})
+              {t("workOrders.output")} <strong className="text-[var(--text-primary)]">{completeTarget.outputItemName}</strong> ({t("workOrders.target")}: {completeTarget.targetQuantity})
             </p>
             <div>
               <label htmlFor={`${uid}-prod-qty`} className="block text-[13px] font-medium mb-1.5 text-[var(--text-secondary)]">
@@ -507,13 +541,32 @@ export default function WorkOrdersPage() {
               <input
                 id={`${uid}-prod-qty`}
                 type="number"
-                min={1}
+                min={0}
                 step="any"
                 required
                 value={producedQty}
                 onChange={(e) => setProducedQty(e.target.value)}
                 className="input"
               />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="text-[13px] font-medium text-[var(--text-secondary)]">
+                {t("workOrders.lotOptional")}
+                <input value={madeLot} maxLength={80} onChange={(e) => setMadeLot(e.target.value)} className="input mt-1.5" />
+              </label>
+              <label className="text-[13px] font-medium text-[var(--text-secondary)]">
+                {t("workOrders.expiryOptional")}
+                <input type="date" value={madeExpiry} onChange={(e) => setMadeExpiry(e.target.value)} className="input mt-1.5" />
+              </label>
+              {completeTarget.warehouseId && (bins ?? []).some((b) => b.warehouseId === completeTarget.warehouseId) && (
+                <label className="text-[13px] font-medium text-[var(--text-secondary)]">
+                  {t("workOrders.binOptional")}
+                  <select value={madeBin} onChange={(e) => setMadeBin(e.target.value)} className="input mt-1.5">
+                    <option value="">—</option>
+                    {(bins ?? []).filter((b) => b.warehouseId === completeTarget.warehouseId).map((b) => <option key={b._id} value={b._id}>{b.code}</option>)}
+                  </select>
+                </label>
+              )}
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setCompleteTargetId(null)}>
@@ -526,6 +579,17 @@ export default function WorkOrdersPage() {
           </form>
         )}
       </Modal>
+      <ConfirmDialog
+        open={cancelling !== null}
+        onClose={() => setCancelling(null)}
+        onConfirm={() => {
+          if (cancelling) void runAction(t("workOrders.cancelledNumber", { number: cancelling.orderNumber }), () => cancelWorkOrder({ id: cancelling._id }));
+          setCancelling(null);
+        }}
+        title={t("workOrders.cancelTitle", { number: cancelling?.orderNumber ?? "" })}
+        message={t("workOrders.cancelMessage")}
+        confirmLabel={t("workOrders.cancelConfirm")}
+      />
     </div>
   );
 }

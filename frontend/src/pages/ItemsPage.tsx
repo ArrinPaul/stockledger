@@ -31,6 +31,8 @@ import { ItemForm } from "./items/ItemForm";
 import { ResourceLinkPanel } from "./items/ResourceLinkPanel";
 import { STATUS_STYLE } from "./items/shared";
 import type { FormData } from "./items/shared";
+import { csvValue } from "../utils/exportUtils";
+import type { CsvColumn } from "../utils/csv";
 
 export default function ItemsPage() {
   const { t } = useTranslation();
@@ -70,6 +72,18 @@ export default function ItemsPage() {
   const [bulkSelectMode, setBulkSelectMode] = useState(false);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [optimisticUpdates, setOptimisticUpdates] = useState<Map<string, Partial<Item>>>(new Map());
+
+  const importColumns: CsvColumn[] = [
+    { key: "name", label: t("csv.name"), required: true },
+    { key: "quantity", label: t("itemDetail.quantity"), required: true },
+    { key: "status", label: t("allocationDetail.status") },
+    { key: "sku", label: "SKU" },
+    { key: "category", label: t("items.category") },
+    { key: "unit", label: t("items.unit") },
+    { key: "unitCost", label: t("csv.unitCost") },
+    ...(customFieldDefs ?? []).filter((f) => !f.archived).map((f) => ({ key: `cf_${f.key}`, label: f.name, aliases: [f.key] })),
+  ];
+  const statusLabel = (code: ItemStatus) => domain.statuses.find((x) => x.value === code)?.label ?? getStatusMeta(code).label;
 
   // Memoized filtered data
   const filtered = useMemo(() => {
@@ -151,7 +165,7 @@ export default function ItemsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], message: t("items.itemDeleted"), run: deleteItem });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem });
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -171,12 +185,12 @@ export default function ItemsPage() {
 
   async function handleLink(itemId: string, resourceId: string, qty: number) {
     const err = await linkResource(itemId, resourceId, qty);
-    addToast(err ?? "Resource linked", err ? "error" : "success");
+    addToast(err ?? t("items.resourceLinked"), err ? "error" : "success");
   }
 
   async function handleUnlink(itemId: string, resourceId: string) {
     const err = await unlinkResource(itemId, resourceId);
-    addToast(err ?? "Resource unlinked", err ? "error" : "info");
+    addToast(err ?? t("items.resourceUnlinked"), err ? "error" : "info");
   }
 
   // Bulk operations
@@ -214,39 +228,41 @@ export default function ItemsPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedItems], message: t("items.deletedCount", { count: selectedItems.size }), run: deleteItem });
+    deleteWithUndo({ ids: [...selectedItems], run: deleteItem });
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
 
   // CSV Export
+  /** Headings and values the import on this page can read back. */
+  function exportTable() {
+    const fields = (customFieldDefs ?? []).filter((f) => !f.archived);
+    return {
+      headers: [...importColumns.slice(0, 7).map((c) => c.label), t("csv.allocated"), t("csv.created"), t("csv.linked"), ...fields.map((f) => f.name)],
+      rows: filtered.map((c) => [
+        c.name,
+        c.quantity,
+        statusLabel(c.status),
+        c.sku ?? "",
+        c.category ?? "",
+        c.unit ?? "",
+        c.unitCost ?? "",
+        allocations.filter((a) => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
+        formatDate(c.createdAt),
+        itemResources.filter((cr) => cr.itemId === c._id).length,
+        ...fields.map((f) => csvValue(c.customFields?.[f.key])),
+      ]),
+    };
+  }
+
   function handleExport() {
-    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources", ...listCustomFields.map((f) => f.name)];
-    const rows = filtered.map(c => [
-      c.name,
-      c.quantity.toString(),
-      allocations.filter(a => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0).toString(),
-      c.status,
-      formatDate(c.createdAt),
-      itemResources.filter(cr => cr.itemId === c._id).length.toString(),
-      ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
-    ]);
-    
+    const { headers, rows } = exportTable();
     exportToCsv(headers, rows, `items_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("items.itemsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Quantity", "Allocated", "Status", "Created", "Resources", ...listCustomFields.map((f) => f.name)];
-    const rows = filtered.map((c) => [
-      c.name,
-      c.quantity,
-      allocations.filter((a) => a.itemId === c._id).reduce((s, a) => s + a.allocatedQuantity, 0),
-      c.status,
-      formatDate(c.createdAt),
-      itemResources.filter((cr) => cr.itemId === c._id).length,
-      ...listCustomFields.map((f) => formatCustomFieldValue(c.customFields?.[f.key])),
-    ]);
+    const { headers, rows } = exportTable();
     exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.items }), "success");
   }
@@ -422,7 +438,7 @@ export default function ItemsPage() {
                     <td className="px-5 py-4">
                       <input 
                         type="checkbox" 
-                        aria-label={`Select ${c.name}`}
+                        aria-label={t("listCommon.selectName", { name: c.name })}
                         checked={selectedItems.has(c._id)}
                         onChange={() => toggleItemSelection(c._id)}
                         className="rounded border-[var(--border)] text-[var(--brand-600)] focus:ring-[var(--brand-500)]"
@@ -435,7 +451,7 @@ export default function ItemsPage() {
                   <td className="px-5 py-4 tabular-nums" style={{ color: (c.quantity ?? 0) <= 0 ? "var(--status-danger-text)" : "var(--text-secondary)", fontWeight: (c.quantity ?? 0) <= 0 ? 500 : undefined }}>{t("listCommon.units", { count: c.quantity ?? 0, n: (c.quantity ?? 0).toLocaleString() })}</td>
                   <td className="px-5 py-4">
                     <div className="group relative inline-block">
-                      <select aria-label={`Status for ${c.name}`} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
+                      <select aria-label={t("listCommon.statusFor", { name: c.name })} value={displayStatus} onChange={(e) => handleStatusChange(c._id, e.target.value as ItemStatus)}
                         style={{
                           backgroundColor: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).bg,
                           color: (STATUS_STYLE[displayStatus] ?? STATUS_STYLE.PLANTED).text,
@@ -472,8 +488,8 @@ export default function ItemsPage() {
                   <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{formatDate(c.createdAt)}</td>
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-1 justify-end">
-                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={`Edit ${c.name}`}><Pencil size={15} aria-hidden="true" /></button>}
-                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={`Delete ${c.name}`}><Trash2 size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setEditTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-info-text)] hover:bg-[var(--status-info-bg)] transition-colors" aria-label={t("listCommon.editName", { name: c.name })}><Pencil size={15} aria-hidden="true" /></button>}
+                      {canManage && <button onClick={() => setDeleteTarget(c)} className="btn-ghost p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--status-danger-text)] hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" aria-label={t("listCommon.deleteName", { name: c.name })}><Trash2 size={15} aria-hidden="true" /></button>}
                     </div>
                   </td>
                 </tr>
@@ -550,40 +566,43 @@ export default function ItemsPage() {
       <CsvImportModal
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title={`Import ${domain.terms.items} from CSV`}
+        title={t("csv.importTitle", { name: domain.terms.items })}
         templateFilename="items_template.csv"
-        templateCsv={`name,quantity,status,sku,unit\nSample Item A,250,${domain.statuses[0]?.value ?? "PLANTED"},SKU-001,units`}
-        expectedColumns={["name", "quantity", "status (optional)", "sku (optional)", "unit (optional)"]}
-        parseRow={(cells, headers) => {
-          const idx = (k: string) => headers.indexOf(k);
-          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
-          const qtyRaw = (idx("quantity") >= 0 ? cells[idx("quantity")] : cells[1]) ?? "";
-          const statusRaw = (idx("status") >= 0 ? cells[idx("status")] : cells[2])?.toUpperCase();
-          const sku = (idx("sku") >= 0 ? cells[idx("sku")] : cells[3]) || undefined;
-          const unit = (idx("unit") >= 0 ? cells[idx("unit")] : cells[4]) || undefined;
-          const quantity = Number(qtyRaw);
-          if (!name.trim()) return { error: "Missing name" };
-          if (!Number.isFinite(quantity) || quantity < 0) return { error: "Quantity must be >= 0" };
-          const validStatus = domain.statuses.find((s) => s.value === statusRaw)?.value ?? domain.statuses[0]?.value;
+        templateCsv={`${importColumns.slice(0, 7).map((c) => c.label).join(",")}\n${domain.terms.item} A,250,${domain.statuses[0]?.label ?? ""},SKU-001,,kg,4.50`}
+        columns={importColumns}
+        parseRow={(get, num) => {
+          const name = get("name");
+          if (!name) return t("csv.nameMissing");
+          const quantity = num("quantity");
+          if (!(quantity >= 0)) return t("csv.notNumber", { name: t("itemDetail.quantity") });
+          const statusText = get("status");
+          const status = statusText
+            ? domain.statuses.find((x) => [x.value, x.label, getStatusMeta(x.value).label].some((n) => n.toLowerCase().replace(/_/g, " ") === statusText.toLowerCase().replace(/_/g, " ")))?.value
+            : domain.statuses[0]?.value;
+          if (!status) return t("csv.unknownValue", { value: statusText, name: t("allocationDetail.status"), options: domain.statuses.map((x) => x.label).join(", ") });
+          const unitCost = get("unitCost") ? num("unitCost") : undefined;
+          if (unitCost !== undefined && !(unitCost >= 0)) return t("csv.notNumber", { name: t("csv.unitCost") });
           const customFields: Record<string, string | number | boolean | string[]> = {};
           for (const def of customFieldDefs ?? []) {
-            const colIdx = headers.indexOf(def.key) >= 0 ? headers.indexOf(def.key) : headers.indexOf(`cf_${def.key}`);
-            if (colIdx < 0 || cells[colIdx] === undefined || cells[colIdx] === "") continue;
-            const raw = cells[colIdx];
-            if (def.fieldType === "number" || def.fieldType === "currency") customFields[def.key] = Number(raw);
-            else if (def.fieldType === "boolean") customFields[def.key] = raw.toLowerCase() === "true" || raw.toLowerCase() === "yes" || raw === "1";
-            else if (def.fieldType === "multiselect") customFields[def.key] = raw.split(";").map((s) => s.trim()).filter(Boolean);
+            const raw = get(`cf_${def.key}`);
+            if (!raw) continue;
+            if (def.fieldType === "number" || def.fieldType === "currency") {
+              const n = num(`cf_${def.key}`);
+              if (Number.isNaN(n)) return t("csv.notNumber", { name: def.name });
+              customFields[def.key] = n;
+            } else if (def.fieldType === "boolean") customFields[def.key] = ["true", "yes", "1", "हाँ"].includes(raw.toLowerCase());
+            else if (def.fieldType === "multiselect") customFields[def.key] = raw.split(";").map((x) => x.trim()).filter(Boolean);
             else customFields[def.key] = raw;
           }
           return {
-            row: {
-              name: name.trim(),
-              quantity,
-              status: validStatus,
-              sku,
-              unit,
-              customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
-            },
+            name,
+            quantity,
+            status,
+            sku: get("sku") || undefined,
+            category: get("category") || undefined,
+            unit: get("unit") || undefined,
+            unitCost,
+            customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
           };
         }}
         onImport={async (rows) => {
@@ -599,7 +618,7 @@ export default function ItemsPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title={t("items.deleteItem")}
-        message={`Delete "${deleteTarget?.name}"? You can undo this for a few seconds afterwards.`}
+        message={t("common.deleteNamed", { name: deleteTarget?.name ?? "" })}
       />
     </div>
   );

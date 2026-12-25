@@ -34,6 +34,15 @@ function cleanName(name: string) {
   return t;
 }
 
+/** Two items with one SKU cannot be told apart in imports, orders or on a label. */
+async function assertSkuFree(ctx: QueryCtx, organizationId: Id<"organizations">, sku: string | undefined, except?: Id<"items">) {
+  if (!sku) return;
+  // shortcut: exact spelling only, because the index cannot ignore capitals; imports compare without them
+  const holders = await ctx.db.query("items").withIndex("by_sku", (q) => q.eq("organizationId", organizationId).eq("sku", sku)).take(2);
+  const other = holders.find((i) => i._id !== except);
+  if (other) throw new ConvexError(`SKU ${sku} is already used by ${other.name}`);
+}
+
 async function resolveItemRefs(
   ctx: QueryCtx,
   organizationId: Id<"organizations">,
@@ -105,6 +114,7 @@ export const createItem = orgMutation({
       throw new ConvexError("Unit cost cannot be negative");
     }
     const name = cleanName(args.name);
+    await assertSkuFree(ctx, args.organizationId, args.sku?.trim());
     const { categoryName, baseUnitSymbol } = await resolveItemRefs(ctx, args.organizationId, {
       categoryId: args.categoryId,
       parentItemId: args.parentItemId,
@@ -254,7 +264,10 @@ export const updateItem = orgMutation({
     };
     if (args.name !== undefined) updates.name = cleanName(args.name);
     if (args.status !== undefined) updates.status = args.status;
-    if (args.sku !== undefined) updates.sku = args.sku?.trim() || undefined;
+    if (args.sku !== undefined) {
+      updates.sku = args.sku?.trim() || undefined;
+      if (updates.sku !== item.sku) await assertSkuFree(ctx, item.organizationId, updates.sku, item._id);
+    }
     if (args.categoryId !== undefined) {
       updates.categoryId = args.categoryId ?? undefined;
       if (args.category === undefined && categoryName) updates.category = categoryName;

@@ -5,7 +5,6 @@ import { useMutation, useQuery } from "convex/react";
 import { Check, ChevronLeft, Minus, Plus } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { useData } from "../contexts/DataContext";
 import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { getFriendlyErrorMessage } from "../utils/errors";
@@ -17,6 +16,9 @@ interface Line {
   entityId: string;
   countedQuantity?: number;
   reason?: string;
+  name: string | null;
+  lot: string | null;
+  bin: string | null;
 }
 
 /** One line at a time, big targets, and the expected quantity stays hidden so the count is honest. */
@@ -79,12 +81,12 @@ export default function StockTakePage() {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { items, resources } = useData();
   const { currentOrgId } = useOrganization();
   const { addToast } = useToast();
   const counts = useQuery(api.cycleCounts.listCycleCounts, currentOrgId ? { organizationId: currentOrgId } : "skip");
   const saveLine = useMutation(api.cycleCounts.saveCountLine);
   const submit = useMutation(api.cycleCounts.submitCycleCount);
+  const lines: Line[] | undefined = useQuery(api.cycleCounts.listCountLines, counts?.some((c) => c._id === id) ? { id: id as Id<"cycleCounts"> } : "skip");
   const [index, setIndex] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -99,9 +101,9 @@ export default function StockTakePage() {
     );
   }
 
-  const lines = count.lines as Line[];
+  if (lines === undefined) return null;
   const nameOf = (l: Line) =>
-    (l.entityType === "item" ? items.find((x) => x._id === l.entityId)?.name : resources.find((x) => x._id === l.entityId)?.name) ?? t("stockTake.unknown");
+    [l.name ?? t("stockTake.unknown"), l.lot, l.bin].filter(Boolean).join(" · ");
   const counted = lines.filter((l) => l.countedQuantity !== undefined).length;
   const firstUncounted = lines.findIndex((l) => l.countedQuantity === undefined);
   const current = index ?? (firstUncounted === -1 ? lines.length : firstUncounted);
@@ -110,7 +112,7 @@ export default function StockTakePage() {
   async function save(line: Line, value: number) {
     try {
       await saveLine({ id: count!._id, lineId: line._id, countedQuantity: value });
-      setIndex(Math.min(current + 1, lines.length));
+      setIndex(Math.min(current + 1, lines!.length));
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     }
@@ -119,7 +121,7 @@ export default function StockTakePage() {
   async function finish() {
     setSubmitting(true);
     try {
-      await submit({ id: count!._id, counts: lines.map((l) => ({ lineId: l._id, countedQuantity: l.countedQuantity ?? 0, reason: l.reason })) });
+      await submit({ id: count!._id, counts: lines!.map((l) => ({ lineId: l._id, countedQuantity: l.countedQuantity ?? 0, reason: l.reason })) });
       addToast(t("stockTake.submitted"), "success");
       navigate("/cycle-counts");
     } catch (err) {

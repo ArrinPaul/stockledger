@@ -1,13 +1,14 @@
 import { ConvexError, v } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { isAmount, tidy } from "./lib/amount";
 import { MANAGE_ROLES } from "./lib/auth";
 import { openAndRecent } from "./lib/openAndRecent";
-import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { orgMutation, orgQuery, type OrgMutationCtx } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { checkResourceAlert, checkWarehouseAlert, logAudit } from "./lib/activity";
-import { applyItemQuantityChange, applyResourceStockChange } from "./lib/stockLedger";
+import { namesOf } from "./lib/reportRead";
+import { applyItemQuantityChange, applyResourceStockChange, assertBinCapacity } from "./lib/stockLedger";
 import { customFieldValuesValidator, validateCustomFields } from "./customFields";
 
 async function consumeBomComponents(
@@ -88,6 +89,12 @@ export const getBomForItem = orgQuery({
   },
 });
 
+/** An order without a warehouse takes parts from the whole workspace, so it is not for people limited to some warehouses. */
+function requireOrderAccess(ctx: OrgMutationCtx, wo: Doc<"workOrders">) {
+  if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
+  else if (ctx.permittedWarehouseIds) throw new ConvexError("This order has no warehouse, so only people with access to every warehouse can change it");
+}
+
 export const listWorkOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
@@ -95,19 +102,15 @@ export const listWorkOrders = orgQuery({
       (wo) => !wo.warehouseId || ctx.canAccessWarehouse(wo.warehouseId, "read")
     );
 
-    return await Promise.all(
-      orders.map(async (wo) => {
-        const [item, wh] = await Promise.all([
-          ctx.db.get(wo.outputItemId),
-          wo.warehouseId ? ctx.db.get(wo.warehouseId) : null,
-        ]);
-        return {
-          ...wo,
-          outputItemName: item?.name ?? "Unknown",
-          warehouseName: wh?.name,
-        };
-      })
-    );
+    const [items, warehouses] = await Promise.all([
+      namesOf(ctx, args.organizationId, "items"),
+      namesOf(ctx, args.organizationId, "warehouses"),
+    ]);
+    return orders.map((wo) => ({
+      ...wo,
+      outputItemName: items.get(wo.outputItemId) ?? "Unknown",
+      warehouseName: wo.warehouseId && warehouses.get(wo.warehouseId),
+    }));
   },
 });
 
@@ -126,11 +129,15 @@ export const createWorkOrder = orgMutation({
     await requireModule(ctx, ctx.orgId, "workOrders");
     const orderNumber = args.orderNumber.trim();
     if (!orderNumber) throw new ConvexError("Work order number is required");
-    const sameNumber = await ctx.db
-      .query("workOrders")
-      .withIndex("by_org_number", (q) => q.eq("organizationId", args.organizationId).eq("orderNumber", orderNumber))
-      .first();
-    if (sameNumber) throw new ConvexError(`Work order number ${orderNumber} already exists`);
+    if (orderNumber.length > 60) throw new ConvexError("Work order number must be at most 60 characters");
+    // shortcut: finds the same number in capitals or small letters, not in a mix such as "Wo-1"
+    for (const n of new Set([orderNumber, orderNumber.toUpperCase(), orderNumber.toLowerCase()])) {
+      const sameNumber = await ctx.db
+        .query("workOrders")
+        .withIndex("by_org_number", (q) => q.eq("organizationId", args.organizationId).eq("orderNumber", n))
+        .first();
+      if (sameNumber) throw new ConvexError(`Work order number ${orderNumber} already exists`);
+    }
     if (!isAmount(args.targetQuantity) || args.targetQuantity <= 0) {
       throw new ConvexError("Target quantity must be greater than 0");
     }
@@ -178,7 +185,7 @@ export const startWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
-    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
+    requireOrderAccess(ctx, wo);
     if (wo.status !== "PLANNED") {
       throw new ConvexError(`Cannot start work order in ${wo.status} status`);
     }
@@ -208,11 +215,15 @@ export const completeWorkOrder = orgMutation({
   args: {
     id: v.id("workOrders"),
     producedQuantity: v.optional(v.number()),
+    /** Given a number, the produced stock becomes a lot. */
+    lotNumber: v.optional(v.string()),
+    expiresAt: v.optional(v.number()),
+    binId: v.optional(v.id("storageBins")),
   },
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
-    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
+    requireOrderAccess(ctx, wo);
     if (wo.status !== "PLANNED" && wo.status !== "IN_PROGRESS") {
       throw new ConvexError(`Cannot complete work order in ${wo.status} status`);
     }
@@ -222,8 +233,9 @@ export const completeWorkOrder = orgMutation({
     }
 
     const now = Date.now();
+    let used = wo.consumed ?? [];
     if (wo.status === "PLANNED") {
-      await consumeBomComponents(ctx, {
+      used = await consumeBomComponents(ctx, {
         outputItemId: wo.outputItemId,
         quantity: producedQty,
         workOrderId: wo._id,
@@ -234,6 +246,7 @@ export const completeWorkOrder = orgMutation({
     } else if (producedQty !== wo.targetQuantity) {
       // The parts for the planned amount were taken at the start. Settle the difference, by the recipe of that day.
       const ratio = producedQty / wo.targetQuantity - 1;
+      used = used.map((c) => ({ ...c, quantity: tidy(c.quantity * (1 + ratio)) }));
       for (const c of wo.consumed ?? []) {
         if (!(await ctx.db.get(c.resourceId))) continue;
         await applyResourceStockChange(ctx, {
@@ -248,6 +261,32 @@ export const completeWorkOrder = orgMutation({
         });
         await checkResourceAlert(ctx, c.resourceId);
       }
+    }
+
+    // What the parts cost is what the finished goods cost: averaged with the stock already there.
+    const item = await ctx.db.get(wo.outputItemId);
+    if (!item) throw new ConvexError("Output item not found");
+    const partCosts = await Promise.all(used.map(async (c) => ({ quantity: c.quantity, unitCost: (await ctx.db.get(c.resourceId))?.unitCost })));
+    if (partCosts.length > 0 && partCosts.every((p) => p.unitCost !== undefined)) {
+      const cost = partCosts.reduce((s, p) => s + p.quantity * p.unitCost!, 0);
+      const before = item.unitCost === undefined ? 0 : item.quantity;
+      await ctx.db.patch(item._id, { unitCost: Math.round(((before * (item.unitCost ?? 0) + cost) / (before + producedQty)) * 10_000) / 10_000 });
+    }
+
+    const lotNumber = args.lotNumber?.trim();
+    if (args.binId) {
+      if (!wo.warehouseId) throw new ConvexError("Choose a warehouse before a storage bin");
+      await assertBinCapacity(ctx, { binId: args.binId, warehouseId: wo.warehouseId, organizationId: wo.organizationId, additionalQuantity: producedQty });
+    }
+    let lotId: Id<"lots"> | undefined;
+    if (lotNumber) {
+      if (lotNumber.length > 80) throw new ConvexError("Lot number must be at most 80 characters");
+      const sameLot = await ctx.db.query("lots").withIndex("by_org_lot", (q) => q.eq("organizationId", wo.organizationId).eq("lotNumber", lotNumber)).first();
+      if (sameLot) throw new ConvexError(`Lot ${lotNumber} already exists`);
+      lotId = await ctx.db.insert("lots", {
+        organizationId: wo.organizationId, itemId: wo.outputItemId, warehouseId: wo.warehouseId, binId: args.binId, lotNumber,
+        quantity: producedQty, expiresAt: args.expiresAt, status: "ACTIVE", createdAt: now, updatedAt: now,
+      });
     }
 
     await applyItemQuantityChange(ctx, {
@@ -270,13 +309,17 @@ export const completeWorkOrder = orgMutation({
       const remaining = wh.totalCapacity - wh.usedCapacity;
       if (remaining < producedQty) {
         throw new ConvexError(
-          `Insufficient warehouse capacity for finished goods. Available: ${remaining}, Required: ${producedQty}`
+          `Insufficient warehouse capacity for finished goods. Available: ${Math.max(0, remaining)}, Required: ${producedQty}`
         );
       }
       await ctx.db.insert("allocations", {
         itemId: wo.outputItemId,
         warehouseId: wo.warehouseId,
         allocatedQuantity: producedQty,
+        lotId,
+        batchNumber: lotNumber || undefined,
+        expiresAt: args.expiresAt,
+        binId: args.binId,
         createdBy: ctx.user._id,
         organizationId: wo.organizationId,
         createdAt: now,
@@ -313,7 +356,7 @@ export const cancelWorkOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "workOrders");
     const wo = await ctx.getOrgDoc("workOrders", args.id, "Work order");
-    if (wo.warehouseId) ctx.requireWarehouse(wo.warehouseId, "write");
+    requireOrderAccess(ctx, wo);
     if (wo.status === "COMPLETED" || wo.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel work order in ${wo.status} status`);
     }

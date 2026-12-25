@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { expectConvexError, insertWarehouse, seedWorld } from "./test.setup";
+import { expectConvexError, insertItem, insertResource, insertWarehouse, linkResource, seedWorld } from "./test.setup";
 
 describe("workOrders & bill of materials", () => {
   it("computes BOM producible units, consumes components on start, produces finished goods on complete, and maintains ledger conservation", async () => {
@@ -90,5 +90,27 @@ describe("workOrders & bill of materials", () => {
     });
     expect(itemMovs.reduce((s, m) => s + m.delta, 0)).toBe(10);
     expect(pcbMovs.reduce((s, m) => s + m.delta, 0)).toBe(5);
+  });
+
+  it("finished goods carry the cost of their parts and become a lot, and an order without a warehouse is not for limited people", async () => {
+    const { a, t } = await seedWorld();
+    const org = { organizationId: a.orgId };
+    const wh = await insertWarehouse(t, a.orgId, { totalCapacity: 500 });
+    const itemId = await insertItem(t, a.orgId, { quantity: 0, name: "Kit" });
+    const partId = await insertResource(t, a.orgId, { stockQuantity: 100 });
+    await t.run((ctx) => ctx.db.patch(partId, { unitCost: 3 }));
+    await linkResource(t, itemId, partId, 2);
+    const make = (orderNumber: string, warehouseId?: typeof wh) => a.as.MANAGER.mutation(api.workOrders.createWorkOrder, { ...org, orderNumber, outputItemId: itemId, targetQuantity: 10, warehouseId });
+    const id = await make("WO-1", wh);
+    await expectConvexError(make("wo-1"), /already exists/);
+    await a.as.MANAGER.mutation(api.workOrders.completeWorkOrder, { id, lotNumber: "K1", expiresAt: 4e12 });
+    const state = await t.run(async (ctx) => ({ item: await ctx.db.get(itemId), lot: await ctx.db.query("lots").first(), alloc: await ctx.db.query("allocations").first() }));
+    expect(state.item).toMatchObject({ quantity: 10, unitCost: 6 });
+    expect(state.lot).toMatchObject({ lotNumber: "K1", quantity: 10, warehouseId: wh });
+    expect(state.alloc).toMatchObject({ lotId: state.lot!._id, expiresAt: 4e12 });
+
+    const open = await make("WO-2");
+    await t.run((ctx) => ctx.db.insert("warehousePermissions", { ...org, userId: a.userIds.OPERATOR, warehouseId: wh, canRead: true, canWrite: true, createdAt: 1, updatedAt: 1 }));
+    await expectConvexError(a.as.OPERATOR.mutation(api.workOrders.startWorkOrder, { id: open }), /every warehouse/);
   });
 });

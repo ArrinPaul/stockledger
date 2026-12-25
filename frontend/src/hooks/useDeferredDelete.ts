@@ -55,12 +55,12 @@ export function useDeferredDelete() {
 
   /** Hide `ids` now, delete them with `run` unless the user presses Undo. */
   const deleteWithUndo = useCallback(
-    (opts: { ids: string[]; message: string; run: (id: string) => Promise<string | null | undefined | void> }) => {
+    (opts: { ids: string[]; run: (id: string) => Promise<string | null | undefined | void> }) => {
       const key = next.current++;
       setHidden((prev) => new Set([...prev, ...opts.ids]));
       const timer = setTimeout(() => void commit(key), UNDO_WINDOW_MS);
       pending.current.set(key, { ids: opts.ids, timer, run: opts.run });
-      addToast(opts.message, "info", {
+      addToast(t("common.undo.deleting", { count: opts.ids.length }), "info", {
         duration: UNDO_WINDOW_MS,
         action: {
           label: t("common.undo.label"),

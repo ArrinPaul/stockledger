@@ -29,81 +29,53 @@ http.route({
   }),
 });
 
-async function authenticateApiRequest(
-  ctx: Parameters<Parameters<typeof httpAction>[0]>[0],
-  request: Request,
-  requiredScope: string
-) {
-  const authHeader = request.headers.get("authorization") ?? "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  if (!token) return null;
-  const key = await ctx.runQuery(internal.integrations.verifyApiKey, { rawKey: token });
-  if (!key) return null;
-  // "movements:read" is what the dashboard offers for movement access, so it counts as "stock:read".
-  const accepted = requiredScope === "stock:read" ? ["stock:read", "movements:read"] : [requiredScope];
-  if (!accepted.some((s) => key.scopes.includes(s)) && !key.scopes.includes("*")) return null;
-  return key;
-}
+type Ctx = Parameters<Parameters<typeof httpAction>[0]>[0];
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 
-/** Counts this call against the workspace's daily allowance. Returns the reply to send when it is used up. */
-async function overApiLimit(ctx: Parameters<Parameters<typeof httpAction>[0]>[0], organizationId: Id<"organizations">) {
-  const wait = await ctx.runMutation(internal.usage.consumeDaily, { organizationId, what: "apiCalls" });
-  if (wait === null) return null;
-  return new Response(JSON.stringify({ error: "Daily API limit reached" }), {
-    status: 429,
-    headers: { "Content-Type": "application/json", "Retry-After": String(wait) },
+/**
+ * One read-only list of the public API: key, scope, daily allowance, `limit` and `cursor` are checked here. For
+ * servers only, so there are no cross-origin headers: a key must never be used from a web page. See docs/API.md.
+ */
+function apiList(
+  path: string,
+  scopes: string[],
+  read: (ctx: Ctx, page: { organizationId: Id<"organizations">; cursor?: string; limit?: number }) => Promise<unknown>
+) {
+  http.route({
+    path,
+    method: "GET",
+    handler: httpAction(async (ctx, request) => {
+      const token = /^bearer\s+(\S+)\s*$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+      const key = token ? await ctx.runQuery(internal.integrations.verifyApiKey, { rawKey: token }) : null;
+      if (!key) return json(401, { error: "Unauthorized" });
+      if (![...scopes, "*"].some((scope) => key.scopes.includes(scope))) {
+        return json(403, { error: `This key does not have the scope ${scopes[0]}` });
+      }
+      // Counts this call against the workspace's daily allowance
+      const wait = await ctx.runMutation(internal.usage.consumeDaily, { organizationId: key.organizationId, what: "apiCalls" });
+      if (wait !== null) return json(429, { error: "Daily API limit reached" }, { "Retry-After": String(wait) });
+
+      const params = new URL(request.url).searchParams;
+      const limit = params.get("limit");
+      if (limit !== null && !(/^\d{1,3}$/.test(limit) && Number(limit) >= 1 && Number(limit) <= 200)) {
+        return json(400, { error: "limit must be a whole number from 1 to 200" });
+      }
+      const cursor = params.get("cursor") || undefined;
+      try {
+        return json(200, await read(ctx, { organizationId: key.organizationId, cursor, limit: limit === null ? undefined : Number(limit) }));
+      } catch (err) {
+        console.error(`[api] ${path} failed:`, err);
+        // The cursor is the only thing from the caller that reaches the database
+        return cursor ? json(400, { error: "Unknown cursor. Use the nextCursor of the previous page." }) : json(500, { error: "Something went wrong" });
+      }
+    }),
   });
 }
 
-http.route({
-  path: "/api/v1/items",
-  method: "GET",
-  handler: httpAction(async (ctx, request) => {
-    const auth = await authenticateApiRequest(ctx, request, "items:read");
-    if (!auth) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    const limited = await overApiLimit(ctx, auth.organizationId);
-    if (limited) return limited;
-    const params = new URL(request.url).searchParams;
-    const limit = Number(params.get("limit") ?? "100");
-    const { items, nextCursor } = await ctx.runQuery(internal.integrations.listItemsForApi, {
-      organizationId: auth.organizationId,
-      cursor: params.get("cursor") ?? undefined,
-      limit: Number.isFinite(limit) ? limit : 100,
-    });
-    return new Response(JSON.stringify({ items, nextCursor }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  }),
-});
-
-http.route({
-  path: "/api/v1/stock-movements",
-  method: "GET",
-  handler: httpAction(async (ctx, request) => {
-    const auth = await authenticateApiRequest(ctx, request, "stock:read");
-    if (!auth) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-    const limited = await overApiLimit(ctx, auth.organizationId);
-    if (limited) return limited;
-    const movements = await ctx.runQuery(internal.integrations.listMovementsForApi, {
-      organizationId: auth.organizationId,
-    });
-    return new Response(JSON.stringify({ movements }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
-  }),
-});
+apiList("/api/v1/items", ["items:read"], (ctx, page) => ctx.runQuery(internal.integrations.listItemsForApi, page));
+// "movements:read" is what the dashboard offers for movement access, so it counts as "stock:read".
+apiList("/api/v1/stock-movements", ["movements:read", "stock:read"], (ctx, page) => ctx.runQuery(internal.integrations.listMovementsForApi, page));
 
 // Public contact form (marketing site). Set CONTACT_ALLOWED_ORIGIN to the site's
 // origin in production; it falls back to "*" because the route only stores a message.

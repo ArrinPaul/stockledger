@@ -1,13 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { SlidersHorizontal, Trash2 } from "lucide-react";
+import { Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
 import { Button } from "../../components/ui";
+import ConfirmDialog from "../../components/ConfirmDialog";
+import RenameForm from "./RenameForm";
 
 export default function UnitsSection() {
   const { t } = useTranslation();
@@ -19,7 +22,10 @@ export default function UnitsSection() {
   );
   const createUnit = useMutation(api.units.createUnit);
   const deleteUnit = useMutation(api.units.deleteUnit);
+  const renameUnit = useMutation(api.units.renameUnit);
   const { addToast } = useToast();
+  const [editing, setEditing] = useState<Id<"unitDefinitions">>();
+  const [removing, setRemoving] = useState<{ _id: Id<"unitDefinitions">; name: string }>();
   const [unitName, setUnitName] = useState("");
   const [unitSymbol, setUnitSymbol] = useState("");
   const [unitBaseSymbol, setUnitBaseSymbol] = useState("");
@@ -41,7 +47,7 @@ export default function UnitsSection() {
             </h2>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
-            {units?.length ?? 0} units
+            {t("team.unitCount", { count: units?.length ?? 0 })}
           </span>
         </div>
         {isAdmin && (
@@ -86,6 +92,7 @@ export default function UnitsSection() {
               type="text"
               required
               value={unitName}
+              maxLength={60}
               onChange={(e) => setUnitName(e.target.value)}
               placeholder={t("team.nameEGTonne")}
               className="input text-xs w-36"
@@ -95,6 +102,7 @@ export default function UnitsSection() {
               type="text"
               required
               value={unitSymbol}
+              maxLength={12}
               onChange={(e) => setUnitSymbol(e.target.value)}
               placeholder={t("team.symbolEGT")}
               className="input text-xs w-28"
@@ -104,6 +112,7 @@ export default function UnitsSection() {
               type="text"
               required
               value={unitBaseSymbol}
+              maxLength={12}
               onChange={(e) => setUnitBaseSymbol(e.target.value)}
               placeholder={t("team.baseSymbolEGKg")}
               className="input text-xs w-32"
@@ -112,7 +121,8 @@ export default function UnitsSection() {
             <input
               type="number"
               step="any"
-              min="0.0001"
+              min="0.000000001"
+              max="1000000000"
               required
               value={unitFactor}
               onChange={(e) => setUnitFactor(e.target.value)}
@@ -127,13 +137,21 @@ export default function UnitsSection() {
         )}
         {units && units.length > 0 && (
           <div className="divide-y divide-[var(--border)]">
-            {units.map((u) => (
+            {units.map((u) => editing === u._id ? (
+              <RenameForm
+                key={u._id}
+                name={u.name}
+                maxLength={60}
+                onSave={(name) => renameUnit({ id: u._id, name })}
+                onDone={() => setEditing(undefined)}
+              />
+            ) : (
               <div
                 key={u._id}
-                className="px-5 py-2.5 flex items-center justify-between text-xs"
+                className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-[var(--text-primary)]">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {u.name} ({u.symbol})
                   </span>
                   <span className="text-[var(--text-muted)]">
@@ -141,25 +159,44 @@ export default function UnitsSection() {
                   </span>
                 </div>
                 {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      deleteUnit({ id: u._id })
-                        .then(() => addToast(t("team.unitRemoved"), "info"))
-                        .catch((err) =>
-                          addToast(getFriendlyErrorMessage(err), "error"),
-                        )
-                    }
-                    className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
-                  >
-                    <Trash2 size={12} /> {t("warehouses.remove")}
-                  </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(u._id)}
+                      aria-label={`${t("team.rename")}: ${u.name}`}
+                      className="text-[var(--text-secondary)] hover:underline flex items-center gap-1"
+                    >
+                      <Pencil size={12} aria-hidden="true" /> {t("team.rename")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRemoving(u)}
+                      aria-label={`${t("warehouses.remove")}: ${u.name}`}
+                      className="text-[var(--status-danger-text)] hover:underline flex items-center gap-1"
+                    >
+                      <Trash2 size={12} aria-hidden="true" /> {t("warehouses.remove")}
+                    </button>
+                  </div>
                 )}
               </div>
             ))}
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={removing !== undefined}
+        title={t("team.removeNamed", { name: removing?.name ?? "" })}
+        message={t("team.removeUnitBody")}
+        confirmLabel={t("warehouses.remove")}
+        onClose={() => setRemoving(undefined)}
+        onConfirm={() => {
+          if (!removing) return;
+          setRemoving(undefined);
+          deleteUnit({ id: removing._id })
+            .then(() => addToast(t("team.unitRemoved"), "info"))
+            .catch((err) => addToast(getFriendlyErrorMessage(err), "error"));
+        }}
+      />
     </div>
   );
 }

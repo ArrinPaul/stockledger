@@ -22,6 +22,7 @@ export function ResourceLinkPanel({
   const linkedIds = new Set(linked.map((cr) => cr.resourceId));
   const [selRes, setSelRes] = useState("");
   const [qty, setQty] = useState("1");
+  const [amounts, setAmounts] = useState<Record<string, string>>({});
 
   return (
     <div className="space-y-4">
@@ -36,10 +37,13 @@ export function ResourceLinkPanel({
         <div className="space-y-2">
           {linked.map((cr) => {
             const res = resources.find((r) => r._id === cr.resourceId);
+            const name = res?.name ?? cr.resourceId;
+            const amount = amounts[cr.resourceId] ?? String(cr.requiredQuantity);
+            const changed = Number(amount) > 0 && Number(amount) !== cr.requiredQuantity;
             return (
               <div
                 key={cr._id}
-                className="flex items-center justify-between rounded-lg px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2"
                 style={{ background: "var(--surface-hover)" }}
               >
                 <div>
@@ -47,21 +51,37 @@ export function ResourceLinkPanel({
                     className="text-sm font-medium"
                     style={{ color: "var(--text-primary)" }}
                   >
-                    {res?.name ?? cr.resourceId}
+                    {name}
                   </p>
                   <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                    {cr.requiredQuantity} units / allocation unit
+                    {t("items.perUnit", { amount: cr.requiredQuantity })}
                   </p>
                 </div>
                 {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => onUnlink(cr.resourceId)}
-                    aria-label={`Unlink ${res?.name ?? "resource"}`}
-                    className="text-xs text-[var(--status-danger-text)] hover:text-rose-700"
-                  >
-                    {t("items.unlink")}
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="number"
+                      min={0.01}
+                      step="any"
+                      value={amount}
+                      onChange={(e) => setAmounts((a) => ({ ...a, [cr.resourceId]: e.target.value }))}
+                      className="input w-20 text-xs"
+                      aria-label={t("items.amountOf", { name })}
+                    />
+                    {changed && (
+                      <button type="button" onClick={() => onLink(cr.resourceId, Number(amount))} className="btn btn-secondary text-xs">
+                        {t("items.saveAmount")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onUnlink(cr.resourceId)}
+                      aria-label={t("items.unlinkName", { name })}
+                      className="text-xs text-[var(--status-danger-text)] hover:text-rose-700"
+                    >
+                      {t("items.unlink")}
+                    </button>
+                  </div>
                 )}
               </div>
             );

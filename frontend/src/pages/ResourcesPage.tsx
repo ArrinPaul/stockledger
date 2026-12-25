@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { CsvColumn } from "../utils/csv";
 import { useState, useMemo } from "react";
 import { Plus, Pencil, Trash2, SlidersHorizontal, FlaskConical, AlertTriangle, Download, Upload, CheckSquare, Check, Truck, ShoppingCart } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
@@ -122,7 +123,7 @@ export default function ResourcesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], message: t("resources.resourceDeleted"), run: deleteResource });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteResource });
   }
 
   async function handleAdjust(delta: number) {
@@ -150,34 +151,50 @@ export default function ResourcesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedResources], message: t("resources.deletedCount", { count: selectedResources.size }), run: deleteResource });
+    deleteWithUndo({ ids: [...selectedResources], run: deleteResource });
     setSelectedResources(new Set());
     setBulkSelectMode(false);
   }
 
   const isLow = (r: { stockQuantity: number; minStockThreshold?: number }) => r.stockQuantity < (r.minStockThreshold ?? defaultMinimum);
 
-  // CSV Export
+  const importColumns: CsvColumn[] = [
+    { key: "name", label: t("csv.name"), required: true },
+    { key: "type", label: t("customFieldsPage.type"), required: true },
+    { key: "stockQuantity", label: t("resources.stockQuantityLabel"), aliases: ["stock", "quantity"], required: true },
+    { key: "unit", label: t("items.unit") },
+    { key: "unitCost", label: t("csv.unitCost") },
+    { key: "minStockThreshold", label: t("csv.minimum"), aliases: ["minimum"] },
+    { key: "reorderQuantity", label: t("csv.reorder") },
+    { key: "supplier", label: t("csv.supplier") },
+  ];
+
+  /** Headings and values the import on this page can read back. */
+  function exportTable() {
+    return {
+      headers: [...importColumns.map((c) => c.label), t("allocationDetail.status")],
+      rows: filtered.map((r) => [
+        r.name,
+        getResourceTypeLabel(r.type, selectedOrganization?.industry),
+        r.stockQuantity,
+        r.unit ?? "",
+        r.unitCost ?? "",
+        r.minStockThreshold ?? "",
+        r.reorderQuantity ?? "",
+        suppliers?.find((x) => x._id === r.supplierId)?.name ?? "",
+        r.stockQuantity <= 0 ? t("listCommon.outOfStock") : isLow(r) ? t("listCommon.lowStock") : t("listCommon.inStock"),
+      ]),
+    };
+  }
+
   function handleExport() {
-    const headers = ["Name", "Type", "Stock quantity", "Status"];
-    const rows = filtered.map(r => [
-      r.name,
-      r.type,
-      r.stockQuantity.toString(),
-      r.stockQuantity <= 0 ? "Out of stock" : isLow(r) ? "Low stock" : "In stock"
-    ]);
+    const { headers, rows } = exportTable();
     exportToCsv(headers, rows, `resources_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("resources.resourcesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
-    const headers = ["Name", "Type", "Stock quantity", "Status"];
-    const rows = filtered.map((r) => [
-      r.name,
-      r.type,
-      r.stockQuantity,
-      r.stockQuantity <= 0 ? "Out of stock" : isLow(r) ? "Low stock" : "In stock",
-    ]);
+    const { headers, rows } = exportTable();
     exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
   }
@@ -474,22 +491,31 @@ export default function ResourcesPage() {
       <CsvImportModal
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title={`Import ${domain.terms.resources} from CSV`}
+        title={t("csv.importTitle", { name: domain.terms.resources })}
         templateFilename="resources_template.csv"
-        templateCsv={`name,type,stockQuantity,unit\nSample Supply,${domain.resourceTypes[0]?.value ?? "FERTILIZER"},100,kg`}
-        expectedColumns={["name", "type", "stockQuantity", "unit (optional)"]}
-        parseRow={(cells, headers) => {
-          const idx = (k: string) => headers.indexOf(k);
-          const name = (idx("name") >= 0 ? cells[idx("name")] : cells[0]) ?? "";
-          const typeRaw = ((idx("type") >= 0 ? cells[idx("type")] : cells[1]) ?? "").toUpperCase();
-          const qtyRaw = (idx("stockquantity") >= 0 ? cells[idx("stockquantity")] : cells[2]) ?? "";
-          const unit = (idx("unit") >= 0 ? cells[idx("unit")] : cells[3]) || undefined;
-          const stockQuantity = Number(qtyRaw);
-          if (!name.trim()) return { error: "Missing name" };
-          const validType = domain.resourceTypes.find((t) => t.value === typeRaw)?.value;
-          if (!validType) return { error: `Invalid type "${typeRaw}"` };
-          if (!Number.isFinite(stockQuantity) || stockQuantity < 0) return { error: "stockQuantity must be >= 0" };
-          return { row: { name: name.trim(), type: validType, stockQuantity, unit } };
+        templateCsv={`${importColumns.map((c) => c.label).join(",")}\n${domain.terms.resource} A,${domain.resourceTypes[0]?.label ?? ""},100,kg,2.50,20,50,`}
+        columns={importColumns}
+        parseRow={(get, num) => {
+          const name = get("name");
+          if (!name) return t("csv.nameMissing");
+          const plain = (x: string) => x.toLowerCase().replace(/_/g, " ");
+          const type = domain.resourceTypes.find((x) => plain(x.value) === plain(get("type")) || plain(x.label) === plain(get("type")))?.value;
+          if (!type) return t("csv.unknownValue", { value: get("type"), name: t("customFieldsPage.type"), options: domain.resourceTypes.map((x) => x.label).join(", ") });
+          const numbers: Record<string, number | undefined> = {};
+          for (const c of importColumns.filter((x) => ["stockQuantity", "unitCost", "minStockThreshold", "reorderQuantity"].includes(x.key))) {
+            numbers[c.key] = get(c.key) || c.required ? num(c.key) : undefined;
+            if (numbers[c.key] !== undefined && !(numbers[c.key]! >= 0)) return t("csv.notNumber", { name: c.label });
+          }
+          return {
+            name,
+            type,
+            stockQuantity: numbers.stockQuantity!,
+            unit: get("unit") || undefined,
+            unitCost: numbers.unitCost,
+            minStockThreshold: numbers.minStockThreshold,
+            reorderQuantity: numbers.reorderQuantity,
+            supplier: get("supplier") || undefined,
+          };
         }}
         onImport={async (rows) => {
           if (!currentOrgId) throw new Error("No organization selected");

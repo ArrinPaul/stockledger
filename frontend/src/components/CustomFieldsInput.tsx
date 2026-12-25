@@ -1,3 +1,5 @@
+import { useId } from "react";
+import { useOrganization } from "../contexts/OrganizationContext";
 import { useTranslation } from "react-i18next";
 import type { CustomFieldDef, CustomFieldValue } from "../types";
 
@@ -10,6 +12,8 @@ interface Props {
 
 export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
   const { t } = useTranslation();
+  const { selectedOrganization } = useOrganization();
+  const uid = useId();
   const applicable = defs.filter(
     (d) =>
       !d.archived &&
@@ -61,10 +65,12 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
           if (f.fieldType === "longtext") {
             return (
               <div key={f._id} className="sm:col-span-2">
-                <label className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
+                <label htmlFor={`${uid}-${f._id}`} className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
                   {labelText}
                 </label>
                 <textarea
+                  id={`${uid}-${f._id}`}
+                  maxLength={2000}
                   rows={2}
                   required={f.required}
                   value={typeof val === "string" ? val : ""}
@@ -78,10 +84,11 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
           if (f.fieldType === "select") {
             return (
               <div key={f._id}>
-                <label className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
+                <label htmlFor={`${uid}-${f._id}`} className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
                   {labelText}
                 </label>
                 <select
+                  id={`${uid}-${f._id}`}
                   required={f.required}
                   value={typeof val === "string" ? val : ""}
                   onChange={(e) => setField(f.key, e.target.value)}
@@ -102,10 +109,10 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
             const selected = Array.isArray(val) ? val : [];
             return (
               <div key={f._id} className="sm:col-span-2">
-                <span className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
+                <span id={`${uid}-${f._id}`} className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
                   {labelText}
                 </span>
-                <div className="flex flex-wrap gap-2">
+                <div role="group" aria-labelledby={`${uid}-${f._id}`} className="flex flex-wrap gap-2">
                   {(f.options ?? []).map((o) => {
                     const checked = selected.includes(o);
                     return (
@@ -135,11 +142,12 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
           if (f.fieldType === "number" || f.fieldType === "currency") {
             return (
               <div key={f._id}>
-                <label className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
+                <label htmlFor={`${uid}-${f._id}`} className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
                   {labelText}
-                  {f.fieldType === "currency" ? " ($)" : ""}
+                  {f.fieldType === "currency" ? ` (${selectedOrganization?.currency ?? "USD"})` : ""}
                 </label>
                 <input
+                  id={`${uid}-${f._id}`}
                   type="number"
                   step="any"
                   min={f.min}
@@ -160,17 +168,18 @@ export function CustomFieldsInput({ defs, values, onChange, category }: Props) {
 
           return (
             <div key={f._id}>
-              <label className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
+              <label htmlFor={`${uid}-${f._id}`} className="block text-[12px] font-medium mb-1 text-[var(--text-secondary)]">
                 {labelText}
                 {f.fieldType === "reference" && f.referenceEntityType
                   ? ` (${f.referenceEntityType} ID)`
                   : ""}
               </label>
               <input
+                id={`${uid}-${f._id}`}
                 type={f.fieldType === "date" ? "date" : "text"}
                 required={f.required}
                 minLength={f.min}
-                maxLength={f.max}
+                maxLength={f.max ?? 2000}
                 pattern={f.pattern}
                 value={typeof val === "string" ? val : ""}
                 onChange={(e) => setField(f.key, e.target.value)}

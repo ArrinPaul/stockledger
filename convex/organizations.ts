@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireOrganization } from "./lib/auth";
 import { describeChanges, logAudit } from "./lib/activity";
+import { CURRENCIES } from "./lib/currencies";
 import { industryValidator } from "./lib/domain";
 import { isValidEmail, normalizeEmail } from "./lib/password";
 
@@ -106,6 +107,9 @@ export const updateOrganization = mutation({
       updates.capacityCriticalPct = args.capacityCriticalPct;
     }
     if (args.customDomainConfig !== undefined) {
+      for (const term of Object.values(args.customDomainConfig.terms ?? {})) {
+        if (term && term.trim().length > 40) throw new ConvexError("A custom name can have at most 40 characters");
+      }
       updates.customDomainConfig = args.customDomainConfig;
     }
     if (args.valuationMethod !== undefined) {
@@ -113,17 +117,21 @@ export const updateOrganization = mutation({
     }
     if (args.locale !== undefined) {
       const locale = args.locale.trim();
-      if (!locale) throw new ConvexError("Locale cannot be empty");
+      if (!/^(en|hi)(-[A-Z]{2})?$/.test(locale)) throw new ConvexError("The language must be English (en) or Hindi (hi)");
       updates.locale = locale;
     }
     if (args.currency !== undefined) {
       const currency = args.currency.trim().toUpperCase();
-      if (!/^[A-Z]{3}$/.test(currency)) throw new ConvexError("Currency must be a 3-letter ISO code");
+      if (!CURRENCIES.includes(currency)) throw new ConvexError("Currency must be a 3-letter ISO code, such as USD or INR");
       updates.currency = currency;
     }
     if (args.timezone !== undefined) {
       const tz = args.timezone.trim();
-      if (!tz) throw new ConvexError("Timezone cannot be empty");
+      try {
+        new Intl.DateTimeFormat("en", { timeZone: tz || "none" });
+      } catch {
+        throw new ConvexError("Unknown time zone");
+      }
       updates.timezone = tz;
     }
     if (args.notificationEmail !== undefined) {

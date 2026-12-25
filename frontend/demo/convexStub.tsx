@@ -51,10 +51,11 @@ export function useMutation(ref?: unknown) {
     if (name === "onboarding:completeOnboarding") { state.onboarded = true; bump(); }
     if (name === "purchaseOrders:createReorderDrafts") return { created: 2, remaining: 0, bySupplier: [{ supplierId: "s1", supplierName: "Kaveri Industrial", count: 1 }, { supplierId: null, supplierName: null, count: 1 }] };
     if (name === "cycleCounts:saveCountLine" || name === "cycleCounts:submitCycleCount") {
-      const list = byFunction["cycleCounts:listCycleCounts"] as { _id: string; status: string; lines: { _id: string; countedQuantity?: number }[] }[];
+      const list = byFunction["cycleCounts:listCycleCounts"] as { _id: string; status: string }[];
+      const lines = byFunction["cycleCounts:listCountLines"] as { _id: string; countedQuantity?: number }[];
       const a = args as { id?: string; lineId?: string; countedQuantity?: number };
       const cc = list.find((c) => c._id === a.id);
-      if (cc && name.endsWith("saveCountLine")) { const l = cc.lines.find((x) => x._id === a.lineId); if (l) l.countedQuantity = a.countedQuantity; }
+      if (name.endsWith("saveCountLine")) { const l = lines.find((x) => x._id === a.lineId); if (l) l.countedQuantity = a.countedQuantity; }
       if (cc && name.endsWith("submitCycleCount")) cc.status = "SUBMITTED";
       bump();
     }

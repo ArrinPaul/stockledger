@@ -292,6 +292,7 @@ export const listActiveSessions = internalQuery({
     return sessions
       .filter((s) => !s.revokedAt && s.expiresAt > now)
       .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 50)
       .map((s) => ({ id: s._id, refreshTokenHash: s.refreshTokenHash, userAgent: s.userAgent, lastActiveAt: s.createdAt }));
   },
 });

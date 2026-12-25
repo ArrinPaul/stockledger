@@ -73,6 +73,19 @@ import type * as usage from "../usage.js";
 import type * as users from "../users.js";
 import type * as warehouses from "../warehouses.js";
 import type * as workOrders from "../workOrders.js";
+import type * as lib_amount from "../lib/amount.js";
+import type * as lib_argLimits from "../lib/argLimits.js";
+import type * as lib_currencies from "../lib/currencies.js";
+import type * as lib_expiry from "../lib/expiry.js";
+import type * as lib_hiddenWarehouses from "../lib/hiddenWarehouses.js";
+import type * as lib_jwt from "../lib/jwt.js";
+import type * as lib_legal from "../lib/legal.js";
+import type * as lib_membership from "../lib/membership.js";
+import type * as lib_password from "../lib/password.js";
+import type * as lib_reportRead from "../lib/reportRead.js";
+import type * as lib_reserved from "../lib/reserved.js";
+import type * as lib_setupFile from "../lib/setupFile.js";
+import type * as lib_widgetAccents from "../lib/widgetAccents.js";
 
 import type {
   ApiFromModules,
@@ -146,6 +159,19 @@ declare const fullApi: ApiFromModules<{
   users: typeof users;
   warehouses: typeof warehouses;
   workOrders: typeof workOrders;
+  "lib/amount": typeof lib_amount;
+  "lib/argLimits": typeof lib_argLimits;
+  "lib/currencies": typeof lib_currencies;
+  "lib/expiry": typeof lib_expiry;
+  "lib/hiddenWarehouses": typeof lib_hiddenWarehouses;
+  "lib/jwt": typeof lib_jwt;
+  "lib/legal": typeof lib_legal;
+  "lib/membership": typeof lib_membership;
+  "lib/password": typeof lib_password;
+  "lib/reportRead": typeof lib_reportRead;
+  "lib/reserved": typeof lib_reserved;
+  "lib/setupFile": typeof lib_setupFile;
+  "lib/widgetAccents": typeof lib_widgetAccents;
 }>;
 
 /**

@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { orgMutation, orgQuery, type OrgMutationCtx } from "./lib/orgFunctions";
 import type { Id } from "./_generated/dataModel";
-import { parseSetup, SETUP_FORMAT, SETUP_MAX_BYTES, SETUP_VERSION } from "./lib/setupFile";
+import { parseSetup, SETUP_FORMAT, SETUP_LIMITS, SETUP_MAX_BYTES, SETUP_VERSION } from "./lib/setupFile";
 import { logAudit } from "./lib/activity";
 import { getTemplate, type WorkspaceTemplate } from "./lib/templates";
 import { WIDGET_REQUIRED_ROLES } from "./dashboardLayouts";
@@ -96,16 +96,19 @@ async function applyTemplateData(
     const haveCategory = new Set(categories.map((c) => c.name.trim().toLowerCase()));
     for (const name of template.categories) {
       if (haveCategory.has(name.toLowerCase())) continue;
+      haveCategory.add(name.toLowerCase());
       await ctx.db.insert("itemCategories", { organizationId: organizationId, name, createdAt: now, updatedAt: now });
       added.categories++;
     }
 
+    const units = await ctx.db
+      .query("unitDefinitions")
+      .withIndex("by_organization", (q) => q.eq("organizationId", organizationId))
+      .take(1000);
+    const haveUnit = new Set(units.map((u) => u.symbol.toLowerCase()));
     for (const u of template.units) {
-      const exists = await ctx.db
-        .query("unitDefinitions")
-        .withIndex("by_org_symbol", (q) => q.eq("organizationId", organizationId).eq("symbol", u.symbol))
-        .first();
-      if (exists) continue;
+      if (haveUnit.has(u.symbol.toLowerCase())) continue;
+      haveUnit.add(u.symbol.toLowerCase());
       await ctx.db.insert("unitDefinitions", { organizationId: organizationId, ...u, createdAt: now, updatedAt: now });
       added.units++;
     }
@@ -149,6 +152,12 @@ async function applyTemplateData(
       appliedAt: now,
       replacedDashboard: replaceDashboard,
       previous,
+      applied: {
+        industry: template.industry,
+        terms: template.terms,
+        enabledModules: setModules ? template.modules : undefined,
+        dashboardVersion: replaceDashboard ? (layout?.version ?? 0) + 1 : undefined,
+      },
       added,
     });
     await logAudit(ctx, {
@@ -177,7 +186,7 @@ export const applyTemplate = orgMutation({
   },
 });
 
-/** Puts back the industry, terms and dashboard from before the last application. Added categories, units, fields and rules stay. */
+/** Puts back the industry, terms and dashboard from before the last application, except what was changed since. Added categories, units, fields and rules stay. */
 export const revertTemplate = orgMutation({
   args: { organizationId: v.id("organizations") },
   roles: ["ADMIN"],
@@ -189,11 +198,24 @@ export const revertTemplate = orgMutation({
       .first();
     if (!latest || latest.revertedAt !== undefined) throw new ConvexError("Nothing to undo");
 
+    const org = await ctx.db.get(args.organizationId);
+    if (!org) throw new ConvexError("Organization not found");
     const now = Date.now();
+    const { previous, applied } = latest;
+    const untouched = (current: unknown, set: unknown) => !applied || JSON.stringify(current) === JSON.stringify(set);
+
+    const terms: Record<string, string | undefined> = { ...org.customDomainConfig?.terms };
+    const oldTerms = (previous.customDomainConfig as { terms?: Record<string, string> } | undefined)?.terms ?? {};
+    for (const k of new Set([...Object.keys(terms), ...Object.keys(oldTerms)])) {
+      if (untouched(terms[k], applied?.terms?.[k])) terms[k] = oldTerms[k];
+    }
+    const kept = Object.fromEntries(Object.entries(terms).filter(([, value]) => value !== undefined));
+    const config = { ...org.customDomainConfig, terms: Object.keys(kept).length ? kept : undefined };
+
     await ctx.db.patch(args.organizationId, {
-      industry: latest.previous.industry,
-      customDomainConfig: latest.previous.customDomainConfig,
-      ...(latest.previous.modulesReplaced ? { enabledModules: latest.previous.enabledModules } : {}),
+      ...(untouched(org.industry, applied?.industry) ? { industry: previous.industry } : {}),
+      customDomainConfig: Object.values(config).some((value) => value !== undefined) ? config : undefined,
+      ...(previous.modulesReplaced && untouched(org.enabledModules, applied?.enabledModules) ? { enabledModules: previous.enabledModules } : {}),
       updatedAt: now,
     });
 
@@ -202,7 +224,7 @@ export const revertTemplate = orgMutation({
         .query("dashboardLayouts")
         .withIndex("by_org_scope", (q) => q.eq("organizationId", args.organizationId).eq("scope", "org").eq("scopeId", "default"))
         .first();
-      if (layout) {
+      if (layout && untouched(layout.version, applied?.dashboardVersion)) {
         if (latest.previous.hadDashboard) {
           await ctx.db.patch(layout._id, { widgets: latest.previous.dashboard, version: layout.version + 1, updatedAt: now });
         } else {
@@ -235,27 +257,32 @@ export const exportSetup = orgQuery({
       .query("dashboardLayouts")
       .withIndex("by_org_scope", (q) => q.eq("organizationId", args.organizationId).eq("scope", "org").eq("scopeId", "default"))
       .first();
-    const categories = await ctx.db.query("itemCategories").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(100);
-    const units = await ctx.db.query("unitDefinitions").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(50);
-    const fields = await ctx.db.query("customFieldDefinitions").withIndex("by_org_entity", (q) => q.eq("organizationId", args.organizationId).eq("entityType", "item")).take(100);
+    const categories = await ctx.db.query("itemCategories").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(SETUP_LIMITS.categories + 1);
+    const units = await ctx.db.query("unitDefinitions").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).take(SETUP_LIMITS.units + 1);
+    const fields = (await ctx.db.query("customFieldDefinitions").withIndex("by_org_entity", (q) => q.eq("organizationId", args.organizationId).eq("entityType", "item")).collect())
+      .filter((f) => !f.archived && f.fieldType !== "reference");
+    for (const [what, rows] of Object.entries({ categories, units, customFields: fields })) {
+      const max = SETUP_LIMITS[what as keyof typeof SETUP_LIMITS];
+      if (rows.length > max) throw new ConvexError(`A setup file can hold at most ${max} ${what === "customFields" ? "item fields" : what}, and this workspace has more`);
+    }
     const rules = await ctx.db.query("alertRules").withIndex("by_org_type", (q) => q.eq("organizationId", args.organizationId)).take(10);
 
-    const terms = org.customDomainConfig?.terms;
+    // Names and symbols saved before they had a limit are cut to what a file accepts
+    const terms = Object.fromEntries(Object.entries(org.customDomainConfig?.terms ?? {}).map(([k, value]) => [k, value?.trim().slice(0, 40)]).filter(([, value]) => value));
     return {
       format: SETUP_FORMAT,
       version: SETUP_VERSION,
       name: `${org.name} setup`.slice(0, 60),
       industry: org.industry ?? "GENERAL",
-      ...(terms && Object.keys(terms).length ? { terms } : {}),
+      ...(Object.keys(terms).length ? { terms } : {}),
       dashboard: (layout?.widgets ?? []).map((w) => ({
         id: w.id, type: w.type, x: w.x, y: w.y, w: w.w, h: w.h,
         ...(typeof w.config?.title === "string" ? { config: { title: w.config.title } } : {}),
       })),
       ...(org.enabledModules ? { modules: org.enabledModules } : {}),
       categories: categories.map((c) => c.name),
-      units: units.map((u) => ({ name: u.name, symbol: u.symbol, baseUnitSymbol: u.baseUnitSymbol, conversionFactor: u.conversionFactor })),
+      units: units.map((u) => ({ name: u.name.slice(0, 60), symbol: u.symbol.slice(0, 12), baseUnitSymbol: u.baseUnitSymbol.slice(0, 12), conversionFactor: u.conversionFactor })),
       customFields: fields
-        .filter((f) => !f.archived && f.fieldType !== "reference")
         .map((f) => ({ name: f.name, key: f.key, fieldType: f.fieldType, ...(f.options?.length ? { options: f.options } : {}) })),
       alertRules: rules.filter((r) => r.enabled).map((r) => ({ ruleType: r.ruleType, thresholdValue: r.thresholdValue })),
     };

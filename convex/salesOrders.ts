@@ -3,10 +3,11 @@ import type { QueryCtx } from "./_generated/server";
 import { getReservedQuantity } from "./lib/reserved";
 import { isAmount, tidy } from "./lib/amount";
 import { daysLeft, orgToday } from "./lib/expiry";
+import { namesOf } from "./lib/reportRead";
 import { openAndRecent } from "./lib/openAndRecent";
 import type { Doc, Id } from "./_generated/dataModel";
 import { MANAGE_ROLES } from "./lib/auth";
-import { orgMutation, orgQuery } from "./lib/orgFunctions";
+import { orgMutation, orgQuery, type OrgMutationCtx } from "./lib/orgFunctions";
 import { requireModule } from "./lib/moduleGuard";
 import { checkWarehouseAlert, logAudit } from "./lib/activity";
 import { applyItemQuantityChange } from "./lib/stockLedger";
@@ -34,14 +35,14 @@ async function shippableAllocations(
   }
   const all = await ctx.db
     .query("allocations")
-    .withIndex("by_warehouse", (q) => q.eq("warehouseId", warehouseId))
+    .withIndex("by_item", (q) => q.eq("itemId", itemId))
     .collect();
   const warehouse = await ctx.db.get(warehouseId);
   const today = warehouse ? await orgToday(ctx, warehouse.organizationId) : Date.now();
   const lots = new Map<Id<"lots">, Doc<"lots"> | null>();
   const result: Doc<"allocations">[] = [];
   for (const a of all) {
-    if (a.itemId !== itemId) continue;
+    if (a.warehouseId !== warehouseId) continue;
     if (lotId && a.lotId !== lotId) continue;
     if (a.expiresAt !== undefined && daysLeft(a.expiresAt, today) < 0) continue;
     if (a.lotId) {
@@ -55,10 +56,37 @@ async function shippableAllocations(
   return result;
 }
 
+/** The order stock leaves in: the bin the line names, then FEFO (expiring soonest), then FIFO. */
+function shipFirst(allocations: Doc<"allocations">[], binId: Id<"storageBins"> | undefined) {
+  return [...allocations].sort(
+    (a, b) =>
+      (binId ? Number(b.binId === binId) - Number(a.binId === binId) : 0) ||
+      (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) ||
+      a.createdAt - b.createdAt
+  );
+}
+
+/** The lines of an order, after checking that this person may work in every warehouse they touch. */
+async function linesToChange(ctx: OrgMutationCtx, order: Doc<"salesOrders">) {
+  const lines = await ctx.db
+    .query("salesOrderLines")
+    .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
+    .collect();
+  for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write"); // first, so a refusal tells nothing about the order
+  return lines;
+}
+
 export const listSalesOrders = orgQuery({
   args: { organizationId: v.id("organizations") },
   handler: async (ctx, args) => {
-    const orders = await openAndRecent(ctx, "salesOrders", args.organizationId, ["DRAFT", "RESERVED", "PICKED"]);
+    // shortcut: the newest 1,500, because each order costs one read of its lines; page the list on the server before anyone has more open orders
+    const orders = (await openAndRecent(ctx, "salesOrders", args.organizationId, ["DRAFT", "RESERVED", "PICKED"])).slice(0, 1500);
+    const [itemNames, warehouseNames, bins] = await Promise.all([
+      namesOf(ctx, args.organizationId, "items"),
+      namesOf(ctx, args.organizationId, "warehouses"),
+      ctx.db.query("storageBins").withIndex("by_organization", (q) => q.eq("organizationId", args.organizationId)).collect(),
+    ]);
+    const binCodes = new Map<string, string>(bins.map((b): [string, string] => [b._id, b.code]));
 
     const rows = await Promise.all(
       orders.map(async (order) => {
@@ -67,21 +95,12 @@ export const listSalesOrders = orgQuery({
           .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
           .collect();
         const lines = allLines.filter((l) => ctx.canAccessWarehouse(l.warehouseId, "read"));
-        const enrichedLines = await Promise.all(
-          lines.map(async (l) => {
-            const [item, wh, bin] = await Promise.all([
-              ctx.db.get(l.itemId),
-              ctx.db.get(l.warehouseId),
-              l.binId ? ctx.db.get(l.binId) : null,
-            ]);
-            return {
-              ...l,
-              itemName: item?.name ?? "Unknown",
-              warehouseName: wh?.name ?? "Unknown",
-              binCode: bin?.code,
-            };
-          })
-        );
+        const enrichedLines = lines.map((l) => ({
+          ...l,
+          itemName: itemNames.get(l.itemId) ?? "Unknown",
+          warehouseName: warehouseNames.get(l.warehouseId) ?? "Unknown",
+          binCode: l.binId && binCodes.get(l.binId),
+        }));
         return { ...order, lines: enrichedLines, hiddenLines: allLines.length - lines.length };
       })
     );
@@ -198,14 +217,10 @@ export const reserveSalesOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
+    const lines = await linesToChange(ctx, order);
     if (order.status !== "DRAFT") {
       throw new ConvexError(`Cannot reserve order in ${order.status} status`);
     }
-    const lines = await ctx.db
-      .query("salesOrderLines")
-      .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
-      .collect();
-    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
 
     // Lines of this same order that were already counted, so two lines cannot both claim the same stock.
     const claimed: typeof lines = [];
@@ -243,6 +258,7 @@ export const reserveSalesOrder = orgMutation({
       }
     }
 
+    for (const line of lines) await ctx.db.patch(line._id, { held: true });
     await ctx.db.patch(order._id, { status: "RESERVED", updatedAt: Date.now() });
     await logAudit(ctx, {
       action: "RESERVE_SALES_ORDER",
@@ -266,8 +282,22 @@ export const getPickList = orgQuery({
       .collect();
     for (const line of lines) ctx.requireWarehouse(line.warehouseId, "read"); // a partial pick list would look complete
 
+    const open = order.status !== "SHIPPED" && order.status !== "CANCELLED";
     const pickItems = await Promise.all(
       lines.map(async (l) => {
+        // Where the stock is now, in the order it will be taken.
+        const places = new Map<string, number>();
+        if (open) {
+          let need = l.quantity;
+          const lotOk = !l.lotId || (await ctx.db.get(l.lotId))?.status === "ACTIVE"; // a held lot has no place to pick from
+          for (const a of lotOk ? shipFirst(await shippableAllocations(ctx, l.warehouseId, l.itemId, l.lotId), l.binId) : []) {
+            if (need <= 0) break;
+            const take = Math.min(need, a.allocatedQuantity);
+            need = tidy(need - take);
+            const code = a.binId ? (await ctx.db.get(a.binId))?.code : undefined;
+            if (code) places.set(code, tidy((places.get(code) ?? 0) + take));
+          }
+        }
         const [item, wh, bin, lot] = await Promise.all([
           ctx.db.get(l.itemId),
           ctx.db.get(l.warehouseId),
@@ -281,7 +311,7 @@ export const getPickList = orgQuery({
           sku: item?.sku,
           warehouseId: l.warehouseId,
           warehouseName: wh?.name ?? "Unknown",
-          binCode: bin?.code ?? "UNASSIGNED",
+          binCode: places.size > 1 ? [...places].map(([code, n]) => `${code}: ${n}`).join(", ") : ([...places.keys()][0] ?? bin?.code ?? null),
           lotNumber: lot?.lotNumber,
           quantity: l.quantity,
           pickedQuantity: l.pickedQuantity,
@@ -290,7 +320,7 @@ export const getPickList = orgQuery({
     );
 
     return pickItems.sort((a, b) =>
-      a.warehouseName.localeCompare(b.warehouseName) || a.binCode.localeCompare(b.binCode)
+      a.warehouseName.localeCompare(b.warehouseName) || (a.binCode ?? "").localeCompare(b.binCode ?? "")
     );
   },
 });
@@ -300,14 +330,10 @@ export const pickSalesOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
+    const lines = await linesToChange(ctx, order);
     if (order.status !== "RESERVED") {
       throw new ConvexError(`Cannot pick order in ${order.status} status`);
     }
-    const lines = await ctx.db
-      .query("salesOrderLines")
-      .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
-      .collect();
-    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
     for (const line of lines) {
       // A lot may have expired or been recalled since the order was reserved. Say so before somebody picks it.
       const fit = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId)).reduce((s, a) => s + a.allocatedQuantity, 0);
@@ -336,27 +362,17 @@ export const shipSalesOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
+    const lines = await linesToChange(ctx, order);
     if (order.status !== "RESERVED" && order.status !== "PICKED") {
       throw new ConvexError(`Cannot ship order in ${order.status} status`);
     }
-    const lines = await ctx.db
-      .query("salesOrderLines")
-      .withIndex("by_order", (q) => q.eq("salesOrderId", order._id))
-      .collect();
-    for (const line of lines) ctx.requireWarehouse(line.warehouseId, "write");
 
     const now = Date.now();
     const touchedWarehouses = new Set<Id<"warehouses">>();
 
     for (const line of lines) {
-      const allocs = (await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId))
-        // The bin the line names, then FEFO (expiring soonest), then FIFO
-        .sort(
-          (a, b) =>
-            (line.binId ? Number(b.binId === line.binId) - Number(a.binId === line.binId) : 0) ||
-            (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) ||
-            a.createdAt - b.createdAt
-        );
+      const allocs = shipFirst(await shippableAllocations(ctx, line.warehouseId, line.itemId, line.lotId), line.binId);
+      await ctx.db.patch(line._id, { held: false });
 
       const available = allocs.reduce((s, a) => s + a.allocatedQuantity, 0);
       if (available < line.quantity) {
@@ -430,9 +446,11 @@ export const cancelSalesOrder = orgMutation({
   handler: async (ctx, args) => {
     await requireModule(ctx, ctx.orgId, "salesOrders");
     const order = await ctx.getOrgDoc("salesOrders", args.id, "Sales order");
+    const lines = await linesToChange(ctx, order);
     if (order.status === "SHIPPED" || order.status === "CANCELLED") {
       throw new ConvexError(`Cannot cancel order in ${order.status} status`);
     }
+    for (const line of lines) if (line.held) await ctx.db.patch(line._id, { held: false });
     await ctx.db.patch(order._id, { status: "CANCELLED", updatedAt: Date.now() });
     await logAudit(ctx, {
       action: "CANCEL_SALES_ORDER",

@@ -26,7 +26,7 @@ export default function VerifyEmailPage() {
   return (
     <AuthShell
       eyebrow={t("auth.verify.eyebrow")}
-      headline={t("auth.verify.headline")}
+      headline={t(state === "ok" ? "auth.verify.headlineDone" : "auth.verify.headline")}
       description={t("auth.verify.description")}
       title={t("auth.verify.title")}
       footer={

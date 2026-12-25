@@ -56,12 +56,12 @@ export const byFunction: Record<string, unknown> = {
   "cycleCounts:listCycleCounts": [
     {
       _id: "cc1", organizationId: ORG, warehouseId: "w1", warehouseName: "Bay A", status: "OPEN", createdBy: "u1", createdAt: now - day, updatedAt: now - day,
-      lines: [
-        { _id: "cl1", entityType: "item", entityId: "i0", expectedQuantity: 420 },
-        { _id: "cl2", entityType: "item", entityId: "i1", expectedQuantity: 12 },
-        { _id: "cl3", entityType: "resource", entityId: "r1", expectedQuantity: 320 },
-      ],
     },
+  ],
+  "cycleCounts:listCountLines": [
+    { _id: "cl1", entityType: "item", entityId: "i0", expectedQuantity: 420, name: "Bearing 6204", lot: null, bin: null },
+    { _id: "cl2", entityType: "item", entityId: "i1", expectedQuantity: 12, name: "Hydraulic hose 2m", lot: null, bin: null },
+    { _id: "cl3", entityType: "resource", entityId: "r1", expectedQuantity: 320, name: "Steel stock 12mm", lot: null, bin: null },
   ],
   "lots:listByExpiry": {
     rows: [

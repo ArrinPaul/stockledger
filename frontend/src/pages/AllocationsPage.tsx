@@ -79,13 +79,21 @@ export default function AllocationsPage() {
     }
   }
 
+  const [transferSearch, setTransferSearch] = useState("");
+  const shownTransfers = useMemo(() => {
+    const q = transferSearch.trim().toLowerCase();
+    return (transfers ?? []).filter((tr) => !q || [tr.itemName, tr.fromWarehouseName, tr.toWarehouseName, tr.createdByName, tr.notes ?? ""].some((x) => x.toLowerCase().includes(q)));
+  }, [transfers, transferSearch]);
+  const transferPages = usePagination(shownTransfers, { resetKey: transferSearch });
+
   // Memoized filtered + sorted
   const sorted = useMemo(() => {
+    const q = search.trim().toLowerCase();
     const filtered = allocations.filter((a) =>
-      !search ||
-      (a.itemName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (a.warehouseName ?? "").toLowerCase().includes(search.toLowerCase()) ||
-      (a.batchNumber ?? "").toLowerCase().includes(search.toLowerCase())
+      !q ||
+      (a.itemName ?? "").toLowerCase().includes(q) ||
+      (a.warehouseName ?? "").toLowerCase().includes(q) ||
+      (a.batchNumber ?? "").toLowerCase().includes(q)
     );
     if (sortBy === "fefo") {
       return [...filtered].sort((a, b) => {
@@ -105,11 +113,11 @@ export default function AllocationsPage() {
     itemsPerPage,
     setPage,
     setItemsPerPage,
-  } = usePagination(sorted, { initialPage: 1, itemsPerPage: 10 });
+  } = usePagination(sorted, { resetKey: `${sortBy}|${search}` });
 
   async function handleDeallocate() {
     if (!deallocateTarget) return;
-    deleteWithUndo({ ids: [deallocateTarget._id], message: t("allocations.allocationRemovedCapacityAndResources"), run: deallocate });
+    deleteWithUndo({ ids: [deallocateTarget._id], run: deallocate });
   }
 
   // Bulk operations
@@ -130,34 +138,35 @@ export default function AllocationsPage() {
   }
 
   async function handleBulkDeallocate() {
-    deleteWithUndo({ ids: [...selectedAllocations], message: t("allocations.deallocatedCount", { count: selectedAllocations.size }), run: deallocate });
+    deleteWithUndo({ ids: [...selectedAllocations], run: deallocate });
     setSelectedAllocations(new Set());
     setBulkSelectMode(false);
   }
 
-  // CSV Export
+  function exportTable() {
+    return {
+      headers: [domain.terms.item, domain.terms.warehouse, t("allocations.bin"), t("allocations.batchLotOptional"), t("allocations.exp"), t("itemDetail.quantity"), t("allocationDetail.allocatedBy"), t("itemDetail.date")],
+      rows: sorted.map((a) => [
+        a.itemName ?? "",
+        a.warehouseName ?? "",
+        allBins?.find((b) => b._id === a.binId)?.code ?? "",
+        a.batchNumber ?? "",
+        a.expiresAt ? new Date(a.expiresAt).toISOString().slice(0, 10) : "",
+        a.allocatedQuantity,
+        a.createdByName ?? "",
+        formatDate(a.createdAt),
+      ]),
+    };
+  }
+
   function handleExport() {
-    const headers = ["Item", "Warehouse", "Quantity", "Allocated By", "Date"];
-    const rows = sorted.map(a => [
-      a.itemName ?? a.itemId,
-      a.warehouseName ?? a.warehouseId,
-      a.allocatedQuantity.toString(),
-      a.createdByName ?? a.createdBy,
-      formatDate(a.createdAt)
-    ]);
+    const { headers, rows } = exportTable();
     exportToCsv(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}.csv`);
     addToast(t("allocations.allocationsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
-    const headers = [domain.terms.item, domain.terms.warehouse, "Quantity", "Allocated By", "Date"];
-    const rows = sorted.map((a) => [
-      a.itemName ?? a.itemId,
-      a.warehouseName ?? a.warehouseId,
-      a.allocatedQuantity,
-      a.createdByName ?? a.createdBy,
-      formatDate(a.createdAt),
-    ]);
+    const { headers, rows } = exportTable();
     exportToExcel(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}`);
     addToast(t("common.exportedExcel", { what: domain.terms.allocations }), "success");
   }
@@ -209,6 +218,8 @@ export default function AllocationsPage() {
       />
 
       {tab === "transfers" ? (
+        <div className="space-y-4">
+        <SearchBar placeholder={t("allocations.searchTransfers")} onSearch={setTransferSearch} value={transferSearch} />
         <div className="card overflow-hidden">
           <table className="w-full text-sm">
             <thead>
@@ -221,17 +232,23 @@ export default function AllocationsPage() {
               </tr>
             </thead>
             <tbody>
-              {(transfers ?? []).length === 0 ? (
+              {transferPages.paginatedData.items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="text-center py-10 text-[var(--text-muted)]">
-                    No transfer orders yet. Click "Transfer stock" to move inventory between warehouses.
+                    {t("allocations.noTransfers")}
                   </td>
                 </tr>
               ) : (
-                (transfers ?? []).map((tr) => (
+                transferPages.paginatedData.items.map((tr) => (
                   <tr key={tr._id} style={{ borderBottom: "1px solid var(--border-light)" }}>
-                    <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">{tr.itemName}</td>
-                    <td className="px-5 py-3.5 text-[var(--text-secondary)]">{tr.fromWarehouseName} → {tr.toWarehouseName}</td>
+                    <td className="px-5 py-3.5 font-medium text-[var(--text-primary)]">
+                      {tr.itemName}
+                      {tr.notes && <p className="text-xs font-normal text-[var(--text-muted)] [overflow-wrap:anywhere]">{tr.notes}</p>}
+                    </td>
+                    <td className="px-5 py-3.5 text-[var(--text-secondary)]">
+                      {tr.fromWarehouseName} → {tr.toWarehouseName}{tr.toBinCode ? ` [${tr.toBinCode}]` : ""}
+                      <p className="text-xs text-[var(--text-muted)]">{formatDate(tr.createdAt)} · {tr.createdByName}</p>
+                    </td>
                     <td className="px-5 py-3.5 tabular-nums text-[var(--text-primary)]">{tr.quantity.toLocaleString()}</td>
                     <td className="px-5 py-3.5">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -241,18 +258,22 @@ export default function AllocationsPage() {
                             ? "bg-[var(--surface-subtle)] text-[var(--text-secondary)]  "
                             : "bg-[var(--status-warning-bg)] text-[var(--status-warning-text)]  "
                       }`}>
-                        {tr.status === "IN_TRANSIT" ? "In transit" : tr.status === "RECEIVED" ? "Received" : "Cancelled"}
+                        {t(`allocations.transfer_${tr.status}`)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       {tr.status === "IN_TRANSIT" && (
                         <div className="flex justify-end gap-2">
-                          <button type="button" onClick={() => handleReceiveTransfer(tr._id)} className="btn btn-primary text-xs py-1 px-2.5">
-                            {t("allocations.receive")}
-                          </button>
-                          <button type="button" onClick={() => handleCancelTransfer(tr._id)} className="btn btn-secondary text-xs py-1 px-2.5">
-                            {t("common.cancel")}
-                          </button>
+                          {tr.canReceive && (
+                            <Button size="sm" variant="primary" onClick={() => handleReceiveTransfer(tr._id)}>
+                              {t("allocations.receive")}
+                            </Button>
+                          )}
+                          {tr.canCancel && (
+                            <Button size="sm" onClick={() => handleCancelTransfer(tr._id)}>
+                              {t("common.cancel")}
+                            </Button>
+                          )}
                         </div>
                       )}
                     </td>
@@ -261,6 +282,19 @@ export default function AllocationsPage() {
               )}
             </tbody>
           </table>
+          {transferPages.paginatedData.totalPages > 1 && (
+            <Pagination
+              currentPage={transferPages.currentPage}
+              totalPages={transferPages.paginatedData.totalPages}
+              totalItems={transferPages.paginatedData.totalItems}
+              itemsPerPage={transferPages.itemsPerPage}
+              hasNext={transferPages.paginatedData.hasNext}
+              hasPrev={transferPages.paginatedData.hasPrev}
+              onPageChange={transferPages.setPage}
+              onItemsPerPageChange={transferPages.setItemsPerPage}
+            />
+          )}
+        </div>
         </div>
       ) : (
       <>
@@ -270,7 +304,7 @@ export default function AllocationsPage() {
         <div className="bg-[var(--status-info-bg)] border border-[var(--status-info-border)]  rounded-lg p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-[var(--status-info-text)] ">
-              {selectedAllocations.size} allocations selected
+              {t("listCommon.selected", { count: selectedAllocations.size })}
             </span>
             <button onClick={handleBulkDeallocate}
               className="px-3 py-1 text-xs bg-[var(--status-danger-bg)] text-[var(--status-danger-text)]  rounded-md hover:bg-[var(--status-danger-bg)] ">
@@ -352,7 +386,7 @@ export default function AllocationsPage() {
                   </td>
                 )}
                 <td className="px-5 py-4 font-medium" style={{ color: "var(--text-primary)" }}>
-                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="font-medium text-[var(--text-primary)] hover:underline">{a.itemName ?? a.itemId ?? "Unknown item"}</button>
+                  <button onClick={() => navigate(`/allocations/${a._id}`)} className="font-medium text-[var(--text-primary)] hover:underline">{a.itemName ?? "—"}</button>
                   {(a.batchNumber || a.expiresAt || a.binId) && (
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       {a.binId && allBins?.find((b) => b._id === a.binId) && (
@@ -379,9 +413,9 @@ export default function AllocationsPage() {
                     </div>
                   )}
                 </td>
-                <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{a.warehouseName ?? a.warehouseId ?? "Unknown warehouse"}</td>
+                <td className="px-5 py-4" style={{ color: "var(--text-secondary)" }}>{a.warehouseName ?? "—"}</td>
                 <td className="px-5 py-4 font-medium tabular-nums" style={{ color: "var(--text-primary)" }}>
-                  {(a.allocatedQuantity ?? 0).toLocaleString()} <span className="text-xs font-normal text-[var(--text-muted)]">units</span>
+                  {t("listCommon.units", { n: (a.allocatedQuantity ?? 0).toLocaleString() })}
                 </td>
                 <td className="px-5 py-4" style={{ color: "var(--text-muted)" }}>{a.createdByName ?? a.createdBy}</td>
                 <td className="px-5 py-4 text-sm tabular-nums" style={{ color: "var(--text-muted)" }}>{formatDate(a.createdAt)}</td>
@@ -459,7 +493,7 @@ export default function AllocationsPage() {
         onConfirm={handleDeallocate}
         title={t("allocations.deallocate")}
         confirmLabel={t("ui.deallocate")}
-        message={`Remove allocation of ${deallocateTarget?.allocatedQuantity} units of "${deallocateTarget?.itemName ?? "unknown item"}" from "${deallocateTarget?.warehouseName ?? "unknown warehouse"}"? Resources will be restored.`}
+        message={t("allocations.deallocateMessage", { n: deallocateTarget?.allocatedQuantity.toLocaleString() ?? "", item: deallocateTarget?.itemName ?? "—", warehouse: deallocateTarget?.warehouseName ?? "—" })}
       />
     </div>
   );

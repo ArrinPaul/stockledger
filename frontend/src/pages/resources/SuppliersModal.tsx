@@ -26,6 +26,7 @@ export function SuppliersModal({
   const { addToast } = useToast();
   const suppliers = useQuery(api.suppliers.listSuppliers, { organizationId });
   const createSupplier = useMutation(api.suppliers.createSupplier);
+  const updateSupplier = useMutation(api.suppliers.updateSupplier);
   const deleteSupplier = useMutation(api.suppliers.deleteSupplier);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -35,27 +36,37 @@ export function SuppliersModal({
   >({});
   const supplierFieldDefs = useCustomFieldsForEntity("supplier");
   const [saving, setSaving] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [editing, setEditing] = useState<NonNullable<typeof suppliers>[number] | null>(null);
+
+  function fill(s: NonNullable<typeof suppliers>[number] | null) {
+    setEditing(s);
+    setName(s?.name ?? "");
+    setEmail(s?.contactEmail ?? "");
+    setPhone(s?.phone ?? "");
+    setLeadTime(s?.leadTimeDays === undefined ? "" : String(s.leadTimeDays));
+    setNotes(s?.notes ?? "");
+    setSupplierCustomFields((s?.customFields as Record<string, CustomFieldValue> | undefined) ?? {});
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
     try {
-      await createSupplier({
-        organizationId,
+      const values = {
         name: name.trim(),
-        contactEmail: email.trim() || undefined,
-        leadTimeDays: leadTime.trim() ? Number(leadTime) : undefined,
-        customFields:
-          Object.keys(supplierCustomFields).length > 0
-            ? supplierCustomFields
-            : undefined,
-      });
-      addToast(t("resources.supplierAdded"), "success");
-      setName("");
-      setEmail("");
-      setLeadTime("");
-      setSupplierCustomFields({});
+        contactEmail: email.trim(),
+        phone: phone.trim(),
+        notes: notes.trim(),
+        customFields: editing || Object.keys(supplierCustomFields).length > 0 ? supplierCustomFields : undefined,
+      };
+      const days = leadTime.trim() ? Number(leadTime) : undefined;
+      if (editing) await updateSupplier({ id: editing._id, ...values, leadTimeDays: days ?? null });
+      else await createSupplier({ organizationId, ...values, leadTimeDays: days });
+      addToast(t(editing ? "resources.supplierSaved" : "resources.supplierAdded"), "success");
+      fill(null);
     } catch (err) {
       addToast(getFriendlyErrorMessage(err), "error");
     } finally {
@@ -75,6 +86,8 @@ export function SuppliersModal({
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="input"
+            maxLength={100}
+            aria-label={t("resources.supplierName")}
             placeholder={t("resources.supplierName")}
           />
           <input
@@ -82,15 +95,34 @@ export function SuppliersModal({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="input"
+            aria-label={t("resources.contactEmail")}
             placeholder={t("resources.contactEmail")}
           />
-          <div className="flex gap-2">
+          <input
+            type="tel"
+            value={phone}
+            maxLength={50}
+            onChange={(e) => setPhone(e.target.value)}
+            className="input"
+            aria-label={t("resources.phone")}
+            placeholder={t("resources.phone")}
+          />
+          <input
+            value={notes}
+            maxLength={2000}
+            onChange={(e) => setNotes(e.target.value)}
+            className="input"
+            aria-label={t("cycleCounts.notes")}
+            placeholder={t("cycleCounts.notes")}
+          />
+          <div className="flex gap-2 sm:col-span-2">
             <input
               type="number"
               min={0}
               value={leadTime}
               onChange={(e) => setLeadTime(e.target.value)}
               className="input"
+              aria-label={t("resources.leadDays")}
               placeholder={t("resources.leadDays")}
             />
             <Button
@@ -98,8 +130,9 @@ export function SuppliersModal({
               variant="primary"
               disabled={saving || !name.trim()}
             >
-              {t("resources.add")}
+              {editing ? t("common.save") : t("resources.add")}
             </Button>
+            {editing && <Button onClick={() => fill(null)}>{t("common.cancel")}</Button>}
           </div>
           <div className="sm:col-span-3">
             <CustomFieldsInput
@@ -125,7 +158,7 @@ export function SuppliersModal({
               key={s._id}
               className="px-3.5 py-2.5 flex items-center justify-between text-xs"
             >
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-medium text-[var(--text-primary)]">
                   {s.name}
                 </span>
@@ -134,9 +167,10 @@ export function SuppliersModal({
                     · {s.contactEmail}
                   </span>
                 )}
+                {s.phone && <span className="ml-2 text-[var(--text-secondary)]">· {s.phone}</span>}
                 {s.leadTimeDays !== undefined && (
                   <span className="ml-2 text-[var(--text-muted)]">
-                    ({s.leadTimeDays}d lead)
+                    ({t("resources.leadTime", { count: s.leadTimeDays })})
                   </span>
                 )}
                 {supplierFieldDefs
@@ -155,8 +189,13 @@ export function SuppliersModal({
                   ))}
               </div>
               {canManage && (
+                <div className="flex shrink-0 gap-3">
+                <button type="button" onClick={() => fill(s)} aria-label={t("resources.editNamed", { name: s.name })} className="hover:underline">
+                  {t("common.edit")}
+                </button>
                 <button
                   type="button"
+                  aria-label={t("resources.removeNamed", { name: s.name })}
                   onClick={() =>
                     deleteSupplier({ id: s._id })
                       .then(() =>
@@ -170,6 +209,7 @@ export function SuppliersModal({
                 >
                   {t("warehouses.remove")}
                 </button>
+                </div>
               )}
             </div>
           ))

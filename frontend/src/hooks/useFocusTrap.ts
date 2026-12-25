@@ -13,7 +13,8 @@ export function useFocusTrap(open: boolean, containerRef: RefObject<HTMLElement 
     const container = containerRef.current;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     if (container) {
-      const first = container.querySelector<HTMLElement>(FOCUSABLE);
+      // in a form, start at its first box and not at the Close button above it
+      const first = container.querySelector("form")?.querySelector<HTMLElement>(FOCUSABLE) ?? container.querySelector<HTMLElement>(FOCUSABLE);
       (first ?? container).focus();
     }
     const onKeyDown = (e: KeyboardEvent) => {

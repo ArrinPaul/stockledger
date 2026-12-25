@@ -47,7 +47,7 @@ async function factsFor(ctx: import("./_generated/server").MutationCtx, org: Doc
   ]);
   const live = lots.filter((l) => l.status === "ACTIVE" && l.quantity > 0 && l.expiresAt !== undefined);
   const minimum = await defaultMinimum(ctx, org._id);
-  const expiryDays = (await alertRule(ctx, org._id, "EXPIRY_WINDOW"))?.thresholdValue ?? 30;
+  const expiryDays = (await alertRule(ctx, org._id, "EXPIRY_WINDOW"))?.thresholdValue ?? 14; // the same default as the alerts
   const today = todayIn(org.timezone, now);
   const open = orders.filter((o) => o.status === "DRAFT" || o.status === "ORDERED" || o.status === "PARTIALLY_RECEIVED");
   return {

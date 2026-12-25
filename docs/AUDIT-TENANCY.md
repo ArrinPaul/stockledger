@@ -132,7 +132,7 @@ Generated as Phase 0.3 baseline prior to Phase 1 (Tenancy Guard Layer).
 
 ### `http.ts`
 - `/clerk-webhook` (`httpAction`): Svix signature verification -> `internal.auth.handleWebhook`
-- `/api/v1/items`, `/api/v1/movements` (`httpAction`): Bearer API key (`verifyApiKey`)
+- `/api/v1/items`, `/api/v1/stock-movements` (`httpAction`): Bearer API key (`verifyApiKey`)
 
 ### `imports.ts`
 - `bulkImportWarehouses` (`mutation`): `requireOrganization`

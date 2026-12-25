@@ -482,6 +482,21 @@ select.input {
   }
 }
 
+/* A page with a .print-area (the pick list) prints that and nothing else. */
+@media print {
+  body:has(.print-area) *:not(:has(.print-area)):not(.print-area):not(.print-area *) { display: none !important; }
+  body *:has(.print-area) {
+    position: static !important;
+    display: block !important;
+    overflow: visible !important;
+    max-height: none !important;
+    max-width: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+}
+
 /* ── Tables become labelled cards on phones ───────────────────── */
 @media (max-width: 640px) {
   main table { display: block; width: 100%; }

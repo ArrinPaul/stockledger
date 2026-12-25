@@ -448,7 +448,7 @@ export default function LotsPage() {
                     {canManage && (
                       <td className="py-3 px-4 text-right">
                         <select
-                          aria-label={`Change status for ${lot.lotNumber}`}
+                          aria-label={t("listCommon.statusFor", { name: lot.lotNumber })}
                           value={lot.status}
                           onChange={(e) => handleStatusChange(lot._id, e.target.value as LotStatus)}
                           className="input text-xs py-1 px-2 w-32 inline-block"

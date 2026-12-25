@@ -1,9 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useState, useId } from "react";
-import {
-  validateStringLength,
-  validateNumberRange,
-} from "../../utils/security";
 import { CustomFieldsInput } from "../../components/CustomFieldsInput";
 import type { CustomFieldDef } from "../../types";
 import type { FormData, CategoryOption, UnitOption } from "./shared";
@@ -62,13 +58,11 @@ export function ItemForm({
     const newErrors: Record<string, string> = {};
 
     // Validate name
-    const nameValid = validateStringLength(form.name, 1, 100, "Item name");
-    if (!nameValid.valid) newErrors.name = nameValid.error!;
+    if (!form.name.trim() || form.name.length > 100) newErrors.name = t("items.nameLength");
 
     // Validate quantity
     const qty = Number(form.quantity);
-    const qtyValid = validateNumberRange(qty, 0, 1000000000, "Quantity");
-    if (!qtyValid.valid) newErrors.quantity = qtyValid.error!;
+    if (!(qty >= 0 && qty <= 1e9)) newErrors.quantity = t("items.quantityRange");
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -94,7 +88,7 @@ export function ItemForm({
           className="block text-[13px] font-medium mb-1.5"
           style={{ color: "var(--text-secondary)" }}
         >
-          {itemLabel ?? "Item"} Name *
+          {t("items.nameOf", { name: itemLabel ?? t("customFieldsPage.item") })} *
         </label>
         <input
           id={`${uid}-f1`}
@@ -113,7 +107,7 @@ export function ItemForm({
           </p>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <div>
           <label
             htmlFor={`${uid}-sku`}
@@ -124,6 +118,7 @@ export function ItemForm({
           </label>
           <input
             id={`${uid}-sku`}
+            maxLength={100}
             value={form.sku}
             onChange={(e) => set("sku", e.target.value)}
             className="input"
@@ -140,6 +135,7 @@ export function ItemForm({
           </label>
           <input
             id={`${uid}-cat`}
+            maxLength={100}
             value={form.category}
             onChange={(e) => set("category", e.target.value)}
             className="input"
@@ -156,6 +152,7 @@ export function ItemForm({
           </label>
           <input
             id={`${uid}-unit`}
+            maxLength={30}
             value={form.unit}
             onChange={(e) => set("unit", e.target.value)}
             className="input"
@@ -270,7 +267,7 @@ export function ItemForm({
       </div>
 
       {units && units.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <div>
             <label
               htmlFor={`${uid}-base-unit`}
@@ -360,7 +357,7 @@ export function ItemForm({
             id={`${uid}-cost`}
             type="number"
             min={0}
-            step="0.01"
+            step="any"
             value={form.unitCost}
             onChange={(e) => set("unitCost", e.target.value)}
             className="input"
@@ -414,7 +411,7 @@ export function ItemForm({
           {isSubmitting && (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
           )}
-          Save
+          {t("common.save")}
         </button>
       </div>
     </form>

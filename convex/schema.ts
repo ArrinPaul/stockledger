@@ -196,6 +196,7 @@ export default defineSchema({
     .index("by_organization", ["organizationId"])
     .index("by_status", ["status"])
     .index("by_category", ["categoryId"])
+    .index("by_sku", ["organizationId", "sku"])
     .index("by_parent_item", ["parentItemId"]),
 
   // Resources / Supplies table
@@ -625,8 +626,10 @@ export default defineSchema({
     lotId: v.optional(v.id("lots")),
     quantity: v.number(),
     pickedQuantity: v.number(),
+    held: v.optional(v.boolean()), // true while the order is reserved or picked
   })
     .index("by_order", ["salesOrderId"])
+    .index("by_held", ["itemId", "warehouseId", "held"])
     .index("by_organization", ["organizationId"]),
 
   // Which lots went out with which sales order, so a recall can name the customers.
@@ -653,6 +656,7 @@ export default defineSchema({
     ),
     notes: v.optional(v.string()),
     createdBy: v.id("users"),
+    submittedBy: v.optional(v.id("users")),
     reviewedBy: v.optional(v.id("users")),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -667,6 +671,10 @@ export default defineSchema({
     cycleCountId: v.id("cycleCounts"),
     entityType: v.union(v.literal("item"), v.literal("resource")),
     entityId: v.string(),
+    // Items are counted per lot, batch and bin, so the correction lands where the difference is.
+    lotId: v.optional(v.id("lots")),
+    batchNumber: v.optional(v.string()),
+    binId: v.optional(v.id("storageBins")),
     expectedQuantity: v.number(),
     countedQuantity: v.optional(v.number()),
     variance: v.optional(v.number()),
@@ -800,6 +808,15 @@ export default defineSchema({
       modulesReplaced: v.optional(v.boolean()),
       enabledModules: v.optional(v.array(v.string())),
     }),
+    // What the template set, so undo leaves alone what was changed after it. Missing on older rows.
+    applied: v.optional(
+      v.object({
+        industry: v.optional(industryValidator),
+        terms: v.optional(v.any()),
+        enabledModules: v.optional(v.array(v.string())),
+        dashboardVersion: v.optional(v.number()),
+      })
+    ),
     added: v.object({ categories: v.number(), units: v.number(), fields: v.number(), rules: v.number() }),
     revertedAt: v.optional(v.number()),
   }).index("by_organization", ["organizationId"]),

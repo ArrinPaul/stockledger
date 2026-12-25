@@ -7,6 +7,8 @@ import { useData } from "../../contexts/DataContext";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { useToast } from "../../components/Toast";
 import { getFriendlyErrorMessage } from "../../utils/errors";
+import { confirmText } from "../../utils/confirmError";
+import ConfirmDialog from "../../components/ConfirmDialog";
 
 export function TransferForm({
   initialFromName,
@@ -36,6 +38,7 @@ export function TransferForm({
   const [quantity, setQuantity] = useState<string>(initialQty ?? "");
   const [notes, setNotes] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
 
   const availableByItem = useMemo(() => {
     const map = new Map<string, number>();
@@ -65,8 +68,8 @@ export function TransferForm({
     qty <= maxInSource &&
     qty <= toFree;
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function send(confirmed = false) {
+    setWarning(null);
     if (!currentOrgId || !canSubmit) return;
     setIsSubmitting(true);
     try {
@@ -77,18 +80,27 @@ export function TransferForm({
         toWarehouseId: toWarehouseId as Id<"warehouses">,
         quantity: qty,
         notes: notes.trim() || undefined,
+        confirmed,
       });
       addToast(t("allocations.transferOrderCreatedInTransit"), "success");
       onClose();
     } catch (err) {
-      addToast(getFriendlyErrorMessage(err), "error");
+      const ask = confirmText(err);
+      if (ask) setWarning(ask);
+      else addToast(getFriendlyErrorMessage(err), "error");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+      className="space-y-4"
+    >
       <div>
         <label
           htmlFor={`${uid}-from`}
@@ -110,7 +122,7 @@ export function TransferForm({
           <option value="">{t("allocations.chooseSource")}</option>
           {warehouses.map((w) => (
             <option key={w._id} value={w._id}>
-              {w.name} ({w.usedCapacity}/{w.totalCapacity} used)
+              {t("allocations.nameUsed", { name: w.name, used: w.usedCapacity.toLocaleString(), total: w.totalCapacity.toLocaleString() })}
             </option>
           ))}
         </select>
@@ -137,7 +149,7 @@ export function TransferForm({
             .filter((c) => (availableByItem.get(c._id) ?? 0) > 0)
             .map((c) => (
               <option key={c._id} value={c._id}>
-                {c.name} ({availableByItem.get(c._id)} in source)
+                {c.name} ({availableByItem.get(c._id)?.toLocaleString()})
               </option>
             ))}
         </select>
@@ -163,7 +175,7 @@ export function TransferForm({
             .filter((w) => w._id !== fromWarehouseId)
             .map((w) => (
               <option key={w._id} value={w._id}>
-                {w.name} ({w.totalCapacity - w.usedCapacity} free)
+                {t("allocations.nameFree", { name: w.name, n: Math.max(0, w.totalCapacity - w.usedCapacity).toLocaleString() })}
               </option>
             ))}
         </select>
@@ -181,7 +193,8 @@ export function TransferForm({
           id={`${uid}-qty`}
           required
           type="number"
-          min={1}
+          min={0}
+          step="any"
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
           className="input"
@@ -189,8 +202,12 @@ export function TransferForm({
         />
         {itemId && toWarehouseId && (
           <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>
-            {t("allocations.availableInSource")} {maxInSource.toLocaleString()}{" "}
-            · Destination free capacity: {toFree.toLocaleString()}
+            {t("allocations.availableInSource")} {maxInSource.toLocaleString()} · {t("allocations.freeAtDestination", { n: Math.max(0, toFree).toLocaleString() })}
+          </p>
+        )}
+        {itemId && toWarehouseId && quantity.trim() !== "" && !canSubmit && (
+          <p role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">
+            {!(qty > 0) ? t("allocations.moreThanZero") : qty > maxInSource ? t("allocations.notThatMany") : t("allocations.notEnoughRoom")}
           </p>
         )}
       </div>
@@ -221,9 +238,17 @@ export function TransferForm({
           disabled={!canSubmit || isSubmitting}
           className="btn btn-primary disabled:opacity-40"
         >
-          {isSubmitting ? "Creating…" : "Create transfer"}
+          {t("allocations.createTransfer")}
         </button>
       </div>
+      <ConfirmDialog
+        open={warning !== null}
+        onClose={() => setWarning(null)}
+        onConfirm={() => void send(true)}
+        title={t("allocations.heldTitle")}
+        message={warning ?? ""}
+        confirmLabel={t("allocations.moveAnyway")}
+      />
     </form>
   );
 }

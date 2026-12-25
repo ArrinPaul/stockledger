@@ -10,32 +10,11 @@ export async function getReservedQuantity(
   warehouseId: Id<"warehouses">,
   excludeOrderId?: Id<"salesOrders">
 ) {
-  const [reservedOrders, pickedOrders] = await Promise.all([
-    ctx.db
-      .query("salesOrders")
-      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "RESERVED"))
-      .collect(),
-    ctx.db
-      .query("salesOrders")
-      .withIndex("by_status", (q) => q.eq("organizationId", organizationId).eq("status", "PICKED"))
-      .collect(),
-  ]);
-  // Read the lines of the open orders only. Reading every line the organization ever had would get
-  // slower with each order shipped.
-  const activeOrderIds = [...reservedOrders, ...pickedOrders]
-    .filter((o) => o._id !== excludeOrderId)
-    .map((o) => o._id);
-  let total = 0;
-  for (const salesOrderId of activeOrderIds) {
-    const lines = await ctx.db
-      .query("salesOrderLines")
-      .withIndex("by_order", (q) => q.eq("salesOrderId", salesOrderId))
-      .collect();
-    for (const l of lines) {
-      if (l.itemId === itemId && l.warehouseId === warehouseId) total += l.quantity;
-    }
-  }
-  return total;
+  const lines = await ctx.db
+    .query("salesOrderLines")
+    .withIndex("by_held", (q) => q.eq("itemId", itemId).eq("warehouseId", warehouseId).eq("held", true))
+    .collect();
+  return lines.reduce((sum, l) => (l.organizationId === organizationId && l.salesOrderId !== excludeOrderId ? sum + l.quantity : sum), 0);
 }
 
 /** Refuses to take stock out of a warehouse when open orders count on it. */

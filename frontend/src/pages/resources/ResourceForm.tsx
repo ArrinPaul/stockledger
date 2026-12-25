@@ -1,9 +1,5 @@
 import { useTranslation } from "react-i18next";
 import { useState, useId } from "react";
-import {
-  validateStringLength,
-  validateNumberRange,
-} from "../../utils/security";
 import { getDomainConfig } from "../../config/domain";
 import type { IndustryProfile } from "../../types";
 import type { FormData } from "./shared";
@@ -43,11 +39,9 @@ export function ResourceForm({
 
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
-    const nameValid = validateStringLength(form.name, 1, 100, "Resource name");
-    if (!nameValid.valid) newErrors.name = nameValid.error!;
+    if (!form.name.trim() || form.name.length > 100) newErrors.name = t("items.nameLength");
     const qty = Number(form.stockQuantity);
-    const qtyValid = validateNumberRange(qty, 0, 1000000000, "Stock quantity");
-    if (!qtyValid.valid) newErrors.stockQuantity = qtyValid.error!;
+    if (!(qty >= 0 && qty <= 1e9)) newErrors.stockQuantity = t("items.quantityRange");
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -124,6 +118,7 @@ export function ResourceForm({
           required
           type="number"
           min={0}
+          step="any"
           value={form.stockQuantity}
           onChange={(e) => set("stockQuantity", e.target.value)}
           className={`input ${errors.stockQuantity ? "input-error" : ""}`}
@@ -151,6 +146,7 @@ export function ResourceForm({
             id={`${uid}-f4`}
             type="number"
             min={0}
+            step="any"
             value={form.minStockThreshold}
             onChange={(e) => set("minStockThreshold", e.target.value)}
             className="input"
@@ -169,6 +165,7 @@ export function ResourceForm({
             id={`${uid}-f5`}
             type="number"
             min={0}
+            step="any"
             value={form.reorderQuantity}
             onChange={(e) => set("reorderQuantity", e.target.value)}
             className="input"
@@ -189,7 +186,7 @@ export function ResourceForm({
             id={`${uid}-cost`}
             type="number"
             min={0}
-            step="0.01"
+            step="any"
             value={form.unitCost}
             onChange={(e) => set("unitCost", e.target.value)}
             className="input"
@@ -233,7 +230,7 @@ export function ResourceForm({
           {isSubmitting && (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
           )}
-          Save
+          {t("common.save")}
         </button>
       </div>
     </form>

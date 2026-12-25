@@ -5,7 +5,12 @@ import { api } from "../../../../convex/_generated/api";
 import { useOrganization } from "../../contexts/OrganizationContext";
 import { usePermissions } from "../../hooks/usePermissions";
 import { useUndoableChange } from "../../hooks/useUndoableChange";
-import { Button } from "../../components/ui";
+import { Button, Input } from "../../components/ui";
+import type { CustomDomainConfig } from "../../types";
+import AdminOnlyNote from "./AdminOnlyNote";
+
+type Terms = NonNullable<CustomDomainConfig["terms"]>;
+const TERM_KEYS = ["item", "items", "resource", "resources", "warehouse", "warehouses", "allocation", "allocations"] as const;
 
 export default function TerminologySection() {
   const { t } = useTranslation();
@@ -13,89 +18,49 @@ export default function TerminologySection() {
   const { isAdmin } = usePermissions();
   const updateOrganization = useMutation(api.organizations.updateOrganization);
   const undoable = useUndoableChange();
-  const [termItem, setTermItem] = useState(
-    () => selectedOrganization?.customDomainConfig?.terms?.item ?? "",
-  );
-  const [termItems, setTermItems] = useState(
-    () => selectedOrganization?.customDomainConfig?.terms?.items ?? "",
-  );
-  const [termResource, setTermResource] = useState(
-    () => selectedOrganization?.customDomainConfig?.terms?.resource ?? "",
-  );
-  const [termWarehouse, setTermWarehouse] = useState(
-    () => selectedOrganization?.customDomainConfig?.terms?.warehouse ?? "",
-  );
-  const [savingTerms, setSavingTerms] = useState(false);
-  async function handleSaveTerms(e: React.FormEvent) {
+  // Only what was typed here; the rest follows the saved values, also when someone else saves meanwhile
+  const [draft, setDraft] = useState<Terms>({});
+  const [saving, setSaving] = useState(false);
+  const config = selectedOrganization?.customDomainConfig;
+
+  async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!currentOrgId) return;
-    setSavingTerms(true);
-    const before = selectedOrganization?.customDomainConfig ?? {};
-    const next = {
-      ...selectedOrganization?.customDomainConfig,
-      terms: {
-        item: termItem.trim() || undefined,
-        items: termItems.trim() || undefined,
-        resource: termResource.trim() || undefined,
-        warehouse: termWarehouse.trim() || undefined,
-      },
-    };
-    await undoable({
-      apply: () => updateOrganization({ id: currentOrgId, customDomainConfig: next }),
+    setSaving(true);
+    const before = config ?? {};
+    const merged = { ...config?.terms, ...draft };
+    const terms: Terms = {};
+    for (const k of TERM_KEYS) if (merged[k]?.trim()) terms[k] = merged[k].trim();
+    const saved = await undoable({
+      apply: () => updateOrganization({ id: currentOrgId, customDomainConfig: { ...config, terms } }),
       revert: () => updateOrganization({ id: currentOrgId, customDomainConfig: before }),
       message: t("team.customTerminologySaved"),
     });
-    setSavingTerms(false);
+    if (saved) setDraft({});
+    setSaving(false);
   }
 
+  if (!isAdmin) return <AdminOnlyNote />;
   return (
-    <div className="space-y-5">
-      {isAdmin && (
-        <form onSubmit={handleSaveTerms} className="card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-[var(--text-muted)]">
-              {t("team.customTerminologyOverrides")}
-            </h2>
-            <Button type="submit" variant="secondary" disabled={savingTerms}>
-              {savingTerms ? "Saving…" : "Save terms"}
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input
-              type="text"
-              value={termItem}
-              onChange={(e) => setTermItem(e.target.value)}
-              placeholder={t("team.itemSingularEGLot")}
-              className="input text-xs"
-              aria-label={t("team.customItemSingularTerm")}
-            />
-            <input
-              type="text"
-              value={termItems}
-              onChange={(e) => setTermItems(e.target.value)}
-              placeholder={t("team.itemsPluralEGLots")}
-              className="input text-xs"
-              aria-label={t("team.customItemsPluralTerm")}
-            />
-            <input
-              type="text"
-              value={termResource}
-              onChange={(e) => setTermResource(e.target.value)}
-              placeholder={t("team.supplySingular")}
-              className="input text-xs"
-              aria-label={t("team.customResourceSingularTerm")}
-            />
-            <input
-              type="text"
-              value={termWarehouse}
-              onChange={(e) => setTermWarehouse(e.target.value)}
-              placeholder={t("team.facilitySingular")}
-              className="input text-xs"
-              aria-label={t("team.customWarehouseSingularTerm")}
-            />
-          </div>
-        </form>
-      )}
-    </div>
+    <form onSubmit={save} className="card p-5 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xs font-semibold text-[var(--text-muted)]">{t("team.customTerminologyOverrides")}</h2>
+        <Button type="submit" variant="secondary" loading={saving}>
+          {t("team.saveTerms")}
+        </Button>
+      </div>
+      <p className="text-xs text-[var(--text-secondary)]">{t("team.termsHelp")}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {TERM_KEYS.map((k) => (
+          <Input
+            key={k}
+            label={t(`team.term.${k}`)}
+            value={draft[k] ?? config?.terms?.[k] ?? ""}
+            maxLength={40}
+            onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value }))}
+          />
+        ))}
+      </div>
+    </form>
   );
 }
