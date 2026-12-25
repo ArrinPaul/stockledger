@@ -458,11 +458,11 @@ export default function ResourcesPage() {
       </div>
       )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.resource}`}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("listCommon.addNamed", { name: domain.terms.resource })}>
         <ResourceForm industry={selectedOrganization?.industry} suppliers={suppliers} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
-      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.resource}`}>
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={t("listCommon.editName", { name: domain.terms.resource })}>
         {editTarget && (
           <ResourceForm
             industry={selectedOrganization?.industry}

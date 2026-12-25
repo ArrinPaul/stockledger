@@ -1,3 +1,4 @@
+import { formatDateTime } from "../i18n";
 import { SkeletonPage } from "../components/Skeleton";
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
@@ -50,6 +51,7 @@ const round2 = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function ReportsPage() {
   const { t } = useTranslation();
+  const [openedAt] = useState(() => Date.now());
     const { selectedOrganization } = useOrganization();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
     const { addToast } = useToast();
@@ -353,9 +355,9 @@ export default function ReportsPage() {
                 <>
                     {/* Summary Cards */}
                     <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
-                        <KPI label={`Total ${domain.terms.warehouses.toLowerCase()}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
-                        <KPI label={`Total ${domain.terms.items.toLowerCase()}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
-                        <KPI label={`Total ${domain.terms.allocations.toLowerCase()}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.warehouses.toLowerCase() })} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.items.toLowerCase() })} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.allocations.toLowerCase() })} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
                         <KPI label={t("heatmap.avgUtilization")} value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
                         <KPI label={t("reports.inventoryValuation")} value={formatCurrency(totalValuation, selectedOrganization)} icon={<TrendingUp size={17} />} />
                     </div>
@@ -764,15 +766,15 @@ export default function ReportsPage() {
             <div className="card p-4">
                 <div className="flex items-center justify-between text-sm flex-wrap gap-2" style={{ color: "var(--text-muted)" }}>
                     <span>
-                        {tab === "dashboard" && dashboardSummary && `Dashboard Summary - ${dashboardSummary.summary.totalWarehouses} warehouses, ${dashboardSummary.summary.totalItems} items`}
-                        {tab === "warehouse" && warehouseReport && `${warehouseReport.warehouses?.length || 0} warehouses`}
-                        {tab === "allocation" && allocationReport && `${allocationReport.groups?.length || 0} allocation groups`}
-                        {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} resources`}
-                        {tab === "item" && itemReport && `${itemReport.items?.length || 0} items`}
+                        {tab === "dashboard" && dashboardSummary && `${dashboardSummary.summary.totalWarehouses} ${domain.terms.warehouses.toLowerCase()}, ${dashboardSummary.summary.totalItems} ${domain.terms.items.toLowerCase()}`}
+                        {tab === "warehouse" && warehouseReport && `${warehouseReport.warehouses?.length || 0} ${domain.terms.warehouses.toLowerCase()}`}
+                        {tab === "allocation" && allocationReport && t("reports.groupCount", { count: allocationReport.groups?.length || 0 })}
+                        {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} ${domain.terms.resources.toLowerCase()}`}
+                        {tab === "item" && itemReport && `${itemReport.items?.length || 0} ${domain.terms.items.toLowerCase()}`}
                         {tab === "valuation" && valuationReport && `${valuationReport.items.length} ${domain.terms.items.toLowerCase()}, ${valuationReport.resources.length} ${domain.terms.resources.toLowerCase()} (${valuationReport.method})`}
                     </span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        {t("reports.reportGenerated")} {new Date().toLocaleString("en-IN")}
+                        {t("reports.reportGenerated")} {formatDateTime(openedAt, selectedOrganization?.timezone)}
                     </span>
                 </div>
             </div>

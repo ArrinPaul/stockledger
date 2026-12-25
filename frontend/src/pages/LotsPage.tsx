@@ -197,7 +197,7 @@ export default function LotsPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("nav.lots")}
-        description={`Track ${domain.terms.item.toLowerCase()} batches, serial numbers, QA holds, and recall traceability`}
+        description={t("lots.subtitle", { name: domain.terms.item.toLowerCase() })}
         actions={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> {t("lots.newLot")}
@@ -343,7 +343,7 @@ export default function LotsPage() {
         <SearchBar
           value={searchQuery}
           onSearch={setSearchQuery}
-          placeholder={`Search lots, ${domain.terms.items.toLowerCase()}, or serials...`}
+          placeholder={t("lots.search", { name: domain.terms.items.toLowerCase() })}
         />
         <div className="flex flex-wrap items-center gap-1.5">
           {(["ALL", "ACTIVE", "QA_HOLD", "RECALLED", "EXPIRED"] as const).map((st) => (

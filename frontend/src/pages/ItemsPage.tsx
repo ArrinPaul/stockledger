@@ -361,7 +361,7 @@ export default function ItemsPage() {
           className="flex-1 min-w-48"
         />
         <select
-          aria-label={`Filter by ${domain.terms.item.toLowerCase()} status`}
+          aria-label={t("listCommon.statusFor", { name: domain.terms.item.toLowerCase() })}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as ItemStatus | "ALL")}
           className="input w-full sm:w-44"
@@ -515,11 +515,11 @@ export default function ItemsPage() {
       </div>
       )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("listCommon.addNamed", { name: domain.terms.item })}>
         <ItemForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} categories={categories} units={units} parentItems={items} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
-      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={t("listCommon.editName", { name: domain.terms.item })}>
         {editTarget && (
           <ItemForm
             itemLabel={domain.terms.item}

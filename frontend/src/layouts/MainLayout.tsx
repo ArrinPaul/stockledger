@@ -318,7 +318,7 @@ export default function MainLayout() {
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: dotColor }} aria-hidden="true" />
                   <span className="text-[11px] capitalize" style={{ color: "var(--rail-text-muted)" }}>
-                    {userRole.toLowerCase()}
+                    {currentUser?.role ? t(`roles.${currentUser.role}`) : "—"}
                   </span>
                 </div>
               </div>
@@ -340,12 +340,12 @@ export default function MainLayout() {
               type="button"
               onClick={() => setAppLocale(i18n.language === "hi" ? "en" : "hi")}
               aria-label={t("common.language")}
-              title={(i18n.language as SupportedLocale) === "hi" ? "हिन्दी (HI)" : "English (EN)"}
+              title={(i18n.language as SupportedLocale) === "hi" ? "English" : "हिन्दी"}
               className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 text-[11px] font-semibold rounded-md transition-colors hover:bg-white/10"
               style={{ color: "var(--rail-text-muted)" }}
             >
               <Globe size={15} aria-hidden="true" />
-              {expanded && <span>{(i18n.language as SupportedLocale) === "hi" ? "HI" : "EN"}</span>}
+              {expanded && <span>{(i18n.language as SupportedLocale) === "hi" ? "English" : "हिन्दी"}</span>}
             </button>
             <button
               type="button"

@@ -1,5 +1,5 @@
 import { describeAction, detailSummary, humanKey } from "../utils/activityText";
-import { formatDateTime } from "../i18n";
+import { formatDateTime, sortableDateTime } from "../i18n";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -91,9 +91,9 @@ export default function AuditLogPage() {
   } = usePagination(filtered, { initialPage: 1, itemsPerPage: 15, resetKey: [search, entityType, performedBy, from, to].join("|") });
 
   function handleExport() {
-    const headers = ["Timestamp", "Action", "Entity type", "Details", "Performed by", "Email"];
+    const headers = [t("auditLog.timestamp"), t("auditLog.action"), t("auditLog.entity"), t("auditLog.details"), t("auditLog.performedBy"), t("auditLog.email")];
     const rows = filtered.map((l) => [
-      formatDateTime(l.timestamp, selectedOrganization?.timezone),
+      sortableDateTime(l.timestamp, selectedOrganization?.timezone),
       describeAction(l.action),
       humanKey(l.entityType),
       detailSummary(l.details, 20),
@@ -126,11 +126,11 @@ export default function AuditLogPage() {
           delay={300}
           className="flex-1 min-w-48"
         />
-        <select className="input w-auto text-sm" aria-label={t("auditLog.entity")} value={entityType} onChange={(e) => setEntityType(e.target.value)}>
+        <select className="input w-auto max-w-full text-sm" aria-label={t("auditLog.entity")} value={entityType} onChange={(e) => setEntityType(e.target.value)}>
           <option value="">{t("auditLog.everything")}</option>
           {ENTITY_TYPES.map((x) => <option key={x} value={x}>{humanKey(x)}</option>)}
         </select>
-        <select className="input w-auto text-sm" aria-label={t("auditLog.performedBy")} value={performedBy} onChange={(e) => setPerformedBy(e.target.value)}>
+        <select className="input w-auto max-w-full text-sm sm:max-w-64" aria-label={t("auditLog.performedBy")} value={performedBy} onChange={(e) => setPerformedBy(e.target.value)}>
           <option value="">{t("auditLog.everyone")}</option>
           {(members ?? []).map((m) => <option key={m._id} value={m._id}>{m.name || m.email}</option>)}
         </select>

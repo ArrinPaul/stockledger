@@ -148,7 +148,7 @@ Every business table has an `organizationId`, and every function checks it throu
 | **Manager** | Everything an operator can, plus the actions marked manage-only in the code. Sees manager-only announcements. |
 | **Operator** | Day-to-day recording of stock, orders and counts. |
 
-Each function states which roles may call it (`convex/lib/orgFunctions.ts`). Custom roles and per-warehouse permissions narrow this further.
+Each function states which roles may call it (`convex/lib/orgFunctions.ts`). Per-warehouse permissions narrow this further.
 
 Every workspace has the same usage limits (members, warehouses, items, supplies, suppliers, API keys, webhooks, daily emails and API calls), and each person has an hourly limit on saves. All the numbers are in `convex/lib/usageLimits.ts`. Admins see their usage in Settings, Usage and limits.
 
