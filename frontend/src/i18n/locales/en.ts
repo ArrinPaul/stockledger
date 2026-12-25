@@ -1448,10 +1448,10 @@ export const en = {
   },
   dataCard: {
     title: "Your data",
-    exportHelp: "Download every record of this organization as one JSON file. Passwords, API keys and webhook secrets are never included.",
+    exportHelp: "Download the stock, orders, history, settings and members of this organization as one JSON file. Passwords, API keys, webhooks, open invitations and the logo file are not included.",
     export: "Export data",
     exported: "Export downloaded",
-    deleteHelp: "Delete this organization and everything in it. This cannot be undone.",
+    deleteHelp: "Delete this organization, everything in it, and your own account. This cannot be undone. The other members keep their sign-in and get an empty workspace of their own.",
     delete: "Delete organization",
     typeName: "Type the organization name ({{name}}) to confirm",
     password: "Your password",
