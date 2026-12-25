@@ -117,3 +117,19 @@ describe("cycleCounts & stock adjustments with approval", () => {
     expect(after).toEqual({ l1: 120, l2: 5, item: 125, used: 125 });
   });
 });
+
+it("says so when stock moved under a line that was counted as expected", async () => {
+  const { a, t } = await seedWorld();
+  const org = { organizationId: a.orgId };
+  const whId = await insertWarehouse(t, a.orgId);
+  const itemId = await insertItem(t, a.orgId, { quantity: 60, name: "Milk" });
+  const add = (quantity: number) => a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, { ...org, itemId, warehouseId: whId, quantity });
+  await add(47);
+  const id = await a.as.MANAGER.mutation(api.cycleCounts.createCycleCount, { ...org, warehouseId: whId, targets: [{ entityType: "item", entityId: itemId }] });
+  const [line] = await a.as.MANAGER.query(api.cycleCounts.listCountLines, { id });
+  await add(3);
+  await a.as.MANAGER.mutation(api.cycleCounts.submitCycleCount, { id, counts: [{ lineId: line._id, countedQuantity: 47 }] });
+  await expectConvexError(a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id }), /counted 47 as expected, but the app now has 50/);
+  await a.as.ADMIN.mutation(api.cycleCounts.approveCycleCount, { id, confirmed: true });
+  expect((await t.run((ctx) => ctx.db.get(itemId)))?.quantity).toBe(60);
+});

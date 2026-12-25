@@ -184,8 +184,9 @@ export default function ItemsPage() {
   }
 
   async function handleLink(itemId: string, resourceId: string, qty: number) {
+    const known = itemResources.some((r) => r.itemId === itemId && r.resourceId === resourceId);
     const err = await linkResource(itemId, resourceId, qty);
-    addToast(err ?? t("items.resourceLinked"), err ? "error" : "success");
+    addToast(err ?? t(known ? "items.amountSaved" : "items.resourceLinked"), err ? "error" : "success");
   }
 
   async function handleUnlink(itemId: string, resourceId: string) {

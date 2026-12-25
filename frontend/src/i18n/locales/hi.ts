@@ -1123,6 +1123,7 @@ export const hi: DeepStrings<Messages> = {
     demandForecast: "माँग पूर्वानुमान",
   },
   items: {
+    amountSaved: "मात्रा सहेजी गई",
     emptyManage: "गोदामों में आवंटित करने के लिए अपनी पहली वस्तु जोड़ें।",
     emptyAsk: "एडमिन या मैनेजर से वस्तुएँ जोड़ने को कहें।",
     resourceLinked: "संसाधन जोड़ा गया",
@@ -1130,7 +1131,7 @@ export const hi: DeepStrings<Messages> = {
     saveAmount: "सहेजें",
     amountOf: "प्रति इकाई {{name}} की मात्रा",
     unlinkName: "{{name}} हटाएँ",
-    perUnit: "प्रति आवंटित इकाई {{amount}}",
+    perUnit: "प्रति इकाई {{amount}}",
     nameOf: "{{name}} का नाम",
     nameLength: "नाम 1 से 100 अक्षरों का होना चाहिए",
     quantityRange: "0 से 1,000,000,000 के बीच मात्रा दर्ज करें",

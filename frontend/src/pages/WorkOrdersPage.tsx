@@ -512,7 +512,7 @@ export default function WorkOrdersPage() {
             onChange={setOrderCustomFields}
           />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
               {t("common.cancel")}
             </Button>
@@ -568,7 +568,7 @@ export default function WorkOrdersPage() {
                 </label>
               )}
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setCompleteTargetId(null)}>
                 {t("common.cancel")}
               </Button>

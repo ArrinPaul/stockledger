@@ -1119,6 +1119,7 @@ export const en = {
     demandForecast: "Demand forecast",
   },
   items: {
+    amountSaved: "Amount saved",
     emptyManage: "Add your first item to start allocating it to warehouses.",
     emptyAsk: "Ask an admin or a manager to add items.",
     resourceLinked: "Resource linked",
@@ -1126,7 +1127,7 @@ export const en = {
     saveAmount: "Save",
     amountOf: "Amount of {{name}} per unit",
     unlinkName: "Unlink {{name}}",
-    perUnit: "{{amount}} per allocated unit",
+    perUnit: "{{amount}} per unit",
     nameOf: "{{name}} name",
     nameLength: "The name must be 1 to 100 characters long",
     quantityRange: "Enter an amount between 0 and 1,000,000,000",
