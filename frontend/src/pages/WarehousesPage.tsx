@@ -65,7 +65,7 @@ function WarehouseForm({ initial, customFieldDefs, onSubmit, onClose }: {
     if (!nameValid.valid) newErrors.name = nameValid.error!;
     const locValid = validateStringLength(form.location, 1, 200, "Location");
     if (!locValid.valid) newErrors.location = locValid.error!;
-    const capValid = validateNumberRange(Number(form.totalCapacity), 1, 10000000, "Total capacity");
+    const capValid = validateNumberRange(Number(form.totalCapacity), 1, 1_000_000_000, "Total capacity");
     if (!capValid.valid) newErrors.totalCapacity = capValid.error!;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -285,7 +285,7 @@ export default function WarehousesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], run: deleteWarehouse });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteWarehouse, check: (id) => deleteWarehouse(id, true) });
   }
 
   // Bulk operations
@@ -306,7 +306,7 @@ export default function WarehousesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedWarehouses], run: deleteWarehouse });
+    deleteWithUndo({ ids: [...selectedWarehouses], run: deleteWarehouse, check: (id) => deleteWarehouse(id, true) });
     setSelectedWarehouses(new Set());
     setBulkSelectMode(false);
   }

@@ -4,6 +4,20 @@ import { api } from "./_generated/api";
 import { expectConvexError, insertItem, insertResource, insertWarehouse, seedWorld } from "./test.setup";
 
 describe("delete guards", () => {
+  it("asking first deletes nothing and gives the same answer", async () => {
+    const { t, a } = await seedWorld();
+    const free = await insertItem(t, a.orgId, { name: "Free" });
+    const wh = await insertWarehouse(t, a.orgId);
+    const res = await insertResource(t, a.orgId);
+    const ask = { checkOnly: true };
+    await a.as.MANAGER.mutation(api.items.deleteItem, { id: free, ...ask });
+    await a.as.MANAGER.mutation(api.warehouses.deleteWarehouse, { id: wh, ...ask });
+    await a.as.MANAGER.mutation(api.resources.deleteResource, { id: res, ...ask });
+    expect(await t.run(async (ctx) => [await ctx.db.get(free), await ctx.db.get(wh), await ctx.db.get(res)].every(Boolean))).toBe(true);
+    await a.as.OPERATOR.mutation(api.allocations.allocateItemToWarehouse, { itemId: free, warehouseId: wh, quantity: 1, organizationId: a.orgId });
+    await expectConvexError(a.as.MANAGER.mutation(api.items.deleteItem, { id: free, ...ask }), /still has allocations/);
+  });
+
   it("a bin that holds stock cannot be deleted; an empty one can", async () => {
     const { t, a } = await seedWorld();
     const wh = await insertWarehouse(t, a.orgId);

@@ -544,6 +544,7 @@ export const en = {
     notifications: "Notifications",
   },
   csv: {
+    checkedOnImport: "Duplicates and limits are checked during the import. Rows left out are listed with the reason.",
     locationMissing: "The location is missing",
     optional: "optional",
     missingColumns: "The first line has no column for: {{names}}. Use the template to see the headings.",
@@ -882,7 +883,7 @@ export const en = {
     deallocatedPartial: "Deallocated {{done}} of {{total}}. {{error}}",
     deallocatedCount: "Deallocated {{count}} allocations",
     selectItem: "Select item *",
-    chooseAItem: "Choose a item…",
+    chooseAItem: "Choose an item…",
     selectWarehouse: "Select warehouse *",
     chooseAWarehouse: "Choose a warehouse…",
     quantity: "Quantity *",
@@ -1118,6 +1119,8 @@ export const en = {
     demandForecast: "Demand forecast",
   },
   items: {
+    emptyManage: "Add your first item to start allocating it to warehouses.",
+    emptyAsk: "Ask an admin or a manager to add items.",
     resourceLinked: "Resource linked",
     resourceUnlinked: "Resource unlinked",
     saveAmount: "Save",

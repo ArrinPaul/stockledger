@@ -55,7 +55,19 @@ export function useDeferredDelete() {
 
   /** Hide `ids` now, delete them with `run` unless the user presses Undo. */
   const deleteWithUndo = useCallback(
-    (opts: { ids: string[]; run: (id: string) => Promise<string | null | undefined | void> }) => {
+    async (opts: {
+      ids: string[];
+      run: (id: string) => Promise<string | null | undefined | void>;
+      /** Asked first, so a row that cannot be deleted stays and says why at once. */
+      check?: (id: string) => Promise<string | null | undefined | void>;
+    }) => {
+      if (opts.check) {
+        const problems = await Promise.all(opts.ids.map(opts.check));
+        const first = problems.find(Boolean);
+        if (first) addToast(first, "error");
+        opts = { ...opts, ids: opts.ids.filter((_, i) => !problems[i]) };
+        if (opts.ids.length === 0) return;
+      }
       const key = next.current++;
       setHidden((prev) => new Set([...prev, ...opts.ids]));
       const timer = setTimeout(() => void commit(key), UNDO_WINDOW_MS);

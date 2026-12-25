@@ -237,12 +237,13 @@ export const adjustStock = orgMutation({
 });
 
 // Delete resource (Admin / Manager). Blocked while linked to items.
+/** With checkOnly nothing is deleted: it only says whether it could be, before the page hides the row. */
 export const deleteResource = orgMutation({
-  args: { id: v.id("resources") },
+  args: { id: v.id("resources"), checkOnly: v.optional(v.boolean()) },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const resource = await ctx.getOrgDoc("resources", args.id, "Resource");
-    await enforceRateLimit(ctx, ctx.user._id, "delete_resource");
+    if (!args.checkOnly) await enforceRateLimit(ctx, ctx.user._id, "delete_resource");
     const itemLink = await ctx.db
       .query("itemResources")
       .withIndex("by_resource", (q) => q.eq("resourceId", args.id))
@@ -253,6 +254,8 @@ export const deleteResource = orgMutation({
 
     const inUse = await resourceInUse(ctx, resource.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${resource.name}": ${inUse}.`);
+    if (args.checkOnly) return args.id;
+
     await ctx.db.delete(args.id);
     await clearAlerts(ctx, args.id);
     await logAudit(ctx, {

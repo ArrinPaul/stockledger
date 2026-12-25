@@ -548,6 +548,7 @@ export const hi: DeepStrings<Messages> = {
     notifications: "सूचनाएँ",
   },
   csv: {
+    checkedOnImport: "डुप्लिकेट और सीमाएँ आयात के समय जाँची जाती हैं। छोड़ी गई पंक्तियाँ कारण सहित दिखाई जाती हैं।",
     locationMissing: "स्थान नहीं है",
     optional: "वैकल्पिक",
     missingColumns: "पहली पंक्ति में यह कॉलम नहीं है: {{names}}। शीर्षक देखने के लिए टेम्पलेट का उपयोग करें।",
@@ -1122,6 +1123,8 @@ export const hi: DeepStrings<Messages> = {
     demandForecast: "माँग पूर्वानुमान",
   },
   items: {
+    emptyManage: "गोदामों में आवंटित करने के लिए अपनी पहली वस्तु जोड़ें।",
+    emptyAsk: "एडमिन या मैनेजर से वस्तुएँ जोड़ने को कहें।",
     resourceLinked: "संसाधन जोड़ा गया",
     resourceUnlinked: "संसाधन हटाया गया",
     saveAmount: "सहेजें",

@@ -123,7 +123,7 @@ export default function ResourcesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], run: deleteResource });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteResource, check: (id) => deleteResource(id, true) });
   }
 
   async function handleAdjust(delta: number) {
@@ -151,7 +151,7 @@ export default function ResourcesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedResources], run: deleteResource });
+    deleteWithUndo({ ids: [...selectedResources], run: deleteResource, check: (id) => deleteResource(id, true) });
     setSelectedResources(new Set());
     setBulkSelectMode(false);
   }

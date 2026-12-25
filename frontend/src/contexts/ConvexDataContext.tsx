@@ -27,21 +27,21 @@ interface DataContextType {
   warehouses: Warehouse[] | undefined;
   createWarehouse: (data: { name: string; location: string; totalCapacity: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
   updateWarehouse: (id: Id<"warehouses">, data: { name?: string; location?: string; totalCapacity?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
-  deleteWarehouse: (id: Id<"warehouses">) => Promise<void>;
+  deleteWarehouse: (id: Id<"warehouses">, checkOnly?: boolean) => Promise<void>;
   getWarehouse: (id: Id<"warehouses">) => Warehouse | undefined;
   
   // Items / Items
   items: Item[] | undefined;
   createItem: (data: { name: string; quantity: number; status?: ItemStatus; sku?: string; category?: string; categoryId?: Id<"itemCategories">; parentItemId?: Id<"items">; variantAttributes?: Record<string, string>; unit?: string; unitCost?: number; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
   updateItem: (id: Id<"items">, data: { name?: string; quantity?: number; status?: ItemStatus; sku?: string | null; category?: string | null; categoryId?: Id<"itemCategories"> | null; variantAttributes?: Record<string, string> | null; unit?: string | null; unitCost?: number | null; customFields?: Record<string, CustomFieldValue> }) => Promise<void>;
-  deleteItem: (id: Id<"items">) => Promise<void>;
+  deleteItem: (id: Id<"items">, checkOnly?: boolean) => Promise<void>;
   getItem: (id: Id<"items">) => Item | undefined;
   
   // Resources
   resources: Resource[] | undefined;
   createResource: (data: { name: string; type: ResourceType; stockQuantity: number; unit?: string; unitCost?: number; minStockThreshold?: number; reorderQuantity?: number; supplierId?: Id<"suppliers"> }) => Promise<void>;
   updateResource: (id: Id<"resources">, data: { name?: string; type?: ResourceType; stockQuantity?: number; unit?: string | null; unitCost?: number | null; minStockThreshold?: number | null; reorderQuantity?: number | null; supplierId?: Id<"suppliers"> | null }) => Promise<void>;
-  deleteResource: (id: Id<"resources">) => Promise<void>;
+  deleteResource: (id: Id<"resources">, checkOnly?: boolean) => Promise<void>;
   adjustStock: (id: Id<"resources">, delta: number) => Promise<void>;
   getResource: (id: Id<"resources">) => Resource | undefined;
   
@@ -146,8 +146,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await updateWarehouseMutation({ id, ...data });
   }, [updateWarehouseMutation]);
 
-  const deleteWarehouse = useCallback(async (id: Id<"warehouses">) => {
-    await deleteWarehouseMutation({ id });
+  const deleteWarehouse = useCallback(async (id: Id<"warehouses">, checkOnly?: boolean) => {
+    await deleteWarehouseMutation({ id, checkOnly });
   }, [deleteWarehouseMutation]);
 
   const getWarehouse = useCallback((id: Id<"warehouses">) => {
@@ -167,8 +167,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await updateItemMutation({ id, ...data });
   }, [updateItemMutation]);
 
-  const deleteItem = useCallback(async (id: Id<"items">) => {
-    await deleteItemMutation({ id });
+  const deleteItem = useCallback(async (id: Id<"items">, checkOnly?: boolean) => {
+    await deleteItemMutation({ id, checkOnly });
   }, [deleteItemMutation]);
 
   const getItem = useCallback((id: Id<"items">) => {
@@ -188,8 +188,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await updateResourceMutation({ id, ...data });
   }, [updateResourceMutation]);
 
-  const deleteResource = useCallback(async (id: Id<"resources">) => {
-    await deleteResourceMutation({ id });
+  const deleteResource = useCallback(async (id: Id<"resources">, checkOnly?: boolean) => {
+    await deleteResourceMutation({ id, checkOnly });
   }, [deleteResourceMutation]);
 
   const adjustStock = useCallback(async (id: Id<"resources">, delta: number) => {

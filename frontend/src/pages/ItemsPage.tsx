@@ -165,7 +165,7 @@ export default function ItemsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem, check: (id) => deleteItem(id, true) });
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -228,7 +228,7 @@ export default function ItemsPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedItems], run: deleteItem });
+    deleteWithUndo({ ids: [...selectedItems], run: deleteItem, check: (id) => deleteItem(id, true) });
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
@@ -392,7 +392,7 @@ export default function ItemsPage() {
         <EmptyState
           icon={<Plus size={28} />}
           title={t("items.noItemsYet")}
-          description={canManage ? "Add your first item to start allocating it to warehouses." : "Ask an Admin or Manager to add a item."}
+          description={t(canManage ? "items.emptyManage" : "items.emptyAsk")}
           action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> {t("items.addItem")}</button> : undefined}
         />
       ) : (
