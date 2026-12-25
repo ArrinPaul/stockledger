@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { orgQuery } from "./lib/orgFunctions";
 import { defaultMinimum } from "./lib/activity";
-import { capped, groupBy } from "./lib/reportRead";
+import { capped, groupBy, overallUse } from "./lib/reportRead";
 
 // The AI results have a fixed shape, so a table over the read limit just means the estimate uses its first rows.
 const readState = { truncated: false };
@@ -146,9 +146,7 @@ export const getWarehouseOptimization = orgQuery({
     const freeOf = (w: { totalCapacity: number; usedCapacity: number }) => w.totalCapacity - w.usedCapacity;
 
     const whRows = warehouses.map((w) => ({ name: w.name, utilization: round1(utilOf(w)) }));
-    const avgUtil = warehouses.length > 0
-      ? warehouses.reduce((sum, w) => sum + utilOf(w), 0) / warehouses.length
-      : 0;
+    const avgUtil = overallUse(warehouses);
 
     const redistributionSuggestions: RedistributionSuggestion[] = [];
     for (const src of warehouses) {
@@ -209,9 +207,7 @@ export const getWarehouseOptimization = orgQuery({
         totalWarehouses: warehouses.length,
         overloadedCount: overloaded.length,
         underutilizedCount: underutilized.length,
-        averageUtilization: warehouses.length > 0
-          ? warehouses.reduce((sum, w) => sum + (w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0), 0) / warehouses.length
-          : 0,
+        averageUtilization: overallUse(warehouses),
         dailyGrowthRate,
         daysUntilFull,
         totalFreeCapacity,

@@ -1,3 +1,4 @@
+import { nameAxis } from "../components/charts/axisName";
 import { formatDateTime } from "../i18n";
 import { SkeletonPage } from "../components/Skeleton";
 import i18n from "../i18n";
@@ -18,7 +19,7 @@ import {
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
 } from "recharts";
 import { useToast } from "../components/Toast";
-import { escapeCsvCell } from "../utils/exportUtils";
+import { escapeCsvCell, triggerDownload } from "../utils/exportUtils";
 
 type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
 type GroupBy = "item" | "warehouse" | "date";
@@ -37,13 +38,7 @@ function makeCSV(headers: string[], rows: string[][]) {
 }
 
 function downloadCSV(filename: string, csv: string) {
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), filename);
 }
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -371,7 +366,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={260}>
                                 <BarChart data={dashboardSummary.warehouseUtilization} barSize={56} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
                                     <Tooltip formatter={(v) => [`${v}%`, "Utilization"]} />
                                     <Bar dataKey="utilization" name="Utilization %" radius={[4, 4, 0, 0]} isAnimationActive={false}>
@@ -435,7 +430,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={warehouseReport.warehouses} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Bar dataKey="utilizationPercent" name="Utilization %" radius={[4, 4, 0, 0]}>
@@ -509,7 +504,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <LineChart data={allocationReport.groups}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="groupKey" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="groupKey" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Legend />
@@ -558,7 +553,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={resourceReport.resources} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Bar dataKey="currentStock" name="Current stock" radius={[4, 4, 0, 0]}>

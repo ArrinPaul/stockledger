@@ -254,6 +254,7 @@ export const en = {
     sectionSettings: "Settings",
   },
   dashboard: {
+    tooManyWidgets: "A dashboard can hold 30 widgets. Remove one first.",
     nothingToSave: "There are no changes to save",
     discardTitle: "Discard your changes?",
     discardMessage: "This layout has changes that are not saved.",

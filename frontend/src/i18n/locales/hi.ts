@@ -258,6 +258,7 @@ export const hi: DeepStrings<Messages> = {
     sectionSettings: "सेटिंग",
   },
   dashboard: {
+    tooManyWidgets: "डैशबोर्ड में 30 विजेट हो सकते हैं। पहले एक हटाएँ।",
     nothingToSave: "सहेजने के लिए कोई बदलाव नहीं है",
     discardTitle: "अपने बदलाव छोड़ दें?",
     discardMessage: "इस लेआउट में ऐसे बदलाव हैं जो सहेजे नहीं गए हैं।",
