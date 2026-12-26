@@ -1,6 +1,6 @@
 import i18n from "../i18n";
 import type { CsvColumn } from "../utils/csv";
-import { csvValue } from "../utils/exportUtils";
+import { csvValue, localDay } from "../utils/exportUtils";
 import { formatDate } from "../utils/formatDate";
 import { useTranslation } from "react-i18next";
 import { useState, useMemo, lazy, Suspense, useId } from "react";
@@ -336,13 +336,13 @@ export default function WarehousesPage() {
 
   function handleExport() {
     const { headers, rows } = exportTable();
-    exportToCsv(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `warehouses_${localDay()}.csv`);
     addToast(t("warehouses.warehousesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
     const { headers, rows } = exportTable();
-    exportToExcel(headers, rows, `warehouses_${new Date().toISOString().split("T")[0]}`);
+    exportToExcel(headers, rows, `warehouses_${localDay()}`);
     addToast(t("warehouses.warehousesExportedToExcel"), "success");
   }
 

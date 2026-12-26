@@ -19,7 +19,7 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
-import { exportToCsv } from "../utils/exportUtils";
+import { exportToCsv, localDay } from "../utils/exportUtils";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -287,7 +287,7 @@ export default function CycleCountsPage() {
     exportToCsv(
       [t("auditLog.entity"), t("cycleCounts.lot"), t("cycleCounts.bin"), t("cycleCounts.expected"), t("cycleCounts.counted"), t("cycleCounts.variance"), t("cycleCounts.reason")],
       lines.map((l) => [l.name ?? "", l.lot ?? "", l.bin ?? "", open ? "" : l.expectedQuantity, l.countedQuantity ?? "", open ? "" : (l.variance ?? ""), l.reason ?? ""]),
-      `count_${count.warehouseName}_${new Date(count.createdAt).toISOString().slice(0, 10)}.csv`,
+      `count_${count.warehouseName}_${localDay(new Date(count.createdAt))}.csv`,
     );
   }
 

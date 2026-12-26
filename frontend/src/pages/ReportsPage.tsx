@@ -19,7 +19,7 @@ import {
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
 } from "recharts";
 import { useToast } from "../components/Toast";
-import { escapeCsvCell, triggerDownload } from "../utils/exportUtils";
+import { escapeCsvCell, localDay, triggerDownload } from "../utils/exportUtils";
 
 type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
 type GroupBy = "item" | "warehouse" | "date";
@@ -41,7 +41,6 @@ function downloadCSV(filename: string, csv: string) {
     triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), filename);
 }
 
-const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const round2 = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function ReportsPage() {

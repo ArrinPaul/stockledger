@@ -14,7 +14,7 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
-import { exportToCsv } from "../utils/exportUtils";
+import { exportToCsv, localDay } from "../utils/exportUtils";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -188,7 +188,7 @@ export default function WorkOrdersPage() {
     exportToCsv(
       [t("salesOrders.order"), domain.terms.item, t("workOrders.target"), t("workOrders.produced"), domain.terms.warehouse, t("allocationDetail.status")],
       filteredOrders.map((w) => [w.orderNumber, w.outputItemName, w.targetQuantity, w.producedQuantity ?? "", w.warehouseName ?? "", WO_STATUS_META[w.status].label]),
-      `work_orders_${new Date().toISOString().slice(0, 10)}.csv`,
+      `work_orders_${localDay()}.csv`,
     );
   }
 

@@ -71,3 +71,6 @@ export function exportToExcel(
 
 /** A custom field for a file: empty when it has no value, several values separated by semicolons. */
 export const csvValue = (v: unknown): string | number => (v === undefined || v === null ? "" : Array.isArray(v) ? v.join("; ") : typeof v === "number" ? v : String(v));
+
+/** "2026-12-26" on this device's calendar, for file names and date boxes. toISOString() gives the day in London. */
+export const localDay = (d: Date = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

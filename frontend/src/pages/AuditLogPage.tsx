@@ -14,7 +14,7 @@ import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
 import { PageHeader, Button } from "../components/ui";
 import { usePagination } from "../hooks/usePagination";
-import { exportToCsv } from "../utils/exportUtils";
+import { exportToCsv, localDay } from "../utils/exportUtils";
 
 const ACTION_COLORS: Record<string, string> = {
   CREATE_WAREHOUSE: "bg-[var(--status-success-bg)] text-[var(--status-success-text)]  ",
@@ -101,7 +101,7 @@ export default function AuditLogPage() {
       l.performedByEmail,
     ]);
     if (auditLogs.length >= LIMIT) rows.push([t("auditLog.capped", { count: LIMIT })]);
-    exportToCsv(headers, rows, `audit_log_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `audit_log_${localDay()}.csv`);
     addToast(t("auditLog.auditLogExportedToCsv"), "success");
   }
 

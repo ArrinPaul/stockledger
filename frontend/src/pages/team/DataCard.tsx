@@ -1,3 +1,4 @@
+import { localDay } from "../../utils/exportUtils";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAction, useConvex } from "convex/react";
@@ -44,7 +45,7 @@ export default function DataCard() {
       const url = URL.createObjectURL(new Blob([file], { type: "application/json" }));
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${orgName.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "_").replace(/^_+$/, "") || "organization"}_export_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${orgName.replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "_").replace(/^_+$/, "") || "organization"}_export_${localDay()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       addToast(t("dataCard.exported"), "success");

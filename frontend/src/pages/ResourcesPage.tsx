@@ -14,7 +14,7 @@ import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
-import { exportToExcel, exportToCsv } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv, localDay } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -189,13 +189,13 @@ export default function ResourcesPage() {
 
   function handleExport() {
     const { headers, rows } = exportTable();
-    exportToCsv(headers, rows, `resources_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `resources_${localDay()}.csv`);
     addToast(t("resources.resourcesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
     const { headers, rows } = exportTable();
-    exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
+    exportToExcel(headers, rows, `resources_${localDay()}`);
     addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
   }
 
