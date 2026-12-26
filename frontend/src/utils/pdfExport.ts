@@ -1,3 +1,4 @@
+import { localDay } from "./exportUtils";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { BRAND } from "../config/brand";
@@ -157,7 +158,7 @@ export function exportToPDF(options: PDFExportOptions) {
   });
 
   // Save
-  const filename = `${options.title.replace(/\s+/g, "_").toLowerCase()}_${new Date().toISOString().split("T")[0]}.pdf`;
+  const filename = `${options.title.replace(/\s+/g, "_").toLowerCase()}_${localDay()}.pdf`;
   doc.save(filename);
   return filename;
 }

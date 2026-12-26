@@ -51,7 +51,7 @@ It is a separate static site and is not part of the pipeline. Rebuild it against
 
 ```
 cd marketing-site
-CONTACT_ENDPOINT=https://<production-deployment>.convex.site/contact python build.py
+MARKETING_URL=https://<your-domain> CONTACT_ENDPOINT=https://<production-deployment>.convex.site/contact python build.py
 ```
 
 Commit the result, then create a second Vercel project with the root directory `marketing-site`. Its `vercel.json` sets clean URLs and security headers. Set `CONTACT_ALLOWED_ORIGIN` on the production Convex deployment to the site's address.

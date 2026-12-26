@@ -262,7 +262,7 @@ export default function MembersSection() {
                       style={{ borderBottom: "1px solid var(--border-light)" }}
                     >
                       <td className="px-5 py-4 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        <span className="mr-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-subtle)] align-middle text-xs font-semibold text-[var(--text-secondary)]" aria-hidden="true">
+                        <span className="mr-2.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-subtle)] align-middle text-xs font-semibold text-[var(--text-secondary)]" aria-hidden="true">
                           {((u.name || u.email).match(/\p{L}+/gu) ?? ["?"]).slice(0, 2).map((w) => Array.from(w)[0]).join("").toUpperCase()}
                         </span>
                         {u.name || "—"}{" "}

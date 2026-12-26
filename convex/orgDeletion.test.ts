@@ -67,7 +67,13 @@ describe("organization deletion (finding 8)", () => {
       expect(await ctx.db.get(wh)).toBeNull();
       expect(await ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", a.orgId)).collect()).toHaveLength(0);
       expect(await ctx.db.query("orgInvites").collect()).toHaveLength(0);
-      expect(await ctx.db.query("authSessions").collect()).toHaveLength(0);
+      expect((await ctx.db.query("authSessions").collect()).every((s) => s.revokedAt)).toBe(true);
+      // The admin who deleted it is gone; the others keep their sign-in, each in an empty workspace of their own
+      expect(await ctx.db.get(a.userIds.ADMIN)).toBeNull();
+      const [manager, operator] = [await ctx.db.get(a.userIds.MANAGER), await ctx.db.get(a.userIds.OPERATOR)];
+      expect(manager?.role).toBe("ADMIN");
+      expect(operator?.organizationId).toBeTruthy();
+      expect(new Set([manager?.organizationId, operator?.organizationId, a.orgId, b.orgId]).size).toBe(4);
       expect(await ctx.db.query("users").withIndex("by_organization", (q) => q.eq("organizationId", a.orgId)).collect()).toHaveLength(0);
       expect(await ctx.db.get(b.orgId)).not.toBeNull();
       expect(await ctx.db.query("items").withIndex("by_organization", (q) => q.eq("organizationId", b.orgId)).collect()).toHaveLength(1);

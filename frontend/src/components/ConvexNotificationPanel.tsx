@@ -115,7 +115,10 @@ export default function ConvexNotificationPanel() {
   }, [addToast]);
 
   const handleMarkAsRead = useCallback((id: Id<"alerts">) => attempt(() => markAsRead({ id })), [attempt, markAsRead]);
-  const handleDismiss = useCallback((id: Id<"alerts">) => attempt(() => dismissAlert({ id })), [attempt, dismissAlert]);
+  const handleDismiss = useCallback((id: Id<"alerts">) => {
+    panelRef.current?.focus(); // the button is about to go; without this the keyboard starts at the top of the page
+    return attempt(() => dismissAlert({ id }));
+  }, [attempt, dismissAlert]);
 
   const handleMarkAllAsRead = useCallback(() => {
     if (!selectedOrganization) return;

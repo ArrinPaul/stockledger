@@ -1,3 +1,5 @@
+import { nameAxis } from "../components/charts/axisName";
+import { formatDateTime } from "../i18n";
 import { SkeletonPage } from "../components/Skeleton";
 import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
@@ -17,7 +19,7 @@ import {
     CartesianGrid, Cell, LineChart, Line, Legend, PieChart, Pie,
 } from "recharts";
 import { useToast } from "../components/Toast";
-import { escapeCsvCell } from "../utils/exportUtils";
+import { escapeCsvCell, localDay, triggerDownload } from "../utils/exportUtils";
 
 type Tab = "dashboard" | "warehouse" | "allocation" | "resource" | "item" | "valuation";
 type GroupBy = "item" | "warehouse" | "date";
@@ -36,20 +38,14 @@ function makeCSV(headers: string[], rows: string[][]) {
 }
 
 function downloadCSV(filename: string, csv: string) {
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    triggerDownload(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }), filename);
 }
 
-const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const round2 = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function ReportsPage() {
   const { t } = useTranslation();
+  const [openedAt] = useState(() => Date.now());
     const { selectedOrganization } = useOrganization();
     const domain = getDomainConfig(selectedOrganization?.industry, selectedOrganization?.customDomainConfig);
     const { addToast } = useToast();
@@ -353,9 +349,9 @@ export default function ReportsPage() {
                 <>
                     {/* Summary Cards */}
                     <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
-                        <KPI label={`Total ${domain.terms.warehouses.toLowerCase()}`} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
-                        <KPI label={`Total ${domain.terms.items.toLowerCase()}`} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
-                        <KPI label={`Total ${domain.terms.allocations.toLowerCase()}`} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.warehouses.toLowerCase() })} value={dashboardSummary.summary.totalWarehouses} icon={<Warehouse size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.items.toLowerCase() })} value={dashboardSummary.summary.totalItems} icon={<TrendingUp size={17} />} />
+                        <KPI label={t("reports.totalOf", { name: domain.terms.allocations.toLowerCase() })} value={dashboardSummary.summary.totalAllocations} icon={<GitMerge size={17} />} />
                         <KPI label={t("heatmap.avgUtilization")} value={`${dashboardSummary.summary.avgUtilization.toFixed(1)}%`} icon={<FileBarChart2 size={17} />} />
                         <KPI label={t("reports.inventoryValuation")} value={formatCurrency(totalValuation, selectedOrganization)} icon={<TrendingUp size={17} />} />
                     </div>
@@ -369,7 +365,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={260}>
                                 <BarChart data={dashboardSummary.warehouseUtilization} barSize={56} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
                                     <Tooltip formatter={(v) => [`${v}%`, "Utilization"]} />
                                     <Bar dataKey="utilization" name="Utilization %" radius={[4, 4, 0, 0]} isAnimationActive={false}>
@@ -433,7 +429,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={warehouseReport.warehouses} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Bar dataKey="utilizationPercent" name="Utilization %" radius={[4, 4, 0, 0]}>
@@ -507,7 +503,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <LineChart data={allocationReport.groups}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="groupKey" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="groupKey" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Legend />
@@ -556,7 +552,7 @@ export default function ReportsPage() {
                             <ResponsiveContainer width="100%" height={250}>
                                 <BarChart data={resourceReport.resources} barSize={40}>
                                     <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                                    <XAxis dataKey="name" {...nameAxis} />
                                     <YAxis tick={{ fontSize: 11 }} />
                                     <Tooltip />
                                     <Bar dataKey="currentStock" name="Current stock" radius={[4, 4, 0, 0]}>
@@ -764,15 +760,15 @@ export default function ReportsPage() {
             <div className="card p-4">
                 <div className="flex items-center justify-between text-sm flex-wrap gap-2" style={{ color: "var(--text-muted)" }}>
                     <span>
-                        {tab === "dashboard" && dashboardSummary && `Dashboard Summary - ${dashboardSummary.summary.totalWarehouses} warehouses, ${dashboardSummary.summary.totalItems} items`}
-                        {tab === "warehouse" && warehouseReport && `${warehouseReport.warehouses?.length || 0} warehouses`}
-                        {tab === "allocation" && allocationReport && `${allocationReport.groups?.length || 0} allocation groups`}
-                        {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} resources`}
-                        {tab === "item" && itemReport && `${itemReport.items?.length || 0} items`}
+                        {tab === "dashboard" && dashboardSummary && `${dashboardSummary.summary.totalWarehouses} ${domain.terms.warehouses.toLowerCase()}, ${dashboardSummary.summary.totalItems} ${domain.terms.items.toLowerCase()}`}
+                        {tab === "warehouse" && warehouseReport && `${warehouseReport.warehouses?.length || 0} ${domain.terms.warehouses.toLowerCase()}`}
+                        {tab === "allocation" && allocationReport && t("reports.groupCount", { count: allocationReport.groups?.length || 0 })}
+                        {tab === "resource" && resourceReport && `${resourceReport.resources?.length || 0} ${domain.terms.resources.toLowerCase()}`}
+                        {tab === "item" && itemReport && `${itemReport.items?.length || 0} ${domain.terms.items.toLowerCase()}`}
                         {tab === "valuation" && valuationReport && `${valuationReport.items.length} ${domain.terms.items.toLowerCase()}, ${valuationReport.resources.length} ${domain.terms.resources.toLowerCase()} (${valuationReport.method})`}
                     </span>
                     <span className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        {t("reports.reportGenerated")} {new Date().toLocaleString("en-IN")}
+                        {t("reports.reportGenerated")} {formatDateTime(openedAt, selectedOrganization?.timezone)}
                     </span>
                 </div>
             </div>

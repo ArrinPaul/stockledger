@@ -11,7 +11,7 @@ import { useOrganization } from "../contexts/OrganizationContext";
 import { useToast } from "../components/Toast";
 import { usePagination } from "../hooks/usePagination";
 import { getFriendlyErrorMessage } from "../utils/errors";
-import { exportToExcel, exportToCsv } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv, localDay } from "../utils/exportUtils";
 import { getDomainConfig } from "../config/domain";
 import Modal from "../components/Modal";
 import { usePageShortcut } from "../hooks/useAccessibility";
@@ -161,13 +161,13 @@ export default function AllocationsPage() {
 
   function handleExport() {
     const { headers, rows } = exportTable();
-    exportToCsv(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `allocations_${localDay()}.csv`);
     addToast(t("allocations.allocationsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
     const { headers, rows } = exportTable();
-    exportToExcel(headers, rows, `allocations_${new Date().toISOString().split("T")[0]}`);
+    exportToExcel(headers, rows, `allocations_${localDay()}`);
     addToast(t("common.exportedExcel", { what: domain.terms.allocations }), "success");
   }
 

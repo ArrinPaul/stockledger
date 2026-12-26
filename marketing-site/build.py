@@ -3,12 +3,22 @@ import io
 NAV=[("/","Home"),("features","Features"),("about","About"),("contact","Contact")]
 import json as _json
 LEGAL=_json.load(open(__import__("os").path.join(__import__("os").path.dirname(__file__),"..","frontend","src","legal","documents.json"),encoding="utf8"))
+import os
+# Where the site lives, e.g. https://www.example.com. Search engines need full addresses: without MARKETING_URL no
+# canonical address and no sitemap are written.
+SITE=os.environ.get("MARKETING_URL","").rstrip("/")
+PAGES=[]
 LEGAL_NAV=[(d["slug"],d["short"]) for d in LEGAL["documents"]]
 def page(fname,title,body,desc):
+    slug="" if fname=="index.html" else fname[:-5]
+    listed=fname!="404.html"
+    if listed: PAGES.append(slug)
+    canonical=f'<link rel="canonical" href="{SITE}/{slug}"><meta property="og:url" content="{SITE}/{slug}"><meta property="og:image" content="{SITE}/img/hero.jpg">' if SITE and listed else ""
+    robots="" if listed else '<meta name="robots" content="noindex">'
     nav="".join(f'<a href="{h}"{" aria-current=\"page\"" if h==("/" if fname=="index.html" else fname[:-5]) else ""}>{t}</a>' for h,t in NAV)
     html=f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><script>try{{var t=localStorage.getItem('sl_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}}catch(e){{}}</script><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{title}</title><meta name="description" content="{desc}"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231d1a14'/%3E%3Cpath%20d='M23.2%208.6H9.6v6.8h12.8v6.8H8.8'%20fill='none'%20stroke='%23f2b84b'%20stroke-width='3.6'%20stroke-linecap='square'%20stroke-linejoin='miter'/%3E%3C/svg%3E"><link rel="stylesheet" href="site.css"></head>
+<title>{title}</title><meta name="description" content="{desc}"><meta property="og:type" content="website"><meta property="og:site_name" content="Stockwell"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}">{canonical}{robots}<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='7'%20fill='%231d1a14'/%3E%3Cpath%20d='M23.2%208.6H9.6v6.8h12.8v6.8H8.8'%20fill='none'%20stroke='%23f2b84b'%20stroke-width='3.6'%20stroke-linecap='square'%20stroke-linejoin='miter'/%3E%3C/svg%3E"><link rel="stylesheet" href="/site.css"></head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="topbar"><div class="wrap"><header class="nav"><a class="brand" href="/"><svg class="mark" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M18 5.5H6.5v6.5h11v6.5H6"/></svg><span>Stockwell</span></a><nav aria-label="Main">{nav}<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button></nav></header></div></div>
@@ -17,7 +27,7 @@ def page(fname,title,body,desc):
 <span>{"".join(f'<a href="{h}">{t}</a>' for h,t in NAV)}</span>
 <span class="legal">{"".join(f'<a href="{h}" data-policy>{t}</a>' for h,t in LEGAL_NAV)}</span>
 <span class="fine">No tracking cookies. This site stores only your light or dark choice.</span></div></footer>
-<script src="site.js"></script></body></html>'''
+<script src="/site.js"></script></body></html>'''
     io.open(fname,"w",encoding="utf8").write(html)
 
 # ---------- HOME ----------
@@ -117,7 +127,7 @@ feat("04","Orders, in and out","Sales orders move from draft to reserved, picked
 '<div class="sheet"><h4>SO-2031</h4><div class="row"><span>Draft</span><b>✓</b></div><div class="row"><span>Reserved</span><b>✓</b></div><div class="row"><span>Picked</span><b>✓</b></div><div class="row"><span>Shipped</span><b>—</b></div></div>')+\
 feat("05","Counts and light production","Cycle counts propose adjustments that a manager approves. Work orders use a bill of materials to turn components into finished goods.",["Variance shown before anything changes","See how many units the components allow","Production output is booked back into stock"],
 '<div class="sheet"><h4>Work order WO-014</h4><div class="row"><span>Target</span><b>20</b></div><div class="row"><span>Components allow</span><b>12</b></div><div class="row"><span>Status</span><b>Blocked</b></div></div>')+\
-feat("06","Teams, roles and separate workspaces","Invite people by email and give them a role. Each organization sees only its own data.",["Admin, Manager and Operator roles, plus custom roles","Per-warehouse permissions","Invitations people accept themselves"],
+feat("06","Teams, roles and separate workspaces","Invite people by email and give them a role. Each organization sees only its own data.",["Admin, Manager and Operator roles","Per-warehouse permissions","Invitations people accept themselves"],
 '<div class="sheet"><h4>Team</h4><div class="row"><span>Admin</span><b>2</b></div><div class="row"><span>Manager</span><b>3</b></div><div class="row"><span>Operator</span><b>9</b></div></div>')+'''
 <section><span class="eyebrow">Also in the box</span><h2>The smaller things that save an afternoon.</h2>
 <div class="also" style="margin-top:30px">
@@ -162,7 +172,7 @@ contact='''
 <p class="lead">A few lines is plenty. We would like to know what you store and what goes wrong with it now.</p></div>
 <div class="contact">
 <form id="contact-form" method="post" novalidate>
- <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="100">
+ <label for="name">Your name</label><input id="name" name="name" autocomplete="name" required maxlength="100" pattern=".*\\S.*" title="Please enter your name">
  <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="200">
  <label for="kind">What do you store?</label>
  <select id="kind" name="kind"><option>General goods</option><option>Food or cold storage</option><option>Parts and components</option><option>Something else</option></select>
@@ -177,6 +187,7 @@ contact='''
  var f=document.getElementById('contact-form'),st=document.getElementById('form-status'),url="__CONTACT_ENDPOINT__";
  f.addEventListener('submit',function(e){
   e.preventDefault();
+  var m=f.message;m.setCustomValidity(m.value.trim().length<10?'Please tell us a little more':'');
   if(!f.checkValidity()){f.reportValidity();return}
   if(!url){st.className='form-status err';st.textContent='The form is not connected yet. Please try again later.';return}
   var b=f.querySelector('button');b.disabled=true;st.className='form-status';st.textContent='Sending…';
@@ -241,3 +252,12 @@ for d in LEGAL["documents"]:
         if sec.get("ul"): out.append("<ul>"+"".join(f"<li>{_t(li)}</li>" for li in sec["ul"])+"</ul>")
     out.append("</article></div>")
     page(d["slug"]+".html",f'{d["title"]} — Stockwell',"".join(out),d["summary"])
+
+# ---------- UNKNOWN ADDRESS, ROBOTS, SITEMAP ----------
+page("404.html","Page not found — Stockwell",'''
+<div class="wrap"><div class="pagehead"><span class="eyebrow">404</span><h1>There is nothing at this address.</h1>
+<p class="lead">Check the link, or start from the home page.</p><p><a class="btn" href="/">Go to the home page</a></p></div></div>
+''',"This page does not exist.")
+io.open("robots.txt","w",encoding="utf8").write("User-agent: *\nAllow: /\n"+(f"Sitemap: {SITE}/sitemap.xml\n" if SITE else ""))
+if SITE:
+    io.open("sitemap.xml","w",encoding="utf8").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+"".join(f"<url><loc>{SITE}/{p}</loc></url>\n" for p in PAGES)+"</urlset>\n")

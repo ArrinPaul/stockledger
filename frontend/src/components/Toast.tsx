@@ -93,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               }}
             >
               <Icon size={18} style={{ color: s.icon, flexShrink: 0 }} aria-hidden="true" />
-              <span role={t.type === "error" ? "alert" : undefined} style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{t.message}</span>
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{t.message}</span>
               {t.action && (
                 <button
                   type="button"

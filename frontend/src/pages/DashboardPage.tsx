@@ -978,8 +978,10 @@ export default function DashboardPage() {
 
       {editMode && canManage && showAdd && (
         <AddWidgetPanel
+          onClose={() => setShowAdd(false)}
           catalog={permittedCatalog}
           onAdd={(def) => {
+            if ((draftWidgets ?? serverWidgets).length >= 30) return addToast(t("dashboard.tooManyWidgets"), "error");
             addWidget(def.type);
             addToast(t("dashboard.widgetAdded", { name: widgetTitle(def.type) }), "success");
           }}

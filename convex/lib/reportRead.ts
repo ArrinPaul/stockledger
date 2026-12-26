@@ -49,3 +49,9 @@ export function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
   }
   return groups;
 }
+
+/** How full the warehouses are together, in percent. One figure for every page: a small full bay does not outweigh a large empty one. */
+export function overallUse(warehouses: { usedCapacity: number; totalCapacity: number }[]): number {
+  const total = warehouses.reduce((sum, w) => sum + w.totalCapacity, 0);
+  return total > 0 ? (warehouses.reduce((sum, w) => sum + w.usedCapacity, 0) / total) * 100 : 0;
+}

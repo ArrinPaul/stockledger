@@ -86,6 +86,12 @@ function valuesEqual(a: CustomFieldValue | undefined, b: CustomFieldValue | unde
 
 type FieldRules = Pick<Doc<"customFieldDefinitions">, "name" | "fieldType" | "options" | "min" | "max" | "pattern">;
 
+/** "2027-02-31" parses in JavaScript (as 3 March), so the day has to come back unchanged. */
+function isRealDay(val: string) {
+  const day = new Date(`${val}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === val;
+}
+
 /** Refuses a filled-in value that does not fit its field. */
 function checkValue(def: FieldRules, val: CustomFieldValue) {
   if (def.fieldType === "number" || def.fieldType === "currency") {
@@ -111,7 +117,7 @@ function checkValue(def: FieldRules, val: CustomFieldValue) {
     if (typeof val !== "string") {
       throw new ConvexError(`Custom field "${def.name}" must be text`);
     }
-    if (def.fieldType === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(val) || Number.isNaN(Date.parse(val)))) {
+    if (def.fieldType === "date" && !isRealDay(val)) {
       throw new ConvexError(`Custom field "${def.name}" must be a date`);
     }
     if (def.min !== undefined && val.length < def.min) {

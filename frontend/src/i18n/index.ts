@@ -70,14 +70,18 @@ export function formatDate(value: number | string | Date, locale?: string): stri
 
 /** Date and time on the workspace's clock, so two people look at the same record and read the same time. */
 export function formatDateTime(value: number, timeZone?: string, locale?: string): string {
-  const loc = (locale || i18n.language) === "hi" ? "hi-IN" : "en-GB";
-  const style = { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
+  const file = locale === "sv-SE"; // the Swedish style is the ISO one
+  const loc = file ? locale : (locale || i18n.language) === "hi" ? "hi-IN" : "en-GB";
+  const style = { day: file ? "2-digit" : "numeric", month: file ? "2-digit" : "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
   try {
     return new Intl.DateTimeFormat(loc, { ...style, timeZone: timeZone || undefined }).format(value);
   } catch {
     return new Intl.DateTimeFormat(loc, style).format(value); // a time zone this browser does not know
   }
 }
+
+/** "2026-12-25 16:55:57" on the workspace's clock, for files: a spreadsheet reads and sorts it in any language. */
+export const sortableDateTime = (value: number, timeZone?: string) => formatDateTime(value, timeZone, "sv-SE");
 
 /** A calendar day, such as an expiry date. It is stored as midnight UTC and must read the same in every time zone. */
 export function formatDay(value: number, locale?: string): string {

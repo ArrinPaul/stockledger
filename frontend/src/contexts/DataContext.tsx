@@ -40,9 +40,9 @@ export function useData() {
     }
   }, []);
 
-  const deleteWarehouse = useCallback((id: string) => run(() => ctx.deleteWarehouse(id as never)), [ctx, run]);
-  const deleteItem = useCallback((id: string) => run(() => ctx.deleteItem(id as never)), [ctx, run]);
-  const deleteResource = useCallback((id: string) => run(() => ctx.deleteResource(id as never)), [ctx, run]);
+  const deleteWarehouse = useCallback((id: string, checkOnly?: boolean) => run(() => ctx.deleteWarehouse(id as never, checkOnly)), [ctx, run]);
+  const deleteItem = useCallback((id: string, checkOnly?: boolean) => run(() => ctx.deleteItem(id as never, checkOnly)), [ctx, run]);
+  const deleteResource = useCallback((id: string, checkOnly?: boolean) => run(() => ctx.deleteResource(id as never, checkOnly)), [ctx, run]);
   const adjustStock = useCallback((id: string, delta: number) => run(() => ctx.adjustStock(id as never, delta)), [ctx, run]);
   const allocate = useCallback(
     (itemId: string, warehouseId: string, quantity: number, opts?: { batchNumber?: string; expiresAt?: number; binId?: string }) =>

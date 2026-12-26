@@ -148,7 +148,7 @@ export const receivePurchaseOrder = orgMutation({
     if (po.unitCost !== undefined && po.unitCost !== resource.unitCost) {
       await ctx.db.patch(resource._id, { unitCost: po.unitCost });
     }
-    if (po.supplierId && po.unitCost !== undefined) {
+    if (po.unitCost !== undefined) {
       await ctx.db.insert("supplierPriceHistory", {
         organizationId: po.organizationId,
         supplierId: po.supplierId,
@@ -257,7 +257,7 @@ export const getSupplierPriceHistory = orgQuery({
         ]);
         return {
           ...r,
-          supplierName: supplier?.name ?? "Unknown Supplier",
+          supplierName: r.supplierId ? (supplier?.name ?? "Unknown Supplier") : undefined,
           resourceName: resource?.name ?? "Unknown Resource",
         };
       })

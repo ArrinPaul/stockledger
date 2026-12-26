@@ -1,3 +1,4 @@
+import { nameAxis } from "../components/charts/axisName";
 import i18n from "../i18n";
 import { SkeletonCard } from "../components/Skeleton";
 import { useTranslation } from "react-i18next";
@@ -255,7 +256,7 @@ export default function InsightsPage() {
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={warehouseOpt.warehouses}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="name" {...nameAxis} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Bar dataKey="utilization" name="Utilization %" radius={[4, 4, 0, 0]}>
@@ -344,7 +345,7 @@ export default function InsightsPage() {
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart data={resourceForecast.resources.filter((r) => r.daysUntilDepletion !== null).slice(0, 10)}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="name" {...nameAxis} />
                     <YAxis label={{ value: "Days", angle: -90, position: "insideLeft" }} tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Bar dataKey="daysUntilDepletion" name="Days Until Depletion" radius={[4, 4, 0, 0]}>

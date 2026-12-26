@@ -14,7 +14,7 @@ import Modal from "../components/Modal";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Pagination from "../components/Pagination";
 import { usePagination } from "../hooks/usePagination";
-import { exportToCsv } from "../utils/exportUtils";
+import { exportToCsv, localDay } from "../utils/exportUtils";
 import SearchBar from "../components/SearchBar";
 import EmptyState from "../components/EmptyState";
 import { SkeletonTable } from "../components/Skeleton";
@@ -188,7 +188,7 @@ export default function WorkOrdersPage() {
     exportToCsv(
       [t("salesOrders.order"), domain.terms.item, t("workOrders.target"), t("workOrders.produced"), domain.terms.warehouse, t("allocationDetail.status")],
       filteredOrders.map((w) => [w.orderNumber, w.outputItemName, w.targetQuantity, w.producedQuantity ?? "", w.warehouseName ?? "", WO_STATUS_META[w.status].label]),
-      `work_orders_${new Date().toISOString().slice(0, 10)}.csv`,
+      `work_orders_${localDay()}.csv`,
     );
   }
 
@@ -294,7 +294,7 @@ export default function WorkOrdersPage() {
         <SearchBar
           value={searchQuery}
           onSearch={setSearchQuery}
-          placeholder={`Search work order #, ${domain.terms.item.toLowerCase()}, or ${domain.terms.warehouse.toLowerCase()}...`}
+          placeholder={t("workOrders.search", { item: domain.terms.item.toLowerCase(), warehouse: domain.terms.warehouse.toLowerCase() })}
         />
         <div className="flex flex-wrap items-center gap-1.5">
           {(["ALL", "PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] as const).map((st) => (
@@ -512,7 +512,7 @@ export default function WorkOrdersPage() {
             onChange={setOrderCustomFields}
           />
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
               {t("common.cancel")}
             </Button>
@@ -568,7 +568,7 @@ export default function WorkOrdersPage() {
                 </label>
               )}
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setCompleteTargetId(null)}>
                 {t("common.cancel")}
               </Button>

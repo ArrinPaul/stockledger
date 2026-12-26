@@ -14,7 +14,7 @@ import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
-import { exportToExcel, exportToCsv } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv, localDay } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -165,7 +165,7 @@ export default function ItemsPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteItem, check: (id) => deleteItem(id, true) });
   }
 
   // Optimistic UI update for status changes (rolled back if the server rejects it)
@@ -184,8 +184,9 @@ export default function ItemsPage() {
   }
 
   async function handleLink(itemId: string, resourceId: string, qty: number) {
+    const known = itemResources.some((r) => r.itemId === itemId && r.resourceId === resourceId);
     const err = await linkResource(itemId, resourceId, qty);
-    addToast(err ?? t("items.resourceLinked"), err ? "error" : "success");
+    addToast(err ?? t(known ? "items.amountSaved" : "items.resourceLinked"), err ? "error" : "success");
   }
 
   async function handleUnlink(itemId: string, resourceId: string) {
@@ -228,7 +229,7 @@ export default function ItemsPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedItems], run: deleteItem });
+    deleteWithUndo({ ids: [...selectedItems], run: deleteItem, check: (id) => deleteItem(id, true) });
     setSelectedItems(new Set());
     setBulkSelectMode(false);
   }
@@ -257,13 +258,13 @@ export default function ItemsPage() {
 
   function handleExport() {
     const { headers, rows } = exportTable();
-    exportToCsv(headers, rows, `items_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `items_${localDay()}.csv`);
     addToast(t("items.itemsExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
     const { headers, rows } = exportTable();
-    exportToExcel(headers, rows, `items_${new Date().toISOString().split("T")[0]}`);
+    exportToExcel(headers, rows, `items_${localDay()}`);
     addToast(t("common.exportedExcel", { what: domain.terms.items }), "success");
   }
 
@@ -361,7 +362,7 @@ export default function ItemsPage() {
           className="flex-1 min-w-48"
         />
         <select
-          aria-label={`Filter by ${domain.terms.item.toLowerCase()} status`}
+          aria-label={t("listCommon.statusFor", { name: domain.terms.item.toLowerCase() })}
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as ItemStatus | "ALL")}
           className="input w-full sm:w-44"
@@ -392,7 +393,7 @@ export default function ItemsPage() {
         <EmptyState
           icon={<Plus size={28} />}
           title={t("items.noItemsYet")}
-          description={canManage ? "Add your first item to start allocating it to warehouses." : "Ask an Admin or Manager to add a item."}
+          description={t(canManage ? "items.emptyManage" : "items.emptyAsk")}
           action={canManage ? <button onClick={() => setCreateOpen(true)} className="btn btn-primary"><Plus size={15} /> {t("items.addItem")}</button> : undefined}
         />
       ) : (
@@ -515,11 +516,11 @@ export default function ItemsPage() {
       </div>
       )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.item}`}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("listCommon.addNamed", { name: domain.terms.item })}>
         <ItemForm itemLabel={domain.terms.item} customFieldDefs={customFieldDefs} categories={categories} units={units} parentItems={items} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
-      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.item}`}>
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={t("listCommon.editName", { name: domain.terms.item })}>
         {editTarget && (
           <ItemForm
             itemLabel={domain.terms.item}

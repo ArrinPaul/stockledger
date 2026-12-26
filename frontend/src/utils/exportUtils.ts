@@ -11,7 +11,12 @@ export function escapeCsvCell(value: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-function triggerDownload(blob: Blob, filename: string) {
+let last = { filename: "", at: 0 };
+
+/** Saves a file. The second half of a double click is ignored, so one click never gives two files. */
+export function triggerDownload(blob: Blob, filename: string) {
+  if (last.filename === filename && Date.now() - last.at < 1000) return;
+  last = { filename, at: Date.now() };
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -66,3 +71,6 @@ export function exportToExcel(
 
 /** A custom field for a file: empty when it has no value, several values separated by semicolons. */
 export const csvValue = (v: unknown): string | number => (v === undefined || v === null ? "" : Array.isArray(v) ? v.join("; ") : typeof v === "number" ? v : String(v));
+
+/** "2026-12-26" on this device's calendar, for file names and date boxes. toISOString() gives the day in London. */
+export const localDay = (d: Date = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

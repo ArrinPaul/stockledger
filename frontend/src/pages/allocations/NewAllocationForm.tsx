@@ -210,7 +210,6 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
         </label>
         <input
           id={`${uid}-qty`}
-          aria-invalid={!!errors.quantity}
           required
           type="number"
           min={0}
@@ -220,6 +219,8 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
             setQuantity(e.target.value);
             if (errors.quantity) setErrors((p) => ({ ...p, quantity: "" }));
           }}
+          aria-invalid={!!errors.quantity || (quantity.trim() !== "" && !(qty > 0))}
+          aria-describedby={`${uid}-qty-error`}
           className={`input ${errors.quantity ? "input-error" : ""}`}
           placeholder={t("allocations.enterQuantityToAllocate")}
         />
@@ -232,7 +233,7 @@ export function NewAllocationForm({ onClose, initialItemId = "" }: { onClose: ()
           </p>
         )}
         {!errors.quantity && quantity.trim() !== "" && !(qty > 0) && (
-          <p role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">{t("allocations.moreThanZero")}</p>
+          <p id={`${uid}-qty-error`} role="alert" className="mt-1 text-xs text-[var(--status-danger-text)]">{t("allocations.moreThanZero")}</p>
         )}
         {selectedItem && unallocated !== null && (
           <p

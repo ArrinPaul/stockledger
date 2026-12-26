@@ -25,3 +25,10 @@ describe("reading CSV files", () => {
     expect(parseCsv(`a,b,c,d\n${cells.map(escapeCsvCell).join(",")}`).rows[1].cells).toEqual(cells);
   });
 });
+
+describe("dates in files", () => {
+  it("are written so that a spreadsheet can sort them, in every language", async () => {
+    const { sortableDateTime } = await import("../i18n");
+    expect(sortableDateTime(Date.UTC(2026, 0, 5, 9, 3, 7), "Asia/Kolkata")).toBe("2026-01-05 14:33:07");
+  });
+});

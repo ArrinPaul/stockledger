@@ -155,6 +155,7 @@ export default function CsvImportModal<T>({
               <CheckCircle size={14} className="text-[var(--status-success-text)]" />
               {t("csv.ready", { count: parsed.valid.length })}
             </div>
+            <p className="text-[var(--text-muted)]">{t("csv.checkedOnImport")}</p>
             {parsed.errors.length > 0 && (
               <div className="text-[var(--status-warning-text)] space-y-0.5">
                 <div className="flex items-center gap-1.5 font-medium">

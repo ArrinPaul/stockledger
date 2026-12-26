@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Search } from "lucide-react";
 import { Button, Card } from "../ui";
@@ -10,9 +10,11 @@ const CATEGORIES: WidgetDefinition["category"][] = ["Overview", "Charts", "Opera
 export default function AddWidgetPanel({
   catalog,
   onAdd,
+  onClose,
 }: {
   catalog: WidgetDefinition[];
   onAdd: (def: WidgetDefinition) => void;
+  onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -26,6 +28,14 @@ export default function AddWidgetPanel({
         (!q || widgetTitle(d.type).toLowerCase().includes(q) || widgetDescription(d.type).toLowerCase().includes(q))
     );
   }, [catalog, query, category]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   return (
     <Card className="p-4 space-y-3">

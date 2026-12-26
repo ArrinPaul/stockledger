@@ -530,6 +530,7 @@ select.input {
   /* the first cell is the row's title; an unlabelled last cell holds its actions */
   main table tbody td:first-child { justify-content: flex-start; text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
   main table tbody td[data-label=""]:not(:first-child) { justify-content: flex-end; padding-top: 0.5rem; }
+  main table tbody td:empty { display: none; }
   main table tbody td[colspan] { display: block; text-align: center; }
 }
 

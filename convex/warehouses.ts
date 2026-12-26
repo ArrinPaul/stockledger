@@ -144,13 +144,14 @@ export const updateWarehouse = orgMutation({
 });
 
 // Delete warehouse (Admin / Manager). Blocked while allocations exist.
+/** With checkOnly nothing is deleted: it only says whether it could be, before the page hides the row. */
 export const deleteWarehouse = orgMutation({
-  args: { id: v.id("warehouses") },
+  args: { id: v.id("warehouses"), checkOnly: v.optional(v.boolean()) },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     ctx.requireWarehouse(args.id, "write");
     const warehouse = await ctx.getOrgDoc("warehouses", args.id, "Warehouse");
-    await enforceRateLimit(ctx, ctx.user._id, "delete_warehouse");
+    if (!args.checkOnly) await enforceRateLimit(ctx, ctx.user._id, "delete_warehouse");
     const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_warehouse", (q) => q.eq("warehouseId", args.id))
@@ -161,6 +162,8 @@ export const deleteWarehouse = orgMutation({
 
     const inUse = await warehouseInUse(ctx, warehouse.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${warehouse.name}": ${inUse}.`);
+    if (args.checkOnly) return args.id;
+
     const bins = await ctx.db.query("storageBins").withIndex("by_warehouse", (q) => q.eq("warehouseId", args.id)).collect();
     for (const b of bins) await ctx.db.delete(b._id);
     const lots = await ctx.db.query("lots").withIndex("by_organization", (q) => q.eq("organizationId", warehouse.organizationId)).collect();

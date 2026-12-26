@@ -138,7 +138,7 @@ export const createItem = orgMutation({
       salesUnitId: args.salesUnitId,
       unitCost: args.unitCost,
       quantity: args.quantity,
-      status: args.status ?? "PLANTED",
+      status: args.status ?? ((await ctx.db.get(args.organizationId))?.industry === "AGRICULTURE" ? "PLANTED" : "STORED"),
       customFields,
       organizationId: args.organizationId,
       createdAt: now,
@@ -355,12 +355,13 @@ export const updateItemStatus = orgMutation({
 });
 
 /** Delete item (Admin / Manager). Blocked while allocations exist. */
+/** With checkOnly nothing is deleted: it only says whether it could be, before the page hides the row. */
 export const deleteItem = orgMutation({
-  args: { id: v.id("items") },
+  args: { id: v.id("items"), checkOnly: v.optional(v.boolean()) },
   roles: MANAGE_ROLES,
   handler: async (ctx, args) => {
     const item = await ctx.getOrgDoc("items", args.id, "Item");
-    await enforceRateLimit(ctx, ctx.user._id, "delete_item");
+    if (!args.checkOnly) await enforceRateLimit(ctx, ctx.user._id, "delete_item");
     const allocation = await ctx.db
       .query("allocations")
       .withIndex("by_item", (q) => q.eq("itemId", args.id))
@@ -371,6 +372,8 @@ export const deleteItem = orgMutation({
 
     const inUse = await itemInUse(ctx, item.organizationId, args.id);
     if (inUse) throw new ConvexError(`Cannot delete "${item.name}": ${inUse}.`);
+
+    if (args.checkOnly) return args.id;
 
     const itemResources = await ctx.db
       .query("itemResources")

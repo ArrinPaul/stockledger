@@ -14,7 +14,7 @@ import { usePagination } from "../hooks/usePagination";
 import { usePermissions } from "../hooks/usePermissions";
 import Modal from "../components/Modal";
 import CsvImportModal from "../components/CsvImportModal";
-import { exportToExcel, exportToCsv } from "../utils/exportUtils";
+import { exportToExcel, exportToCsv, localDay } from "../utils/exportUtils";
 import { usePageShortcut } from "../hooks/useAccessibility";
 import { useDeferredDelete } from "../hooks/useDeferredDelete";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -123,7 +123,7 @@ export default function ResourcesPage() {
 
   async function handleDelete() {
     if (!deleteTarget) return;
-    deleteWithUndo({ ids: [deleteTarget._id], run: deleteResource });
+    deleteWithUndo({ ids: [deleteTarget._id], run: deleteResource, check: (id) => deleteResource(id, true) });
   }
 
   async function handleAdjust(delta: number) {
@@ -151,7 +151,7 @@ export default function ResourcesPage() {
   }
 
   async function handleBulkDelete() {
-    deleteWithUndo({ ids: [...selectedResources], run: deleteResource });
+    deleteWithUndo({ ids: [...selectedResources], run: deleteResource, check: (id) => deleteResource(id, true) });
     setSelectedResources(new Set());
     setBulkSelectMode(false);
   }
@@ -189,13 +189,13 @@ export default function ResourcesPage() {
 
   function handleExport() {
     const { headers, rows } = exportTable();
-    exportToCsv(headers, rows, `resources_${new Date().toISOString().split("T")[0]}.csv`);
+    exportToCsv(headers, rows, `resources_${localDay()}.csv`);
     addToast(t("resources.resourcesExportedToCsv"), "success");
   }
 
   function handleExportExcel() {
     const { headers, rows } = exportTable();
-    exportToExcel(headers, rows, `resources_${new Date().toISOString().split("T")[0]}`);
+    exportToExcel(headers, rows, `resources_${localDay()}`);
     addToast(t("common.exportedExcel", { what: domain.terms.resources }), "success");
   }
 
@@ -458,11 +458,11 @@ export default function ResourcesPage() {
       </div>
       )}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={`Add ${domain.terms.resource}`}>
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title={t("listCommon.addNamed", { name: domain.terms.resource })}>
         <ResourceForm industry={selectedOrganization?.industry} suppliers={suppliers} onSubmit={handleCreate} onClose={() => setCreateOpen(false)} />
       </Modal>
 
-      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={`Edit ${domain.terms.resource}`}>
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)} title={t("listCommon.editName", { name: domain.terms.resource })}>
         {editTarget && (
           <ResourceForm
             industry={selectedOrganization?.industry}

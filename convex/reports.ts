@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { defaultMinimum } from "./lib/activity";
 import { orgQuery } from "./lib/orgFunctions";
 import { dayKey } from "./lib/expiry";
-import { allocationsInRange, capped, groupBy, namesOf, type CapState } from "./lib/reportRead";
+import { allocationsInRange, capped, groupBy, namesOf, type CapState, overallUse } from "./lib/reportRead";
 import { namesNoHiddenWarehouse } from "./lib/hiddenWarehouses";
 
 // Warehouse utilization report
@@ -56,10 +56,7 @@ export const getWarehouseReport = orgQuery({
     );
     
     // Summary statistics
-    const averageUtilization = Math.round(
-      warehouses.reduce((sum, w) => sum + (w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0), 0) /
-        Math.max(warehouses.length, 1)
-    );
+    const averageUtilization = Math.round(overallUse(warehouses));
     const summary = {
       totalWarehouses: warehouses.length,
       activeWarehouses: warehouses.filter((w) => w.usedCapacity > 0).length,
@@ -471,9 +468,7 @@ export const getDashboardSummary = orgQuery({
       STORED: items.filter(c => c.status === "STORED").length,
     };
 
-    const avgUtilization = warehouses.length > 0
-      ? warehouses.reduce((sum, w) => sum + (w.totalCapacity > 0 ? (w.usedCapacity / w.totalCapacity) * 100 : 0), 0) / warehouses.length
-      : 0;
+    const avgUtilization = overallUse(warehouses);
 
     const minimum = await defaultMinimum(ctx, args.organizationId);
     const outOfStock = resources.filter(r => r.stockQuantity <= 0).length;

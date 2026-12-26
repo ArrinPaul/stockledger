@@ -35,12 +35,6 @@ export const sendInvite = action({
 
     const email = normalizeEmail(args.email);
     if (!isValidEmail(email)) throw new ConvexError("Enter a valid email address.");
-    const allowed = await ctx.runMutation(internal.authInternal.consumeRateLimit, {
-      key: `invite:${args.organizationId}`,
-      maxAttempts: 30,
-      windowMs: HOUR,
-    });
-    if (!allowed) throw new ConvexError("Too many invitations sent. Please wait a while and try again.");
     if (await ctx.runQuery(internal.invitesInternal.isOrgMemberEmail, { organizationId: args.organizationId, email })) {
       throw new ConvexError("That person is already in your organization.");
     }

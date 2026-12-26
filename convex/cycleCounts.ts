@@ -264,9 +264,18 @@ export const approveCycleCount = orgMutation({
 
     for (const line of lines) {
       const variance = line.variance ?? 0;
-      if (variance === 0) continue;
       const entity = await ctx.db.get(line.entityId as Id<"items"> | Id<"resources">);
       if (!entity) continue; // deleted while it was being counted, so there is nothing left to correct
+      if (variance === 0) {
+        // Nothing to correct, unless the stock moved meanwhile: then "as expected" may no longer be true
+        const current = line.entityType === "item"
+          ? tidy((heldByItem.get(line.entityId) ?? []).filter((a) => placeKey(a) === placeKey(line)).reduce((s, a) => s + a.allocatedQuantity, 0))
+          : (entity as Doc<"resources">).stockQuantity;
+        if (Math.abs(current - line.expectedQuantity) > 1e-9) {
+          warnings.push(`${entity.name}: counted ${line.expectedQuantity} as expected, but the app now has ${current}. It stays at ${current}.`);
+        }
+        continue;
+      }
       const counted = line.countedQuantity ?? 0;
       if (counted > 1000 && counted > line.expectedQuantity * 10) {
         warnings.push(`${entity.name}: ${counted} counted, ${line.expectedQuantity} expected.`);

@@ -35,6 +35,15 @@ describe("custom field rules", () => {
     await expectConvexError(coded("Four", "X1"), /must be unique/);
   });
 
+  it("refuses a day that does not exist", async () => {
+    const { a } = await seedWorld();
+    await a.as.ADMIN.mutation(api.customFields.createCustomField, { organizationId: a.orgId, ...base, name: "Checked", fieldType: "date" });
+    const item = (name: string, checked: string) =>
+      a.as.ADMIN.mutation(api.items.createItem, { organizationId: a.orgId, name, quantity: 1, customFields: { checked } });
+    await expectConvexError(item("Bad", "2027-02-31"), /must be a date/);
+    await item("Good", "2028-02-29");
+  });
+
   it("brings a removed field back, and gives a different kind of field its own key", async () => {
     const { t, a } = await seedWorld();
     const make = (fieldType: "text" | "number") =>

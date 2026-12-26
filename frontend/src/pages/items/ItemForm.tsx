@@ -107,7 +107,7 @@ export function ItemForm({
           </p>
         )}
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-2">
         <div>
           <label
             htmlFor={`${uid}-sku`}
@@ -163,7 +163,7 @@ export function ItemForm({
 
       {((categories && categories.length > 0) ||
         (parentItems && parentItems.length > 0)) && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
           {categories && categories.length > 0 && (
             <div>
               <label
@@ -231,7 +231,7 @@ export function ItemForm({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
         <div>
           <label
             htmlFor={`${uid}-var-size`}
@@ -267,7 +267,7 @@ export function ItemForm({
       </div>
 
       {units && units.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-2">
           <div>
             <label
               htmlFor={`${uid}-base-unit`}
